@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko Herdr Cockpit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)',
+      card: 'hsl(var(--card) / <alpha-value>)', canvas: 'hsl(var(--canvas) / <alpha-value>)', page: 'hsl(var(--page) / <alpha-value>)',
+      muted: { DEFAULT: 'hsl(var(--muted) / <alpha-value>)', foreground: 'hsl(var(--muted-foreground) / <alpha-value>)' },
+      accent: { DEFAULT: 'hsl(var(--accent) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)' },
+      primary: { DEFAULT: 'hsl(var(--primary) / <alpha-value>)', foreground: 'hsl(var(--primary-foreground) / <alpha-value>)' },
+      border: 'hsl(var(--border) / <alpha-value>)', ring: 'hsl(var(--ring) / <alpha-value>)',
+      marker: 'hsl(var(--marker) / <alpha-value>)', term: 'hsl(var(--term) / <alpha-value>)',
+      ok: 'hsl(var(--ok) / <alpha-value>)', info: 'hsl(var(--info) / <alpha-value>)', warn: 'hsl(var(--warn) / <alpha-value>)', idle: 'hsl(var(--idle) / <alpha-value>)'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Layout: annotated app screens on a quiet page. Toko shadcn tokens, semantic state colors, one marker hue for annotations. */
+  :root {
+    --page: 240 6% 94%; --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --marker: 221 83% 53%; --term: 240 6% 97.5%;
+    --ok: 152 69% 31%; --info: 201 90% 40%; --warn: 30 92% 38%; --idle: 240 4% 62%;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%; --term: 240 8% 6%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%; color-scheme: dark;
+  } }
+  :root[data-theme="dark"] {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%; --term: 240 8% 6%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%; color-scheme: dark;
+  }
+  body { background: hsl(var(--page)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 56px;
+    -webkit-font-smoothing: antialiased; }
+  h1, h2 { text-wrap: balance; }
+  .dot-grid { background-color: hsl(var(--canvas)); background-image: radial-gradient(hsl(var(--border)) 1px, transparent 1px); background-size: 20px 20px; }
+  kbd { display: inline-block; border-radius: 4px; border: 1px solid hsl(var(--border)); background: hsl(var(--muted)); padding: 0 5px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; line-height: 16px; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+  .mk { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; background: hsl(var(--marker)); color: #fff; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0; box-shadow: 0 0 0 3px hsl(var(--marker) / .18); }
+  .mk-sm { width: 16px; height: 16px; font-size: 9px; }
+  .pulse { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+</style>
+<style type="text/tailwindcss">
+  .frame { @apply overflow-x-auto rounded-xl border border-border bg-background shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-12px_rgb(0_0_0/0.12)]; }
+  .screen-title { @apply flex items-center gap-2 text-[15px] font-semibold; }
+  .notes { @apply flex max-w-[64ch] list-disc flex-col gap-1 pl-5 text-xs leading-relaxed text-muted-foreground; }
+  .btn { @apply inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground; }
+  .btn-primary { @apply inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground; }
+  .btn-lg { @apply h-8 px-3 text-[13px]; }
+  .btn-ghost { @apply inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11px] font-medium text-foreground hover:bg-accent; }
+  .chip { @apply inline-flex h-[18px] shrink-0 items-center whitespace-nowrap rounded px-1.5 text-[11px] font-medium; }
+  .chip-idle { @apply bg-muted text-muted-foreground; }
+  .chip-working { @apply bg-info/15 text-info; }
+  .chip-blocked { @apply bg-warn/15 text-warn; }
+  .chip-done { @apply bg-ok/15 text-ok; }
+  .dot { @apply size-2 shrink-0 rounded-full; }
+  .menu { @apply rounded-lg border border-border bg-background p-1 text-[13px] shadow-lg; }
+  .menu-item { @apply flex h-8 items-center gap-2 whitespace-nowrap rounded-md px-2; }
+  .menu-label { @apply flex items-center gap-1.5 whitespace-nowrap px-2 pb-1 pt-2 text-[11px] font-medium text-muted-foreground; }
+  .menu-sep { @apply my-1 h-px bg-border; }
+  .card { @apply rounded-lg border border-border bg-card p-3 shadow-sm; }
+  .card-title { @apply truncate text-[13px] font-medium; }
+  .card-body { @apply mt-1.5 text-xs leading-relaxed text-muted-foreground; }
+  .strip { @apply mt-2.5 flex items-center gap-1.5 whitespace-nowrap rounded-md bg-muted px-2 text-[11px] text-muted-foreground; height: 26px; }
+  .dialog { @apply rounded-xl border border-border bg-background p-5 shadow-xl; }
+  .dialog-title { @apply text-[15px] font-semibold; }
+  .dialog-text { @apply mt-1.5 text-xs leading-relaxed text-muted-foreground; }
+  .field { @apply flex flex-col gap-1.5; }
+  .field-label { @apply text-xs font-medium; }
+  .input { @apply flex h-8 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-background px-2.5 text-xs; }
+  .seg { @apply flex w-fit rounded-md border border-border p-0.5 text-[11px]; }
+  .seg > span { @apply whitespace-nowrap rounded px-2 py-0.5 text-muted-foreground; }
+  .seg > span.on { @apply bg-accent font-medium text-foreground; }
+  .sw { @apply flex h-4 w-7 shrink-0 items-center rounded-full p-0.5; }
+  .sw-on { @apply bg-primary; }
+  .sw-off { @apply bg-border; }
+  .sw > span { @apply size-3 rounded-full bg-background shadow-sm; }
+  .sw-on > span { @apply ml-auto; }
+  .sw-lg { @apply h-5 w-9; }
+  .sw-lg > span { @apply size-4; }
+  .host { @apply flex items-center gap-2 whitespace-nowrap text-xs font-semibold; }
+  .ws { @apply flex items-center gap-1 whitespace-nowrap pl-1 pt-1 text-[11px] text-muted-foreground; }
+  .agent { @apply flex flex-col gap-1 rounded-md border border-border bg-background px-2.5 py-2; }
+  .agent-line { @apply flex min-w-0 items-center gap-2 text-[13px]; }
+  .agent-path { @apply truncate pl-4 font-mono text-[11px] text-muted-foreground; }
+  .setting { @apply flex items-center gap-3 p-3; }
+</style>
+
+</head>
+<body>
+<div class="mx-auto flex max-w-[1360px] flex-col gap-12">
+
+  <!-- Intro -->
+  <header class="flex flex-col gap-4">
+    <p class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Maquette d'exploration · version 4 · 2026-10-19 · données d'exemple</p>
+    <h1 class="text-[26px] font-semibold tracking-tight">Toko avec Herdr en intégration de premier rang</h1>
+    <p class="max-w-[70ch] text-sm leading-relaxed text-muted-foreground">Toko reste l'éditeur des prompts. Herdr reste le gestionnaire des terminaux, sur cet ordinateur et sur des hôtes distants par SSH. Toko lit l'état de Herdr et lui envoie les cartes. Sans Herdr, tout ce qui le concerne est masqué.</p>
+    <ol class="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-5">
+      <li class="flex gap-2.5"><span class="mk">1</span><span class="leading-snug">Mode Herdr de la barre gauche : agents locaux et distants, avec leur état.</span></li>
+      <li class="flex gap-2.5"><span class="mk">2</span><span class="leading-snug">Envoi : glisser un agent sur une carte, ou le menu de carte.</span></li>
+      <li class="flex gap-2.5"><span class="mk">3</span><span class="leading-snug">Réponse : toujours attendue. La carte réponse est au choix, même pendant le travail.</span></li>
+      <li class="flex gap-2.5"><span class="mk">4</span><span class="leading-snug">Alertes : un agent bloqué ou terminé affiche un toast.</span></li>
+      <li class="flex gap-2.5"><span class="mk">5</span><span class="leading-snug">Nouvel agent depuis une carte, en local ou sur un hôte distant.</span></li>
+    </ol>
+  </header>
+
+  <!-- Screen 1: board, drag an agent onto a card -->
+  <section class="flex flex-col gap-3">
+    <h2 class="screen-title">Écran 1 : le board, pendant le glisser d'un agent sur une carte</h2>
+    <div class="frame">
+      <div class="flex h-[660px] min-w-[1320px] flex-col">
+
+        <!-- Top bar -->
+        <div class="flex h-11 shrink-0 items-center gap-1 border-b border-border bg-background px-3">
+          <span class="flex size-7 items-center justify-center rounded-md text-muted-foreground"><i data-lucide="panel-left" class="size-4"></i></span>
+          <span class="flex items-center gap-1.5 px-1"><i data-lucide="layers" class="size-4"></i><span class="text-[13px] font-semibold">Toko</span></span>
+          <span class="ml-1 flex items-center gap-1 rounded-md px-2 py-1 text-[13px] font-medium">api-refactor<i data-lucide="chevron-down" class="size-3.5 text-muted-foreground"></i></span>
+          <div class="flex flex-1 justify-center px-4">
+            <div class="flex h-7 w-[340px] items-center gap-2 rounded-md border border-border bg-muted/40 px-2.5 text-[13px] text-muted-foreground">
+              <i data-lucide="search" class="size-3.5"></i>Search prompts...<span class="ml-auto flex gap-1"><kbd>Ctrl</kbd><kbd>K</kbd></span>
+            </div>
+          </div>
+          <span class="flex size-7 items-center justify-center rounded-md text-muted-foreground"><i data-lucide="settings" class="size-4"></i></span>
+        </div>
+
+        <div class="flex min-h-0 flex-1">
+
+          <!-- Left sidebar, Herdr mode -->
+          <aside class="flex w-[288px] shrink-0 flex-col border-r border-border bg-background">
+            <div class="flex items-center gap-2 px-3 pt-3">
+              <span class="mk mk-sm">1</span>
+              <div class="seg flex-1" style="width:auto">
+                <span class="flex flex-1 items-center justify-center gap-1.5"><i data-lucide="folder" class="size-3"></i>Boards</span>
+                <span class="on flex flex-1 items-center justify-center gap-1.5"><i data-lucide="square-terminal" class="size-3"></i>Herdr</span>
+              </div>
+            </div>
+            <div class="px-3 pb-1 pt-2.5">
+              <div class="flex h-7 items-center gap-2 rounded-md border border-border bg-muted/40 px-2 text-xs text-muted-foreground"><i data-lucide="search" class="size-3.5"></i><span class="whitespace-nowrap">Filter agents</span><span class="ml-auto flex gap-1"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>H</kbd></span></div>
+            </div>
+
+            <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-3 pb-3 pt-2">
+
+              <!-- Local host -->
+              <div class="flex flex-col gap-1.5">
+                <div class="host"><i data-lucide="laptop" class="size-3.5 text-muted-foreground"></i>This computer<span class="ml-auto flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground"><span class="dot bg-ok"></span>Live</span></div>
+                <p class="ws"><i data-lucide="chevron-down" class="size-3"></i>toko / agents</p>
+                <div class="agent border-dashed opacity-50">
+                  <div class="agent-line"><span class="dot bg-idle"></span><span class="font-medium">pi</span><span class="truncate text-muted-foreground">impl-invoice</span><span class="chip chip-idle ml-auto">idle</span></div>
+                  <p class="agent-path">~/dev/prompt-forger</p>
+                </div>
+                <div class="agent border-warn/40 bg-warn/5">
+                  <div class="agent-line"><span class="dot bg-warn"></span><span class="font-medium">pi</span><span class="truncate text-muted-foreground">impl-ui</span><span class="chip chip-blocked ml-auto">blocked</span></div>
+                  <p class="agent-path">~/dev/prompt-forger</p>
+                  <div class="flex gap-1 pl-3 pt-0.5">
+                    <span class="btn-ghost"><i data-lucide="scroll-text" class="size-3"></i>Show output</span>
+                    <span class="btn-ghost"><i data-lucide="external-link" class="size-3"></i>Show in Herdr</span>
+                  </div>
+                </div>
+                <p class="ws"><i data-lucide="chevron-down" class="size-3"></i>toko / main</p>
+                <div class="agent">
+                  <div class="agent-line"><span class="dot pulse bg-info"></span><span class="font-medium">claude</span><span class="truncate text-muted-foreground">prompt-forger</span><span class="chip chip-working ml-auto">working</span></div>
+                  <p class="agent-path">~/dev/prompt-forger</p>
+                </div>
+              </div>
+
+              <!-- Remote host -->
+              <div class="flex flex-col gap-1.5">
+                <div class="host"><i data-lucide="server" class="size-3.5 text-muted-foreground"></i>atlas<span class="ml-auto flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground"><span class="dot bg-ok"></span>SSH · every 5 s</span></div>
+                <p class="ws"><i data-lucide="chevron-down" class="size-3"></i>ml / main</p>
+                <div class="agent">
+                  <div class="agent-line"><span class="dot bg-ok"></span><span class="font-medium">pi</span><span class="truncate text-muted-foreground">train-eval</span><span class="chip chip-done ml-auto">done</span></div>
+                  <p class="agent-path">~/projects/ml-pipeline</p>
+                </div>
+                <div class="agent">
+                  <div class="agent-line"><i data-lucide="terminal" class="size-3.5 shrink-0 text-muted-foreground"></i><span class="font-medium">zsh</span><span class="truncate text-muted-foreground">logs</span><span class="chip chip-idle ml-auto">terminal</span></div>
+                  <p class="agent-path">/var/log/ml</p>
+                </div>
+              </div>
+            </div>
+            <p class="flex items-center gap-1.5 border-t border-border px-3 py-2.5 text-[11px] text-muted-foreground"><i data-lucide="grip-vertical" class="size-3"></i>Drag an agent onto a card to send it.</p>
+          </aside>
+
+          <!-- Canvas -->
+          <main class="dot-grid relative min-w-0 flex-1 overflow-hidden">
+
+            <!-- Source card, sent -->
+            <div class="card absolute w-[300px]" style="left:28px; top:28px">
+              <div class="flex items-center gap-2"><span class="dot bg-info"></span><p class="card-title">Recent changes in Documents</p></div>
+              <p class="card-body">Check if <code class="font-mono text-[11px]">budget-2026.ods</code> in <code class="font-mono text-[11px]">~/Documents</code> was modified in the last 7 days. Give the date and the size.</p>
+              <div class="strip" title="Sent to pi, docs-check, This computer, at 14:32. Click to show the output.">
+                <i data-lucide="arrow-right" class="size-3 shrink-0"></i><span class="font-medium text-foreground">pi</span><span>·</span><span>docs-check</span><span>·</span><span>14:32</span>
+                <i data-lucide="link" class="ml-auto size-3 shrink-0"></i><span>Reply card</span>
+              </div>
+            </div>
+
+            <!-- Link -->
+            <svg class="pointer-events-none absolute left-0 top-0" width="320" height="300" aria-hidden="true">
+              <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="hsl(var(--muted-foreground))"></path></marker></defs>
+              <path d="M178 214 L178 266" stroke="hsl(var(--muted-foreground))" stroke-width="1.5" fill="none" marker-end="url(#arr)"></path>
+            </svg>
+            <span class="absolute rounded bg-canvas px-1 text-[11px] text-muted-foreground" style="left:186px; top:231px">reply</span>
+
+            <!-- Reply card -->
+            <div class="card absolute w-[300px]" style="left:28px; top:272px">
+              <div class="flex items-center gap-2"><span class="mk mk-sm">3</span><p class="card-title">Reply from pi · docs-check</p></div>
+              <pre class="mt-2 whitespace-pre-wrap rounded-md bg-muted px-2.5 py-2 font-mono text-[11px] leading-relaxed text-foreground">budget-2026.ods was modified
+on 2026-10-17 at 09:14.
+Size: 48 KB.</pre>
+              <p class="mt-2 flex items-center gap-1.5 whitespace-nowrap text-[11px] text-muted-foreground"><i data-lucide="check" class="size-3"></i>Created when the agent replied · 14:35</p>
+            </div>
+
+            <!-- Drop target card -->
+            <div class="card absolute w-[264px] ring-2 ring-marker ring-offset-2 ring-offset-canvas" style="left:360px; top:60px">
+              <div class="flex items-center gap-2"><span class="dot bg-ok"></span><p class="card-title">Refactor invoice service</p></div>
+              <p class="card-body">Refactor <code class="font-mono text-[11px]">InvoiceService</code>. Split PDF generation from persistence. Keep the public REST API unchanged.</p>
+              <div class="strip bg-marker/10 font-medium text-marker"><i data-lucide="send" class="size-3 shrink-0"></i>Release to send to pi · impl-invoice</div>
+            </div>
+
+            <!-- Drag ghost -->
+            <span class="mk absolute" style="left:614px; top:48px">2</span>
+            <div class="absolute flex items-center gap-2" style="left:468px; top:118px">
+              <div class="flex h-8 items-center gap-2 whitespace-nowrap rounded-full border border-border bg-background pl-2.5 pr-3 text-[13px] shadow-lg">
+                <span class="dot bg-idle"></span><span class="font-medium">pi</span><span class="text-muted-foreground">impl-invoice</span>
+              </div>
+            </div>
+            <i data-lucide="mouse-pointer-2" class="absolute size-4 fill-foreground text-background" style="left:484px; top:104px"></i>
+
+            <!-- Other card -->
+            <div class="card absolute w-[264px]" style="left:360px; top:300px">
+              <div class="flex items-center gap-2"><span class="dot bg-idle"></span><p class="card-title">Add e2e test for login</p></div>
+              <p class="card-body">Write a Playwright spec for the login flow: valid credentials, wrong password, locked account.</p>
+            </div>
+
+            <!-- Toast -->
+            <div class="absolute flex w-[340px] items-center gap-3 rounded-lg border border-border bg-background p-3 shadow-lg" style="right:16px; bottom:16px">
+              <span class="mk">4</span>
+              <div class="min-w-0 flex-1">
+                <p class="text-[13px] font-medium">impl-ui is blocked</p>
+                <p class="mt-0.5 truncate text-xs text-muted-foreground">Waits for your approval</p>
+              </div>
+              <span class="btn">Show in Herdr</span>
+            </div>
+          </main>
+
+          <!-- Right: card editor -->
+          <aside class="flex w-[300px] shrink-0 flex-col border-l border-border bg-background">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-3">
+              <span class="dot bg-ok"></span><p class="truncate text-[14px] font-semibold">Refactor invoice service</p>
+            </div>
+            <div class="flex gap-4 border-b border-border px-4 text-xs">
+              <span class="border-b-2 border-foreground py-2 font-medium">Editor</span>
+              <span class="py-2 text-muted-foreground">Comments</span>
+              <span class="py-2 text-muted-foreground">History</span>
+            </div>
+            <div class="flex flex-col gap-3 p-4 text-[13px] leading-relaxed">
+              <p>Refactor <code class="rounded bg-muted px-1 font-mono text-xs">InvoiceService</code> in the Spring Boot backend.</p>
+              <ul class="list-disc pl-5">
+                <li>Split PDF generation from persistence.</li>
+                <li>Keep the public REST API unchanged.</li>
+                <li>Add a unit test for each new class.</li>
+              </ul>
+              <p class="text-muted-foreground">Run the tests at the end and give the result.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>Le glisser part de la barre gauche : la carte ne bouge pas et le board ne défile pas.</li>
+      <li>Le dépôt passe par les mêmes confirmations que le menu : agent <span class="font-mono">working</span>, terminal simple.</li>
+    </ul>
+  </section>
+
+  <!-- Screens 2 and 3 -->
+  <div class="grid gap-12 lg:grid-cols-2">
+
+    <!-- Screen 2: card menu -->
+    <section class="flex min-w-0 flex-col gap-3">
+      <h2 class="screen-title"><span class="mk">2</span>Écran 2 : le menu de carte</h2>
+      <div class="frame">
+        <div class="dot-grid relative h-[440px] min-w-[620px]">
+          <div class="card absolute w-[240px] ring-2 ring-ring ring-offset-2 ring-offset-canvas" style="left:24px; top:24px">
+            <div class="flex items-center gap-2"><span class="dot bg-ok"></span><p class="card-title">Refactor invoice service</p></div>
+            <p class="card-body">Refactor <code class="font-mono text-[11px]">InvoiceService</code>. Split PDF generation from persistence.</p>
+          </div>
+          <div class="menu absolute w-[212px]" style="left:56px; top:132px">
+            <div class="menu-item"><i data-lucide="copy" class="size-3.5 text-muted-foreground"></i>Copy<kbd class="ml-auto">Ctrl Shift C</kbd></div>
+            <div class="menu-item"><i data-lucide="arrow-right-left" class="size-3.5 text-muted-foreground"></i>Send to board</div>
+            <div class="menu-sep"></div>
+            <div class="menu-item bg-accent font-medium"><i data-lucide="send" class="size-3.5 text-muted-foreground"></i>Send to agent<i data-lucide="chevron-right" class="ml-auto size-3.5 text-muted-foreground"></i></div>
+            <div class="menu-item"><i data-lucide="terminal" class="size-3.5 text-muted-foreground"></i>Run in terminal<i data-lucide="chevron-right" class="ml-auto size-3.5 text-muted-foreground"></i></div>
+            <div class="menu-item"><i data-lucide="square-plus" class="size-3.5 text-muted-foreground"></i>New agent from card...</div>
+            <div class="menu-sep"></div>
+            <div class="menu-item"><i data-lucide="bot" class="size-3.5 text-muted-foreground"></i>Morph into bot</div>
+            <div class="menu-item"><i data-lucide="archive" class="size-3.5 text-muted-foreground"></i>Archive</div>
+          </div>
+          <div class="menu absolute w-[300px]" style="left:264px; top:172px">
+            <p class="menu-label"><i data-lucide="laptop" class="size-3"></i>This computer · toko / agents</p>
+            <div class="menu-item"><span class="dot bg-idle"></span><span class="font-medium">pi</span><span class="truncate text-muted-foreground">impl-invoice</span><span class="chip chip-idle ml-auto">idle</span></div>
+            <div class="menu-item"><span class="dot bg-warn"></span><span class="font-medium">pi</span><span class="truncate text-muted-foreground">impl-ui</span><span class="chip chip-blocked ml-auto">blocked</span></div>
+            <p class="menu-label"><i data-lucide="laptop" class="size-3"></i>This computer · toko / main</p>
+            <div class="menu-item bg-accent"><span class="dot pulse bg-info"></span><span class="font-medium">claude</span><span class="truncate text-muted-foreground">prompt-forger</span><span class="chip chip-working ml-auto">working</span></div>
+            <p class="menu-label"><i data-lucide="server" class="size-3"></i>atlas · ml / main</p>
+            <div class="menu-item"><span class="dot bg-ok"></span><span class="font-medium">pi</span><span class="truncate text-muted-foreground">train-eval</span><span class="chip chip-done ml-auto">done</span></div>
+          </div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>Les agents sont groupés par hôte, puis par espace de travail et onglet.</li>
+        <li>Un clic sur un agent <span class="font-mono">working</span> ouvre l'avertissement de l'écran 5.</li>
+      </ul>
+    </section>
+
+    <!-- Screen 3: terminal preview -->
+    <section class="flex min-w-0 flex-col gap-3">
+      <h2 class="screen-title">Écran 3 : aperçu du terminal, à la demande</h2>
+      <div class="frame">
+        <div class="dot-grid flex min-w-[620px] justify-center px-6 py-8">
+          <div class="flex w-[572px] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-xl">
+            <div class="flex items-center gap-2 border-b border-border px-3 py-2.5">
+              <i data-lucide="square-terminal" class="size-4 shrink-0"></i>
+              <p class="whitespace-nowrap text-[13px] font-semibold">pi · impl-ui</p>
+              <span class="chip chip-blocked">blocked</span>
+              <span class="truncate text-[11px] text-muted-foreground">This computer · toko / agents</span>
+              <span class="ml-auto flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground"><span class="dot pulse bg-ok"></span>Live</span>
+              <i data-lucide="x" class="size-4 shrink-0 text-muted-foreground"></i>
+            </div>
+            <div class="flex items-center gap-4 border-b border-border px-3 py-2 text-[11px] text-muted-foreground">
+              <span class="flex items-center gap-2">Lines<span class="seg"><span>50</span><span class="on">200</span><span>1000</span></span></span>
+              <span class="flex items-center gap-2">Source<span class="seg"><span>Screen</span><span class="on">History</span></span></span>
+            </div>
+            <pre class="h-[214px] overflow-hidden whitespace-pre-wrap bg-term px-3.5 py-3 font-mono text-[11px] leading-[1.65] text-foreground"><span class="text-muted-foreground">› Read src/features/shell/Sidebar.tsx</span>
+<span class="text-muted-foreground">› Read src/features/shell/sidebar-width.ts</span>
+  The Herdr mode needs a minimum width of 280 px.
+  I will add a <span class="text-info">HerdrSidebar</span> next to LibrarySidebar.
+<span class="text-muted-foreground">› Edit src/features/shell/Sidebar.tsx  (+18 -2)</span>
+<span class="text-muted-foreground">› Run pnpm test sidebar</span>
+  12 passed
+<span class="text-warn">? Allow command: pnpm add @tauri-apps/plugin-shell</span>
+<span class="text-warn">  [y] yes   [n] no   [a] always</span></pre>
+            <div class="flex items-center gap-2 border-t border-border px-3 py-2.5">
+              <span class="whitespace-nowrap text-[11px] text-muted-foreground">Updated 1 s ago · read only</span>
+              <span class="btn ml-auto"><i data-lucide="copy" class="size-3"></i>Copy</span>
+              <span class="btn"><i data-lucide="external-link" class="size-3"></i>Show in Herdr</span>
+              <span class="btn-primary">Save as card</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>S'ouvre avec « Show output » sur une ligne Herdr, ou avec un clic sur le badge d'envoi de la carte.</li>
+        <li>Relu chaque seconde en local, toutes les 5 s sur un hôte distant. Pause si tu remontes dans le texte.</li>
+        <li>Lignes et source se règlent ici. Toko garde le dernier choix.</li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- Screens 4 and 5 -->
+  <div class="grid gap-12 lg:grid-cols-2">
+
+    <!-- Screen 4: reply states -->
+    <section class="flex min-w-0 flex-col gap-3">
+      <h2 class="screen-title"><span class="mk">3</span>Écran 4 : suivi de la réponse, sur la carte source</h2>
+      <div class="frame">
+        <div class="dot-grid flex min-w-[560px] flex-col gap-5 px-6 py-7">
+
+          <div class="flex items-start gap-4">
+            <span class="w-28 shrink-0 whitespace-nowrap pt-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Waiting</span>
+            <div class="card w-[360px]">
+              <div class="flex items-center gap-2"><span class="dot bg-info"></span><p class="card-title">Recent changes in Documents</p></div>
+              <div class="strip">
+                <span class="dot pulse bg-info" style="width:6px;height:6px"></span><span>Waiting for</span><span class="font-medium text-foreground">pi</span><span>·</span><span>docs-check</span>
+                <span class="ml-auto flex items-center gap-2 text-foreground">Reply card<span class="sw sw-on"><span></span></span></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-4">
+            <span class="w-28 shrink-0 whitespace-nowrap pt-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Reply card on</span>
+            <div class="card w-[360px]">
+              <div class="flex items-center gap-2"><span class="dot bg-info"></span><p class="card-title">Recent changes in Documents</p></div>
+              <div class="strip">
+                <i data-lucide="arrow-right" class="size-3 shrink-0"></i><span class="font-medium text-foreground">pi</span><span>·</span><span>docs-check</span><span>·</span><span>14:32</span>
+                <span class="ml-auto flex items-center gap-1 text-foreground"><i data-lucide="link" class="size-3"></i>Reply card</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-4">
+            <span class="w-28 shrink-0 whitespace-nowrap pt-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Reply card off</span>
+            <div class="card w-[360px]">
+              <div class="flex items-center gap-2"><span class="dot bg-info"></span><p class="card-title">Recent changes in Documents</p></div>
+              <div class="strip">
+                <i data-lucide="arrow-right" class="size-3 shrink-0"></i><span class="font-medium text-foreground">pi</span><span>·</span><span>docs-check</span><span>·</span><span>14:32</span>
+                <span class="ml-auto flex items-center gap-1"><i data-lucide="message-square-text" class="size-3"></i>Reply saved</span>
+              </div>
+              <div class="mt-2 flex justify-end gap-1.5">
+                <span class="btn"><i data-lucide="eye" class="size-3"></i>Open reply</span>
+                <span class="btn"><i data-lucide="square-plus" class="size-3"></i>Turn into card</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>Toko attend toujours la réponse et l'enregistre toujours dans la carte source.</li>
+        <li>L'interrupteur « Reply card » se change à tout moment, même pendant que l'agent travaille.</li>
+        <li>La réponse contient seulement les lignes apparues depuis l'envoi.</li>
+      </ul>
+    </section>
+
+    <!-- Screen 5: confirmations -->
+    <section class="flex min-w-0 flex-col gap-3">
+      <h2 class="screen-title">Écran 5 : les deux confirmations d'envoi</h2>
+      <div class="frame">
+        <div class="dot-grid flex min-w-[560px] flex-col items-center gap-5 px-6 py-7">
+          <div class="dialog w-[440px]">
+            <p class="dialog-title flex items-center gap-2"><i data-lucide="triangle-alert" class="size-4 text-warn"></i>claude is working</p>
+            <p class="dialog-text"><span class="font-medium text-foreground">claude · prompt-forger</span> is on a task. Your card steers or interrupts this task.</p>
+            <div class="mt-5 flex justify-end gap-2">
+              <span class="btn btn-lg">Cancel</span>
+              <span class="btn-primary btn-lg">Continue<kbd class="border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground">Enter</kbd></span>
+            </div>
+          </div>
+          <div class="dialog w-[440px]">
+            <p class="dialog-title">Run in terminal?</p>
+            <p class="dialog-text">The shell runs this text as a command in <span class="font-medium text-foreground">zsh · logs</span> on atlas.</p>
+            <pre class="mt-3 whitespace-pre-wrap rounded-md border border-border bg-term px-3 py-2.5 font-mono text-xs text-foreground">grep -c ERROR /var/log/ml/train.log</pre>
+            <p class="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground"><i data-lucide="info" class="size-3"></i>Each line of the card runs as its own command.</p>
+            <div class="mt-5 flex justify-end gap-2">
+              <span class="btn btn-lg">Cancel</span>
+              <span class="btn-primary btn-lg">Run<kbd class="border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground">Enter</kbd></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>Agent <span class="font-mono">working</span> : l'avertissement s'affiche au clic ou au dépôt, jamais dans le menu.</li>
+        <li>Terminal simple : confirmation à chaque fois. Un agent <span class="font-mono">idle</span> ou <span class="font-mono">done</span> reçoit la carte sans confirmation.</li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- Screen 6: new agent -->
+  <div class="grid gap-12 lg:grid-cols-2">
+    <section class="flex min-w-0 flex-col gap-3">
+      <h2 class="screen-title"><span class="mk">5</span>Écran 6 : nouvel agent depuis une carte, sur un hôte distant</h2>
+      <div class="frame">
+        <div class="dot-grid flex min-w-[560px] justify-center px-6 py-8">
+          <div class="dialog w-[480px]">
+            <p class="dialog-title">New agent from card</p>
+            <p class="dialog-text">Toko opens a terminal in Herdr, starts the agent and sends the card.</p>
+            <div class="mt-5 flex flex-col gap-4 text-[13px]">
+              <div class="grid grid-cols-2 gap-3">
+                <div class="field">
+                  <span class="field-label">Host</span>
+                  <div class="input"><i data-lucide="server" class="size-3.5 text-muted-foreground"></i>atlas<i data-lucide="chevron-down" class="ml-auto size-3.5 text-muted-foreground"></i></div>
+                </div>
+                <div class="field">
+                  <span class="field-label">Agent</span>
+                  <div class="seg h-8 items-center text-xs [&>span]:px-3 [&>span]:py-1"><span class="on">pi</span><span>claude</span></div>
+                </div>
+              </div>
+              <div class="field">
+                <span class="field-label">Folder on atlas</span>
+                <div class="input font-mono"><i data-lucide="folder" class="size-3.5 text-muted-foreground"></i>~/projects/ml-pipeline</div>
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">Recent:
+                  <span class="rounded bg-muted px-1.5 py-0.5 font-mono">~/projects/ml-pipeline</span>
+                  <span class="rounded bg-muted px-1.5 py-0.5 font-mono">~/infra</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="field">
+                  <span class="field-label">Name</span>
+                  <div class="input">eval-report</div>
+                </div>
+                <div class="field">
+                  <span class="field-label">Place</span>
+                  <div class="input">ml / main<i data-lucide="chevron-down" class="ml-auto size-3.5 text-muted-foreground"></i></div>
+                </div>
+              </div>
+              <div class="field">
+                <span class="field-label">Prompt</span>
+                <div class="rounded-md border border-border bg-muted/40 px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">Compare the last two evaluation runs and list the metrics that dropped by more than 2 %.</div>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <span class="font-medium">Reply card</span>
+                <span class="text-muted-foreground">Can change while the agent works.</span>
+                <span class="sw sw-on ml-auto"><span></span></span>
+              </div>
+            </div>
+            <div class="mt-6 flex justify-end gap-2">
+              <span class="btn btn-lg">Cancel</span>
+              <span class="btn-primary btn-lg">Start agent</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>Remplace les quatre commandes de la procédure manuelle : <span class="font-mono">tab create</span>, <span class="font-mono">pane split</span>, <span class="font-mono">agent start</span>, <span class="font-mono">agent prompt</span>.</li>
+        <li>Sur un hôte distant, le dossier se tape. Toko propose les dossiers récents de cet hôte.</li>
+      </ul>
+    </section>
+
+    <!-- Screen 7: Herdr states -->
+    <section class="flex min-w-0 flex-col gap-3">
+      <h2 class="screen-title">Écran 7 : quand Herdr ne répond pas</h2>
+      <div class="frame">
+        <div class="grid min-w-[560px] grid-cols-3 divide-x divide-border">
+          <div class="flex flex-col items-start gap-2 p-5">
+            <span class="flex size-8 items-center justify-center rounded-lg bg-muted"><i data-lucide="package-x" class="size-4 text-muted-foreground"></i></span>
+            <p class="text-[13px] font-semibold">Herdr not found</p>
+            <p class="text-xs leading-relaxed text-muted-foreground">Install Herdr to send cards to agents and terminals.</p>
+            <span class="btn mt-1"><i data-lucide="external-link" class="size-3"></i>Install guide</span>
+          </div>
+          <div class="flex flex-col items-start gap-2 p-5">
+            <span class="flex size-8 items-center justify-center rounded-lg bg-muted"><i data-lucide="power" class="size-4 text-muted-foreground"></i></span>
+            <p class="text-[13px] font-semibold">Herdr is not running</p>
+            <p class="text-xs leading-relaxed text-muted-foreground">Toko starts the Herdr server in the background. Run <span class="font-mono">herdr</span> in a terminal to see it.</p>
+            <span class="btn-primary mt-1">Start Herdr</span>
+          </div>
+          <div class="flex flex-col items-start gap-2 p-5">
+            <span class="flex size-8 items-center justify-center rounded-lg bg-muted"><i data-lucide="server-off" class="size-4 text-muted-foreground"></i></span>
+            <p class="text-[13px] font-semibold">Can't reach atlas</p>
+            <p class="text-xs leading-relaxed text-muted-foreground">SSH did not answer. Last seen at 10:42. The other hosts still work.</p>
+            <span class="btn mt-1"><i data-lucide="refresh-cw" class="size-3"></i>Retry</span>
+          </div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>Ces états s'affichent dans le mode Herdr, à la place de la liste de l'hôte concerné.</li>
+        <li>« Start Herdr » lance <span class="font-mono">herdr server</span> détaché : fermer Toko ne l'arrête pas.</li>
+        <li>Sur un hôte distant, Toko ne démarre pas Herdr. Il affiche l'erreur et « Retry ».</li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- Screens 8 and 9 -->
+  <div class="grid gap-12 lg:grid-cols-2">
+
+    <!-- Screen 8: settings -->
+    <section class="flex min-w-0 flex-col gap-3">
+      <h2 class="screen-title">Écran 8 : réglages Herdr</h2>
+      <div class="frame">
+        <div class="flex min-w-[600px] text-[13px]">
+          <nav class="flex w-40 shrink-0 flex-col gap-0.5 border-r border-border p-3">
+            <span class="flex h-7 items-center rounded-md px-2">General</span>
+            <span class="flex h-7 items-center rounded-md px-2">Appearance</span>
+            <span class="flex h-7 items-center rounded-md px-2">Data</span>
+            <span class="flex h-7 items-center rounded-md px-2">AI</span>
+            <span class="flex h-7 items-center rounded-md bg-accent px-2 font-medium">Herdr</span>
+          </nav>
+          <div class="flex min-w-0 flex-1 flex-col gap-5 p-5">
+            <div class="flex items-start gap-3">
+              <div class="min-w-0 flex-1">
+                <p class="text-[15px] font-semibold">Herdr</p>
+                <p class="mt-1 text-xs text-muted-foreground">Send cards to agents and terminals in Herdr.</p>
+              </div>
+              <span class="flex items-center gap-2 whitespace-nowrap text-xs font-medium">Enabled<span class="sw sw-lg sw-on"><span></span></span></span>
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <p class="text-xs font-medium">Hosts</p>
+              <div class="flex flex-col divide-y divide-border rounded-lg border border-border">
+                <div class="setting">
+                  <i data-lucide="laptop" class="size-4 shrink-0 text-muted-foreground"></i>
+                  <div class="min-w-0 flex-1"><p class="font-medium">This computer</p><p class="truncate font-mono text-[11px] text-muted-foreground">~/.local/bin/herdr · 0.8.2</p></div>
+                  <span class="flex items-center gap-1.5 whitespace-nowrap text-[11px] text-muted-foreground"><span class="dot bg-ok"></span>Live</span>
+                </div>
+                <div class="setting">
+                  <i data-lucide="server" class="size-4 shrink-0 text-muted-foreground"></i>
+                  <div class="min-w-0 flex-1"><p class="font-medium">atlas</p><p class="truncate font-mono text-[11px] text-muted-foreground">ssh atlas · 0.8.2</p></div>
+                  <span class="flex items-center gap-1.5 whitespace-nowrap text-[11px] text-muted-foreground"><span class="dot bg-ok"></span>Connected</span>
+                  <i data-lucide="ellipsis" class="size-4 shrink-0 text-muted-foreground"></i>
+                </div>
+                <div class="setting">
+                  <i data-lucide="server" class="size-4 shrink-0 text-muted-foreground"></i>
+                  <div class="min-w-0 flex-1"><p class="font-medium">gpu-box</p><p class="truncate font-mono text-[11px] text-muted-foreground">ssh gpu-box</p></div>
+                  <span class="flex items-center gap-1.5 whitespace-nowrap text-[11px] text-warn"><span class="dot bg-warn"></span>Unreachable</span>
+                  <i data-lucide="ellipsis" class="size-4 shrink-0 text-muted-foreground"></i>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="btn"><i data-lucide="plus" class="size-3"></i>Add host</span>
+                <span class="text-[11px] text-muted-foreground">Uses your SSH config and keys. Herdr must be installed on the host.</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col divide-y divide-border rounded-lg border border-border">
+              <div class="setting"><div class="min-w-0 flex-1"><p class="font-medium">Reply card</p><p class="text-xs text-muted-foreground">Start value of the switch on each sent card.</p></div><span class="sw sw-lg sw-on"><span></span></span></div>
+              <div class="setting"><div class="min-w-0 flex-1"><p class="font-medium">Alert when an agent is blocked</p></div><span class="sw sw-lg sw-on"><span></span></span></div>
+              <div class="setting"><div class="min-w-0 flex-1"><p class="font-medium">Alert when an agent is done</p></div><span class="sw sw-lg sw-off"><span></span></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 9: Herdr disabled -->
+    <section class="flex min-w-0 flex-col gap-3">
+      <h2 class="screen-title">Écran 9 : Herdr désactivé</h2>
+      <div class="frame">
+        <div class="dot-grid flex min-w-[560px] items-start gap-6 px-6 py-7">
+          <div class="menu w-[212px]">
+            <div class="menu-item"><i data-lucide="copy" class="size-3.5 text-muted-foreground"></i>Copy<kbd class="ml-auto">Ctrl Shift C</kbd></div>
+            <div class="menu-item"><i data-lucide="arrow-right-left" class="size-3.5 text-muted-foreground"></i>Send to board</div>
+            <div class="menu-sep"></div>
+            <div class="menu-item"><i data-lucide="bot" class="size-3.5 text-muted-foreground"></i>Morph into bot</div>
+            <div class="menu-item"><i data-lucide="archive" class="size-3.5 text-muted-foreground"></i>Archive</div>
+          </div>
+          <div class="card w-[300px]">
+            <div class="flex items-center gap-2"><span class="dot bg-info"></span><p class="card-title">Recent changes in Documents</p></div>
+            <div class="strip">
+              <i data-lucide="arrow-right" class="size-3 shrink-0"></i><span class="font-medium text-foreground">pi</span><span>·</span><span>docs-check</span><span>·</span><span>14:32</span>
+              <span class="ml-auto flex items-center gap-1"><i data-lucide="message-square-text" class="size-3"></i>Reply saved</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="grid gap-6 text-xs leading-relaxed text-muted-foreground sm:grid-cols-2">
+        <div>
+          <p class="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-foreground">Masqué</p>
+          <ul class="list-disc pl-5">
+            <li>Le mode Herdr de la barre gauche</li>
+            <li>Send to agent, Run in terminal, New agent from card</li>
+            <li>L'aperçu du terminal et les alertes</li>
+          </ul>
+        </div>
+        <div>
+          <p class="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-foreground">Gardé, en lecture</p>
+          <ul class="list-disc pl-5">
+            <li>Les badges d'envoi passés</li>
+            <li>Les réponses enregistrées dans les cartes</li>
+            <li>Les cartes réponse, qui sont des cartes normales</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Decisions -->
+  <section class="flex flex-col gap-3 border-t border-border pt-8">
+    <h2 class="screen-title">Décisions du 2026-10-19</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[640px] text-left text-sm">
+        <thead class="text-[11px] uppercase tracking-wider text-muted-foreground">
+          <tr class="border-b border-border"><th class="w-52 py-2 pr-4 font-medium">Sujet</th><th class="py-2 font-medium">Décision</th></tr>
+        </thead>
+        <tbody class="divide-y divide-border align-top leading-relaxed">
+          <tr><td class="py-2.5 pr-4 font-medium">Place de Herdr</td><td class="py-2.5 text-muted-foreground">Un mode Herdr de la barre gauche remplace la liste des boards. Les boards restent dans le sélecteur de la barre du haut. L'éditeur reste à droite.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Glisser-déposer</td><td class="py-2.5 text-muted-foreground">Dans un seul sens : un agent de la barre gauche vers une carte. Le sens carte vers agent passe par le menu de carte.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Agent <span class="font-mono text-xs">working</span></td><td class="py-2.5 text-muted-foreground">Envoi autorisé. Au clic ou au dépôt, une fenêtre avertit que la carte réoriente ou interrompt l'agent : Continue ou Cancel.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Carte dans un terminal</td><td class="py-2.5 text-muted-foreground">Confirmation à chaque fois, avec le texte exact. Entrée valide.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Badge d'envoi</td><td class="py-2.5 text-muted-foreground">Une seule ligne : agent, panneau, heure. Le détail est dans l'infobulle. Un clic ouvre l'aperçu du terminal.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Réponse de l'agent</td><td class="py-2.5 text-muted-foreground">Toko attend toujours la réponse et l'enregistre dans la carte source. L'interrupteur « Reply card » se change à tout moment. Sinon, « Turn into card » plus tard.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Sortie à la demande</td><td class="py-2.5 text-muted-foreground">Aperçu flottant en lecture seule. Lignes (50, 200, 1000) et source (Screen, History) réglables dans la fenêtre, dernier choix gardé.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Show in Herdr</td><td class="py-2.5 text-muted-foreground">Herdr affiche le panneau. La fenêtre du terminal ne passe pas au premier plan. À vérifier pour un terminal simple (<span class="font-mono text-xs">pane.focus</span>).</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Herdr arrêté</td><td class="py-2.5 text-muted-foreground">En local, « Start Herdr » lance <span class="font-mono text-xs">herdr server</span> détaché. Sur un hôte distant, Toko affiche l'erreur et « Retry ».</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Hôtes distants</td><td class="py-2.5 text-muted-foreground">Ajoutés dans les réglages par leur cible SSH. Toko lance les commandes Herdr par SSH et relit l'état toutes les 5 s. Le dossier d'un nouvel agent se tape, avec les dossiers récents.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Herdr désactivé</td><td class="py-2.5 text-muted-foreground">Le mode Herdr, les entrées de menu, l'aperçu et les alertes sont masqués. Les badges, les réponses enregistrées et les cartes réponse restent visibles.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>lucide.createIcons();</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko: mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',
+      card: 'hsl(var(--card))', canvas: 'hsl(var(--canvas))',
+      muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
+      accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--foreground))' },
+      primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
+      border: 'hsl(var(--border))', ring: 'hsl(var(--ring))'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root { --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%; }
+  .dark { --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%; }
+  body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+</style>
+</head>
+<body class="bg-background text-foreground">
+<main class="mx-auto max-w-[960px] px-6 py-12">
+
+  <header class="flex items-start justify-between">
+    <div>
+      <h1 class="text-xl font-semibold">Toko mockups</h1>
+      <p class="mt-1 text-[13px] text-muted-foreground">MVP v0.1, 2026-09-13. Static HTML, no real data.</p>
+    </div>
+    <button class="rounded-md border border-border p-2 hover:bg-accent" onclick="toggleTheme()" title="Toggle theme"><i data-lucide="sun-moon" class="size-4"></i></button>
+  </header>
+
+  <div class="mt-8 grid grid-cols-2 gap-4">
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="board.html">
+      <p class="text-[14px] font-medium">Board</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Main board with canvas, frame, context menu and inspector.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">board.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="search.html">
+      <p class="text-[14px] font-medium">Search</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Command palette search with open and bring here.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">search.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="library.html">
+      <p class="text-[14px] font-medium">Library</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Library view grouped by day, with filters and preview.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">library.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="focus.html">
+      <p class="text-[14px] font-medium">Focus mode</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Focus mode editor with the slash menu.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">focus.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="cards.html">
+      <p class="text-[14px] font-medium">Components</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Component sheet: card states, semantic zoom, frames, merge dialog, empty state, toasts.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">cards.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="herdr.html">
+      <p class="text-[14px] font-medium">Herdr</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Exploration, 2026-10-19: Herdr panel, send a card to an agent, capture, alerts, new agent from a card.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">herdr.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="herdr-queue.html">
+      <p class="text-[14px] font-medium">Herdr round 4</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Exploration, 2026-10-20: agent queue, agent sends on the Day timeline, single send dialog with rich selects, reply cards, template cards, image strip.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">herdr-queue.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="herdr-history.html">
+      <p class="text-[14px] font-medium">Herdr history</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Exploration, 2026-10-20: History tab of an agent, notification when an agent finishes a card.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">herdr-history.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="tag-styles.html">
+      <p class="text-[14px] font-medium">Tag styles</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Exploration, 2026-10-20: tag styles on the canvas (silhouette, outline, mark, surface, presence), presets, Tags settings, board legend.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">tag-styles.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="herdr-agent-actions.html">
+      <p class="text-[14px] font-medium">Herdr agent actions</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Exploration, 2026-10-21: Clear context first in the send dialog, Agent group in the agent menu (clear, compact, model, interrupt), Switch model dialog, command field in Show output.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">herdr-agent-actions.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="stacks.html">
+      <p class="text-[14px] font-medium">Stacks</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Exploration, 2026-10-23: collapse an agent conversation into a stack, shown card (Last, First, None), stack list and menu, growth, Context choice in the send dialog, open from search.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">stacks.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="shift.html">
+      <p class="text-[14px] font-medium">Vue Shift (5 directions)</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Exploration, 2026-10-25: the global night-runs timeline. Five UI/UX directions to choose from: plain Gantt, project/run view, night agenda, focus mode, and the drag planner (edit mode). Same sample data for A to D.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">shift.html</p>
+    </a>
+  </div>
+
+</main>
+<script>
+  try { if (localStorage.getItem('pf-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+  function toggleTheme() {
+    const dark = document.documentElement.classList.toggle('dark');
+    try { localStorage.setItem('pf-theme', dark ? 'dark' : 'light'); } catch (e) {}
+  }
+  lucide.createIcons();
+</script>
+</body>
+</html>

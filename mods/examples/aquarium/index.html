@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Aquarium</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2233; }
+      canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+      #label {
+        position: fixed; margin: 0; padding: 4px 10px; border-radius: 6px;
+        font: 13px/1.4 system-ui, sans-serif; color: #e8f4fa; background: rgb(0 0 0 / 55%);
+        pointer-events: none; transform: translate(-50%, -150%);
+      }
+      #empty {
+        position: fixed; inset: 0; display: grid; place-items: center; margin: 0;
+        font: 14px/1.5 system-ui, sans-serif; color: #9cc3d6; pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="tank" aria-label="An aquarium. Each agent is a fish. Click a fish to see its name and state, and to open its chat."></canvas>
+    <p id="label" role="status" hidden></p>
+    <p id="empty" hidden>No agent is running.</p>
+    <script src="/_sdk/toko.js"></script>
+    <script src="/_sdk/ui.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>

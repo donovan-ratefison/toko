@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Vue Day : 5 propositions de graduée</title>
+<style>
+  :root {
+    --bg: #fafafa; --card: #ffffff; --border: #e4e4e7; --axis: #d4d4d8;
+    --fg: #18181b; --muted: #71717a; --faint: #a1a1aa; --popover: #ffffff;
+    --red: #ef4444; --red-deep: #dc2626; --amber-bg: #fbbf24; --amber-fg: #451a03;
+    --shadow: 0 10px 30px rgba(0,0,0,.10), 0 2px 8px rgba(0,0,0,.06);
+  }
+  html.dark {
+    --bg: #09090b; --card: #18181b; --border: #27272a; --axis: #3f3f46;
+    --fg: #fafafa; --muted: #a1a1aa; --faint: #71717a; --popover: #1c1c1f;
+    --red: #ef4444; --red-deep: #f87171; --amber-bg: #fbbf24; --amber-fg: #451a03;
+    --shadow: 0 10px 30px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.4);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .top {
+    position: sticky; top: 0; z-index: 30; display: flex; align-items: baseline; gap: 14px;
+    padding: 14px 26px; background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
+  }
+  .top h1 { font-size: 15px; font-weight: 600; margin: 0; }
+  .top p { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .top .sp { flex: 1; }
+  .top button {
+    font: inherit; font-size: 12.5px; color: var(--muted); background: none;
+    border: 1px solid var(--border); border-radius: 7px; padding: 4px 10px; cursor: pointer;
+  }
+  .top button:hover { color: var(--fg); }
+  main { max-width: 1080px; margin: 0 auto; padding: 10px 26px 90px; }
+  section { padding: 26px 0 30px; border-bottom: 1px solid var(--border); }
+  section:last-child { border-bottom: 0; }
+  .head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  .head h2 { font-size: 14.5px; font-weight: 600; margin: 0; }
+  .head .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 99px; padding: 1px 8px; }
+  .desc { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; max-width: 62ch; }
+  .stage {
+    position: relative; overflow-x: auto; overflow-y: hidden; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--card); cursor: default; user-select: none;
+  }
+  .stage::-webkit-scrollbar { height: 8px; }
+  .stage::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+  .inner { position: relative; height: 100%; }
+  .cap { margin-top: 9px; color: var(--faint); font-size: 11.5px; }
+  .cap b { color: var(--muted); font-weight: 500; }
+
+  /* Les points, partagés par tous les modèles. */
+  .pt {
+    position: absolute; top: 50%; width: 22px; height: 22px; margin: 0; padding: 0;
+    transform: translate(-50%, -50%); background: none; border: 0; cursor: grab; z-index: 5;
+  }
+  .pt:active { cursor: grabbing; }
+  .pt i {
+    display: block; width: 9px; height: 9px; margin: 0 auto; background: var(--c);
+    transform: rotate(45deg); transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .pt:hover i { transform: rotate(45deg) scale(1.45); }
+  .pt.drag i { transform: rotate(45deg) scale(1.6); box-shadow: 0 3px 10px rgba(0,0,0,.25); }
+  .pt .hit { position: absolute; inset: 0; }
+
+  /* 1. Fil : une ligne, des losanges. */
+  #s1 .inner::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--axis); }
+  #s1 .tick { position: absolute; top: 50%; width: 1px; height: 7px; margin-top: 7px; background: var(--axis); }
+  #s1 .hl { position: absolute; top: 50%; margin-top: 17px; font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  #s1 .now { position: absolute; top: 14%; bottom: 14%; width: 1.5px; background: var(--red); z-index: 2; }
+  #s1 .now::after {
+    content: attr(data-t); position: absolute; top: -4px; left: 4px; font-size: 10px;
+    color: var(--red-deep); font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+
+  /* 2. Peigne : cellules horaires. */
+  #s2 .cell { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border); }
+  #s2 .cell:nth-child(even) { background: color-mix(in srgb, var(--fg) 3%, transparent); }
+  #s2 .cell b {
+    position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 500;
+    color: var(--faint); font-variant-numeric: tabular-nums;
+  }
+  #s2 .inner::after { content: ""; position: absolute; left: 0; right: 0; bottom: 40px; height: 2px; background: var(--axis); }
+  #s2 .pt { top: auto; bottom: 41px; }
+  #s2 .pt i { width: 10px; height: 10px; box-shadow: 0 0 0 2px var(--card); }
+  #s2 .now { position: absolute; top: 0; bottom: 40px; width: 1.5px; background: var(--red); z-index: 2; }
+
+  /* 3. Deux rails : retards au-dessus, journée en dessous. */
+  #s3 .inner::before { content: ""; position: absolute; left: 0; right: 0; top: 158px; height: 1px; background: var(--axis); }
+  #s3 .inner::after { content: ""; position: absolute; left: 0; right: 0; top: 58px; height: 1px;
+    background: color-mix(in srgb, var(--red) 35%, transparent); }
+  #s3 .rail-lab { position: absolute; left: 12px; font-size: 9.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--faint); }
+  #s3 .tick { position: absolute; top: 158px; width: 1px; height: 6px; margin-top: 6px; background: var(--axis); }
+  #s3 .hl { position: absolute; top: 173px; font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  #s3 .pt { top: 158px; }
+  #s3 .pt.od { top: 58px; }
+  #s3 .pt.od i { background: transparent; border: 1.5px solid var(--red); }
+  #s3 .now { position: absolute; top: 70px; height: 80px; width: 1.5px; background: var(--red); z-index: 2; }
+
+  /* 4. Carnet : losanges cerclés sur papier réglé. */
+  #s4 .inner::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: var(--axis); }
+  #s4 .vline { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border); }
+  #s4 .hl { position: absolute; top: 50%; margin-top: 16px; font-size: 10.5px; color: var(--faint); font-variant-numeric: tabular-nums; transform: translateX(-50%); }
+  #s4 .pt i { width: 12px; height: 12px; box-shadow: 0 0 0 3px var(--card), 0 1px 4px rgba(0,0,0,.18); }
+  #s4 .pt:hover i { transform: rotate(45deg) scale(1.3); }
+  #s4 .now { position: absolute; top: 18%; bottom: 18%; width: 1.5px; background: var(--red); z-index: 2; }
+  #s4 .now::after {
+    content: attr(data-t); position: absolute; bottom: -4px; left: 5px; font-size: 10px;
+    color: var(--red-deep); font-variant-numeric: tabular-nums;
+  }
+
+  /* 5. Instruments : gradué précis, tête de lecture. */
+  #s5 .inner::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--axis); }
+  #s5 .tk { position: absolute; top: 50%; width: 1px; background: var(--axis); }
+  #s5 .tk.m5 { height: 5px; margin-top: 4px; opacity: .55; }
+  #s5 .tk.m15 { height: 8px; margin-top: 4px; }
+  #s5 .tk.h { height: 13px; margin-top: 4px; }
+  #s5 .hl { position: absolute; top: 50%; margin-top: 22px; font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; transform: translateX(-50%); }
+  #s5 .pt i { width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 2.5px var(--card); }
+  #s5 .pt:hover i { transform: scale(1.4); }
+  #s5 .now { position: absolute; top: 8%; bottom: 30%; width: 1.5px; background: var(--red); z-index: 2; }
+  #s5 .now::before {
+    content: ""; position: absolute; top: -1px; left: -4.5px;
+    border: 5.5px solid transparent; border-top: 8px solid var(--red); border-bottom: 0;
+  }
+
+  /* Infobulle partagée. */
+  #tip {
+    position: fixed; z-index: 60; pointer-events: none; max-width: 280px;
+    background: var(--popover); border: 1px solid var(--border); border-radius: 9px;
+    box-shadow: var(--shadow); padding: 8px 11px; opacity: 0; transition: opacity .12s ease;
+  }
+  #tip.on { opacity: 1; }
+  #tip .t1 { font-size: 12.5px; font-weight: 600; display: flex; gap: 7px; align-items: center; }
+  #tip .t1 .d { width: 7px; height: 7px; transform: rotate(45deg); background: var(--c); flex: none; }
+  #tip .t2 { margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+  #tip .t2 .due { color: var(--red-deep); font-weight: 500; }
+  #tip .when {
+    display: inline-block; margin-bottom: 3px; padding: 1px 6px; border-radius: 5px;
+    background: var(--amber-bg); color: var(--amber-fg); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+
+  /* Inspecteur factice. */
+  #insp {
+    position: fixed; z-index: 50; top: 0; right: 0; bottom: 0; width: 340px;
+    background: var(--card); border-left: 1px solid var(--border); padding: 18px;
+    transform: translateX(100%); transition: transform .18s ease; box-shadow: var(--shadow);
+  }
+  #insp.open { transform: none; }
+  #insp .x { position: absolute; top: 10px; right: 10px; border: 0; background: none; color: var(--faint); font-size: 15px; cursor: pointer; }
+  #insp .kicker { font-size: 10.5px; color: var(--faint); letter-spacing: .05em; text-transform: uppercase; }
+  #insp h3 { margin: 6px 0 2px; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+  #insp h3 .d { width: 9px; height: 9px; transform: rotate(45deg); background: var(--c); flex: none; }
+  #insp .meta { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  #insp .meta .due { color: var(--red-deep); font-weight: 500; }
+  #insp .tags { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  #insp .tags span { font-size: 11px; color: var(--muted); background: color-mix(in srgb, var(--fg) 6%, transparent); border-radius: 5px; padding: 2px 7px; }
+  #insp .note {
+    margin-top: 14px; font-size: 12.5px; color: var(--fg); background: color-mix(in srgb, var(--fg) 4%, transparent);
+    border-radius: 8px; padding: 8px 10px;
+  }
+  #insp .note b { display: block; font-size: 10.5px; color: var(--faint); font-weight: 500; margin-bottom: 2px; }
+  #insp input {
+    margin-top: 12px; width: 100%; font: inherit; font-size: 12.5px; color: var(--fg);
+    background: none; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; outline: none;
+  }
+  #insp input:focus { border-color: var(--faint); }
+  #insp .row { display: flex; gap: 8px; margin-top: 14px; }
+  #insp .row button { flex: 1; font: inherit; font-size: 12px; padding: 6px 0; border-radius: 8px; cursor: pointer; border: 1px solid var(--border); background: none; color: var(--muted); }
+  #insp .row button.pri { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Vue Day : 5 propositions</h1>
+  <p>graduée horizontale, points colorés. Molette : zoom. Glisser un point : reprogrammer. Clic : inspecteur.</p>
+  <span class="sp"></span>
+  <button id="reset">Réinitialiser la démo</button>
+  <button id="theme">Thème clair / sombre</button>
+</div>
+
+<main>
+  <section>
+    <div class="head"><h2>1. Fil</h2><span class="tag">le plus silencieux</span></div>
+    <p class="desc">Une ligne, des losanges, rien d'autre. L'aiguille rouge porte l'heure du maintenant. Les graduations horaires vivent sous l'axe, discrètes.</p>
+    <div class="stage" id="s1" style="height:190px"><div class="inner"></div></div>
+    <p class="cap"><b>Survol</b> : infobulle au-dessus du point. <b>Clic</b> : inspecteur à droite. <b>Glisser</b> : reprogrammer, arrondi 5 min. <b>Molette</b> : zoom ancré sur le curseur.</p>
+  </section>
+
+  <section>
+    <div class="head"><h2>2. Peigne</h2><span class="tag">lecture en cellules</span></div>
+    <p class="desc">La journée en cellules horaires, alternance très légère pour lire les blocs d'une heure. Les losanges posent sur la ligne de base : l'esprit timeblocking.</p>
+    <div class="stage" id="s2" style="height:190px"><div class="inner"></div></div>
+    <p class="cap">Les cellules se dilatent avec le zoom, les heures restent visibles. Mêmes gestes que le modèle 1.</p>
+  </section>
+
+  <section>
+    <div class="head"><h2>3. Deux rails</h2><span class="tag">retards séparés</span></div>
+    <p class="desc">Le rail du haut, rouge et creux, porte ce qui est en retard. Le rail du bas porte la journée. On glisse un point du haut vers le bas pour le reprogrammer au jour affiché.</p>
+    <div class="stage" id="s3" style="height:230px"><div class="inner"></div></div>
+    <p class="cap">Les points pleins rouges du rail du bas sont ceux d'aujourd'hui déjà passés. Un point creux déposé sur la journée devient un point plein.</p>
+  </section>
+
+  <section>
+    <div class="head"><h2>4. Carnet</h2><span class="tag">le plus doux</span></div>
+    <p class="desc">Papier réglé vertical, losanges plus grands cerclés de blanc, ombre portée légère. Fait écho aux fonds « notebook » des tableaux de Toko.</p>
+    <div class="stage" id="s4" style="height:190px"><div class="inner"></div></div>
+    <p class="cap">L'heure du maintenant se lit en bas de l'aiguille. Mêmes gestes que le modèle 1.</p>
+  </section>
+
+  <section>
+    <div class="head"><h2>5. Instruments</h2><span class="tag">gradué précis</span></div>
+    <p class="desc">Graduation complète : 5, 15 et 60 minutes. Points circulaires cerclés, tête de lecture rouge. Pensé pour le zoom : on resserre pour viser un quart d'heure.</p>
+    <div class="stage" id="s5" style="height:180px"><div class="inner"></div></div>
+    <p class="cap">Les graduations de 5 minutes n'apparaissent qu'à partir d'une certaine échelle, comme sur une vraie règle.</p>
+  </section>
+</main>
+
+<div id="tip"></div>
+<aside id="insp">
+  <button class="x" id="insp-x" aria-label="Fermer">✕</button>
+  <div class="kicker">Reminder</div>
+  <h3><span class="d" id="i-dot"></span><span id="i-title"></span></h3>
+  <div class="meta" id="i-meta"></div>
+  <div class="tags"><span>reminder</span><span id="i-tag2">work</span></div>
+  <div class="note" id="i-note"><b>Note</b></div>
+  <input id="i-input" placeholder="Add a note for when this happens..." />
+  <div class="row"><button id="i-a">+1 h</button><button id="i-b">Tomorrow 9:00</button><button class="pri" id="i-c">Open on board</button></div>
+</aside>
+
+<script>
+  "use strict";
+  const DAY = 24 * 60;
+  const NOW = new Date();
+  const nowM = NOW.getHours() * 60 + NOW.getMinutes();
+  const DAY_FMT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+  const TODAY = DAY_FMT.format(NOW);
+  const YESTERDAY = DAY_FMT.format(new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() - 1));
+  const pad = (n) => String(n).padStart(2, "0");
+  const fmt = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+  const snap5 = (m) => Math.min(Math.max(Math.round(m / 5) * 5, 0), DAY - 5);
+  const whenOf = (item) => (item.yesterday ? `${YESTERDAY}, ${fmt(item.m)}` : fmt(item.m));
+
+  const INIT = [
+    { id: "rent",  m: 400,  title: "Pay the rent",     c: "#ef4444", tags: "home",  note: "Standing order changed this month." },
+    { id: "run",   m: 450,  title: "Morning run",      c: "#14b8a6", tags: "health" },
+    { id: "stand", m: 540,  title: "Team standup",     c: "#3b82f6", tags: "work" },
+    { id: "anna",  m: 560,  title: "Reply to Anna",    c: "#f97316", tags: "work",  note: "She waits for the planning dates." },
+    { id: "bank",  m: 660,  title: "Call the bank",    c: "#22c55e", tags: "admin", note: "Ask about the card limit before Friday." },
+    { id: "pr",    m: 840,  title: "Review PR #212",   c: "#8b5cf6", tags: "work" },
+    { id: "dent",  m: 1005, title: "Dentist",          c: "#f43f5e", tags: "health" },
+    { id: "plant", m: 1080, title: "Water the plants", c: "#fbbf24", tags: "home" },
+  ];
+  const EXTRA = { id: "inv", m: 17 * 60, title: "Send the invoice", c: "#ef4444", tags: "admin", note: "Attach the PDF from Marie.", yesterday: true };
+
+  const items = INIT.map((item) => ({ ...item }));
+  const colorOf = (item) => (item.m <= nowM ? "var(--red)" : item.c);
+  const relOf = (item) => {
+    const diff = item.m - nowM;
+    if (diff <= 0) return '<span class="due">due</span>';
+    if (diff < 60) return `in ${diff} min`;
+    if (diff < 12 * 60) return `in ${Math.floor(diff / 60)} h ${diff % 60} min`;
+    return `in ${Math.floor(diff / 60)} h`;
+  };
+
+  const tip = document.getElementById("tip");
+  const insp = document.getElementById("insp");
+
+  function showTip(html, x, y) {
+    tip.innerHTML = html;
+    tip.classList.add("on");
+    const r = tip.getBoundingClientRect();
+    tip.style.left = Math.min(Math.max(x - r.width / 2, 8), window.innerWidth - r.width - 8) + "px";
+    tip.style.top = Math.max(y - r.height - 14, 8) + "px";
+  }
+  const hideTip = () => tip.classList.remove("on");
+
+  function tipHtml(item) {
+    return `<div class="t1"><span class="d" style="--c:${item.c}"></span>${item.title}</div>
+      <div class="t2"><span class="when">${whenOf(item)}</span> ${relOf(item)} · tag ${item.tags}</div>`;
+  }
+
+  function openInspector(item) {
+    document.getElementById("i-dot").style.setProperty("--c", item.c);
+    document.getElementById("i-title").textContent = item.title;
+    document.getElementById("i-meta").innerHTML = `${whenOf(item)} · ${relOf(item)} · not on a board`;
+    document.getElementById("i-tag2").textContent = item.tags;
+    const note = document.getElementById("i-note");
+    if (item.note) { note.style.display = ""; note.innerHTML = `<b>Note</b>${item.note}`; }
+    else note.style.display = "none";
+    insp.dataset.id = item.id;
+    insp.classList.add("open");
+  }
+  document.getElementById("insp-x").onclick = () => insp.classList.remove("open");
+
+  const dragState = { el: null, item: null, tpl: null, startX: 0, origM: 0, moved: false };
+
+  function wire(tpl, el, item) {
+    el._item = item;
+    el.addEventListener("pointerenter", () => {
+      if (dragState.el) return;
+      const r = el.getBoundingClientRect();
+      showTip(tipHtml(item), r.left + r.width / 2, r.top);
+    });
+    el.addEventListener("pointerleave", () => { if (!dragState.el) hideTip(); });
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+      dragState.el = el; dragState.item = item; dragState.tpl = tpl;
+      dragState.startX = e.clientX; dragState.origM = item.m; dragState.moved = false;
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (dragState.el !== el) return;
+      const dx = e.clientX - dragState.startX;
+      if (!dragState.moved && Math.abs(dx) < 3) return;
+      dragState.moved = true;
+      el.classList.add("drag");
+      const m = snap5(dragState.origM + (dx * 60) / tpl.pxh);
+      item.m = m;
+      el.style.setProperty("--c", colorOf(item));
+      el.style.left = (m / 60) * tpl.pxh + "px";
+      const r = el.getBoundingClientRect();
+      showTip(`<div class="t1">${item.title}</div><div class="t2"><span class="when">${fmt(m)}</span> release to set</div>`, r.left + r.width / 2, r.top);
+    });
+    el.addEventListener("pointerup", () => {
+      if (dragState.el !== el) return;
+      el.classList.remove("drag");
+      dragState.el = null; dragState.item = null; dragState.tpl = null;
+      if (dragState.moved) {
+        if (item.yesterday) { item.yesterday = false; el.classList.remove("od"); el.classList.add("main"); }
+        hideTip();
+      } else {
+        openInspector(item);
+      }
+    });
+    el.addEventListener("pointercancel", () => {
+      el.classList.remove("drag");
+      if (dragState.el === el) { item.m = dragState.origM; dragState.el = null; dragState.item = null; dragState.tpl = null; layoutAll(); }
+    });
+  }
+
+  const TPLS = [
+    { id: "s1", pxh: 56, min: 26, max: 340 },
+    { id: "s2", pxh: 64, min: 30, max: 340 },
+    { id: "s3", pxh: 56, min: 26, max: 340 },
+    { id: "s4", pxh: 72, min: 30, max: 340 },
+    { id: "s5", pxh: 96, min: 40, max: 420 },
+  ];
+  let extraEl = null;
+
+  for (const tpl of TPLS) {
+    tpl.stage = document.getElementById(tpl.id);
+    tpl.inner = tpl.stage.querySelector(".inner");
+    tpl.ticks = document.createElement("div");
+    tpl.inner.appendChild(tpl.ticks);
+    tpl.now = document.createElement("div");
+    tpl.now.className = "now";
+    tpl.now.dataset.t = fmt(nowM);
+    tpl.inner.appendChild(tpl.now);
+    tpl.pts = [];
+
+    const add = (item, cls) => {
+      const el = document.createElement("button");
+      el.className = "pt " + cls;
+      el.style.setProperty("--c", item.c);
+      el.setAttribute("aria-label", item.title);
+      el.innerHTML = '<span class="hit"></span><i></i>';
+      wire(tpl, el, item);
+      tpl.pts.push(el);
+      tpl.inner.appendChild(el);
+      return el;
+    };
+    if (tpl.id === "s3") {
+      extraEl = add(EXTRA, "od");
+      for (const item of items) add(item, item.m <= nowM ? "late" : "main");
+    } else {
+      for (const item of items) add(item, "");
+    }
+
+    tpl.stage.addEventListener("wheel", (e) => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      const next = Math.min(Math.max(tpl.pxh * Math.exp(-e.deltaY * 0.0016), tpl.min), tpl.max);
+      if (next === tpl.pxh) return;
+      const rect = tpl.stage.getBoundingClientRect();
+      const anchor = (tpl.stage.scrollLeft + (e.clientX - rect.left)) / tpl.pxh;
+      tpl.pxh = next;
+      layout(tpl);
+      tpl.stage.scrollLeft = anchor * tpl.pxh - (e.clientX - rect.left);
+    }, { passive: false });
+
+    layout(tpl);
+  }
+
+  function layout(tpl) {
+    tpl.inner.style.width = 24 * tpl.pxh + "px";
+    tpl.ticks.innerHTML = "";
+    tpl.now.style.left = (nowM / 60) * tpl.pxh + "px";
+    if (tpl.id === "s3") {
+      const lab = document.createElement("span");
+      lab.className = "rail-lab"; lab.style.top = "40px"; lab.textContent = "Overdue";
+      tpl.ticks.appendChild(lab);
+      const lab2 = document.createElement("span");
+      lab2.className = "rail-lab"; lab2.style.top = "132px"; lab2.textContent = "Today, " + TODAY;
+      tpl.ticks.appendChild(lab2);
+    }
+    const hourStep = tpl.pxh >= 44 ? 1 : tpl.pxh >= 26 ? 2 : 3;
+    if (tpl.id === "s1" || tpl.id === "s3") {
+      for (let h = 0; h <= 23; h += 1) {
+        const tick = document.createElement("i");
+        tick.className = "tick"; tick.style.left = h * tpl.pxh + "px";
+        tpl.ticks.appendChild(tick);
+        if (h % hourStep === 0) {
+          const label = document.createElement("span");
+          label.className = "hl"; label.style.left = h * tpl.pxh + 5 + "px"; label.textContent = pad(h) + ":00";
+          tpl.ticks.appendChild(label);
+        }
+      }
+    }
+    if (tpl.id === "s2") {
+      for (let h = 0; h <= 23; h += 1) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.style.left = h * tpl.pxh + "px"; cell.style.width = tpl.pxh + "px";
+        cell.innerHTML = `<b>${pad(h)}:00</b>`;
+        tpl.ticks.appendChild(cell);
+      }
+    }
+    if (tpl.id === "s4") {
+      for (let h = 0; h <= 23; h += 1) {
+        const vline = document.createElement("i");
+        vline.className = "vline"; vline.style.left = h * tpl.pxh + "px";
+        tpl.ticks.appendChild(vline);
+        if (h % hourStep === 0) {
+          const label = document.createElement("span");
+          label.className = "hl"; label.style.left = Math.max(h * tpl.pxh, 18) + "px"; label.textContent = pad(h) + ":00";
+          tpl.ticks.appendChild(label);
+        }
+      }
+    }
+    if (tpl.id === "s5") {
+      for (let m = 0; m <= DAY; m += 5) {
+        const kind = m % 60 === 0 ? "h" : m % 15 === 0 ? "m15" : "m5";
+        if (kind === "m5" && tpl.pxh < 60) continue;
+        const tick = document.createElement("i");
+        tick.className = "tk " + kind; tick.style.left = (m / 60) * tpl.pxh + "px";
+        tpl.ticks.appendChild(tick);
+        if (kind === "h" && m < DAY) {
+          const label = document.createElement("span");
+          label.className = "hl"; label.style.left = (m / 60) * tpl.pxh + "px"; label.textContent = pad(m / 60) + ":00";
+          tpl.ticks.appendChild(label);
+        }
+      }
+    }
+    for (const el of tpl.pts) {
+      el.style.left = (el._item.m / 60) * tpl.pxh + "px";
+    }
+  }
+
+  function layoutAll() { for (const tpl of TPLS) layout(tpl); }
+
+  document.getElementById("reset").onclick = () => {
+    for (let i = 0; i < INIT.length; i += 1) Object.assign(items[i], { m: INIT[i].m });
+    EXTRA.yesterday = true; EXTRA.m = 17 * 60;
+    if (extraEl) { extraEl.classList.remove("main"); extraEl.classList.add("od"); }
+    insp.classList.remove("open");
+    hideTip();
+    layoutAll();
+  };
+  document.getElementById("theme").onclick = () => document.documentElement.classList.toggle("dark");
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (dragState.el && dragState.item) {
+      dragState.el.classList.remove("drag");
+      dragState.item.m = dragState.origM;
+      dragState.el = null; dragState.item = null; dragState.tpl = null;
+      layoutAll();
+    }
+    insp.classList.remove("open");
+    hideTip();
+  });
+</script>
+</body>
+</html>

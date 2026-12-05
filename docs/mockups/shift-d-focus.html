@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko vue Shift : focus, une chose à la fois</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)',
+      card: 'hsl(var(--card) / <alpha-value>)', canvas: 'hsl(var(--canvas) / <alpha-value>)', page: 'hsl(var(--page) / <alpha-value>)',
+      muted: { DEFAULT: 'hsl(var(--muted) / <alpha-value>)', foreground: 'hsl(var(--muted-foreground) / <alpha-value>)' },
+      accent: { DEFAULT: 'hsl(var(--accent) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)' },
+      primary: { DEFAULT: 'hsl(var(--primary) / <alpha-value>)', foreground: 'hsl(var(--primary-foreground) / <alpha-value>)' },
+      border: 'hsl(var(--border) / <alpha-value>)', ring: 'hsl(var(--ring) / <alpha-value>)',
+      ok: 'hsl(var(--ok) / <alpha-value>)', info: 'hsl(var(--info) / <alpha-value>)', warn: 'hsl(var(--warn) / <alpha-value>)', idle: 'hsl(var(--idle) / <alpha-value>)'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Direction « Focus » : la nuit entière d'abord, une tâche quand on veut. Zéro chrome, un panneau. */
+  :root {
+    --page: 240 6% 94%; --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --marker: 221 83% 53%;
+    --ok: 152 69% 31%; --info: 201 90% 40%; --warn: 30 92% 38%; --idle: 240 4% 62%;
+    --agent-claude: 20 80% 44%; --agent-codex: 173 58% 36%; --agent-pi: 262 56% 52%;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%; color-scheme: dark;
+  } }
+  :root[data-theme="dark"] {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%; color-scheme: dark;
+  }
+  body { background: hsl(var(--page)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    padding-block: 40px 56px; -webkit-font-smoothing: antialiased; }
+  .mk { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px;
+    background: hsl(var(--marker)); color: #fff; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0;
+    box-shadow: 0 0 0 3px hsl(var(--marker) / .18); }
+</style>
+<style type="text/tailwindcss">
+@layer components {
+  .frame { @apply overflow-x-auto rounded-xl border border-border bg-background shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-12px_rgb(0_0_0/0.12)]; }
+  .kicker { @apply text-[11px] font-medium uppercase tracking-wider text-muted-foreground; }
+  .icon-btn { @apply inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground; }
+  .lead { @apply max-w-[70ch] text-[13px] leading-relaxed text-muted-foreground; }
+  /* Timeline : une rangée fine par machine. */
+  .rowlbl { @apply flex w-[136px] shrink-0 flex-col justify-center gap-0.5 pl-4; transition: opacity .25s; }
+  .gridlayer { @apply pointer-events-none absolute inset-y-0 left-[136px] right-0; transition: opacity .25s; }
+  .tick { @apply absolute bottom-0 top-0 w-px bg-border/60; }
+  .pic { @apply absolute bottom-0 top-0; background: hsl(var(--warn) / .055); }
+  .pic-lbl { @apply absolute top-1 -translate-x-1/2 text-[9px] font-medium uppercase tracking-[0.14em] text-warn/70; }
+  .bar { @apply absolute flex h-[18px] items-center gap-1 overflow-hidden rounded-md px-1.5 text-[11px] leading-none cursor-pointer; transition: opacity .25s; }
+  .bar:hover { outline: 1px solid hsl(var(--foreground) / .25); }
+  .bar:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+  .bar.focused { outline: 1.5px solid hsl(var(--foreground) / .4); }
+  .bar-replied { @apply text-foreground; background: hsl(var(--ok) / .13); border: 1px solid hsl(var(--ok) / .45); }
+  .bar-running { @apply text-foreground; background: hsl(var(--info) / .1); border: 1px solid hsl(var(--info) / .55); }
+  .bar-parked { @apply text-foreground; border: 1px solid hsl(var(--warn) / .5);
+    background: repeating-linear-gradient(45deg, hsl(var(--warn) / .3) 0 4px, hsl(var(--warn) / .06) 4px 10px); }
+  .bar-retry { @apply text-warn; background: transparent; border: 1.5px solid hsl(var(--warn) / .7); }
+  .stripe-claude { box-shadow: inset 2px 0 0 hsl(var(--agent-claude)); }
+  .stripe-codex { box-shadow: inset 2px 0 0 hsl(var(--agent-codex)); }
+  .stripe-pi { box-shadow: inset 2px 0 0 hsl(var(--agent-pi)); }
+  #tl.dim .bar:not(.focused) { opacity: .25; }
+  #tl.dim .rowlbl, #tl.dim .gridlayer { opacity: .4; }
+  /* Panneau focus : colonne qui se déploie, la timeline se resserre en douceur. */
+  #panel { @apply w-0 shrink-0 self-stretch overflow-hidden; transition: width .3s ease; }
+  #panel.open { @apply w-[301px]; }
+  .chip-st { @apply inline-flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11px] font-medium; }
+  .st-ok { @apply text-ok; background: hsl(var(--ok) / .12); }
+  .st-info { @apply text-info; background: hsl(var(--info) / .12); }
+  .node { @apply flex items-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-[11px]; }
+  .node-up { @apply border-border bg-muted/70 text-muted-foreground; }
+  .node-self { @apply border-foreground/25 bg-background font-medium text-foreground shadow-sm; }
+  .conn { @apply ml-[19px] h-2 w-px bg-border; }
+  .tagc { @apply inline-flex items-center gap-1 whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground; }
+}
+</style>
+</head>
+<body>
+<div class="mx-auto flex max-w-[1280px] flex-col gap-10">
+
+  <!-- Intro -->
+  <header class="flex flex-col gap-4">
+    <div class="flex items-start gap-3">
+      <p class="kicker min-w-0 flex-1">Maquette d'exploration · Vue Shift · 2026-10-24 · données d'exemple</p>
+      <button type="button" class="icon-btn border border-border bg-background" onclick="toggleTheme()" title="Basculer clair ou sombre" aria-label="Basculer clair ou sombre"><i data-lucide="sun-moon" class="size-4"></i></button>
+    </div>
+    <h1 class="text-[26px] font-semibold tracking-tight">Focus : une chose à la fois</h1>
+    <p class="lead">La nuit entière d'abord : trois machines, une rangée fine chacune, presque rien autour. Un clic sur une barre, et une seule tâche passe au premier plan : le reste de la nuit s'estompe, un panneau la raconte en grand.</p>
+  </header>
+
+  <!-- Écran -->
+  <section class="flex flex-col gap-3">
+    <div class="frame">
+      <div class="min-w-[1240px] pb-4">
+
+        <!-- En-tête -->
+        <div class="flex h-11 items-center gap-2 border-b border-border px-4">
+          <i data-lucide="moon" class="size-3.5 text-idle"></i>
+          <p class="text-[13px] font-medium">Nuit du samedi 24 au dimanche 25 octobre</p>
+          <p class="ml-auto font-mono text-[11px] tabular-nums text-muted-foreground">22:00 → 09:00</p>
+        </div>
+
+        <div class="flex items-stretch">
+          <!-- Timeline -->
+          <div id="tl" class="relative min-w-0 flex-1 pt-7">
+            <!-- Règle horaire + zones PIC -->
+            <div class="gridlayer !bottom-auto top-0 h-7">
+              <div class="pic" style="left:27.273%; width:27.273%"><span class="pic-lbl" style="left:50%">pic</span></div>
+              <div class="pic" style="left:72.727%; width:27.273%"><span class="pic-lbl" style="left:50%">pic</span></div>
+              <span class="absolute top-2 font-mono text-[10px] tabular-nums text-muted-foreground" style="left:0">22:00</span>
+              <span class="absolute top-2 -translate-x-1/2 font-mono text-[10px] tabular-nums text-muted-foreground" style="left:9.091%">23:00</span>
+              <span class="absolute top-1 flex -translate-x-1/2 flex-col items-center gap-0.5 font-mono text-[10px] tabular-nums text-muted-foreground" style="left:18.182%"><i data-lucide="moon" class="size-2.5 text-idle"></i>00:00</span>
+              <span class="absolute top-2 -translate-x-1/2 font-mono text-[10px] tabular-nums text-muted-foreground" style="left:27.273%">01:00</span>
+              <span class="absolute top-2 -translate-x-1/2 font-mono text-[10px] tabular-nums text-muted-foreground" style="left:36.364%">02:00</span>
+              <span class="absolute top-2 -translate-x-1/2 font-mono text-[10px] tabular-nums text-muted-foreground" style="left:45.455%">03:00</span>
+              <span class="absolute top-2 -translate-x-1/2 font-mono text-[10px] tabular-nums text-muted-foreground" style="left:54.545%">04:00</span>
+              <span class="absolute top-2 -translate-x-1/2 font-mono text-[10px] tabular-nums text-muted-foreground" style="left:63.636%">05:00</span>
+              <span class="absolute top-2 -translate-x-1/2 font-mono text-[10px] tabular-nums text-muted-foreground" style="left:72.727%">06:00</span>
+              <span class="absolute top-2 -translate-x-1/2 font-mono text-[10px] tabular-nums text-muted-foreground" style="left:81.818%">07:00</span>
+              <span class="absolute top-2 -translate-x-1/2 font-mono text-[10px] tabular-nums text-muted-foreground" style="left:90.909%">08:00</span>
+              <span class="absolute top-2 -translate-x-full font-mono text-[10px] tabular-nums text-muted-foreground" style="left:100%">09:00</span>
+            </div>
+
+            <!-- Rangées machines -->
+            <div class="relative">
+              <div class="gridlayer">
+                <div class="tick" style="left:9.091%"></div>
+                <div class="tick" style="left:18.182%"></div>
+                <div class="tick" style="left:27.273%"></div>
+                <div class="tick" style="left:36.364%"></div>
+                <div class="tick" style="left:45.455%"></div>
+                <div class="tick" style="left:54.545%"></div>
+                <div class="tick" style="left:63.636%"></div>
+                <div class="tick" style="left:72.727%"></div>
+                <div class="tick" style="left:81.818%"></div>
+                <div class="tick" style="left:90.909%"></div>
+                <div class="pic" style="left:27.273%; width:27.273%"></div>
+                <div class="pic" style="left:72.727%; width:27.273%"></div>
+              </div>
+
+              <!-- local · claude -->
+              <div class="relative flex h-[66px] items-center border-b border-border/60">
+                <div class="rowlbl">
+                  <p class="flex items-center gap-1.5 text-xs font-medium"><span class="size-2 rounded-full" style="background:hsl(var(--agent-claude))"></span>local</p>
+                  <p class="pl-3.5 text-[11px] text-muted-foreground">claude</p>
+                </div>
+                <div class="relative h-full flex-1">
+                  <button type="button" class="bar bar-replied stripe-claude" data-task="migrations" style="left:0%; width:13.636%" aria-label="Migrations SQL, répondu">
+                    <i data-lucide="check" class="size-3 shrink-0 text-ok"></i><span class="truncate">Migrations SQL</span>
+                  </button>
+                  <button type="button" class="bar bar-running stripe-claude" data-task="facturier" style="left:55.303%; width:17.424%" aria-label="Refonte facturier, en cours">
+                    <span class="absolute inset-y-0 left-0 w-[74%] rounded-l-[5px]" style="background:hsl(var(--info) / .25)"></span>
+                    <i data-lucide="loader-circle" class="relative size-3 shrink-0 text-info motion-safe:animate-spin"></i>
+                    <span class="relative truncate">Refonte facturier</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- nuc-salon · codex -->
+              <div class="relative flex h-[66px] items-center border-b border-border/60">
+                <div class="rowlbl">
+                  <p class="flex items-center gap-1.5 text-xs font-medium"><span class="size-2 rounded-full" style="background:hsl(var(--agent-codex))"></span>nuc-salon</p>
+                  <p class="pl-3.5 text-[11px] text-muted-foreground">codex</p>
+                </div>
+                <div class="relative h-full flex-1">
+                  <button type="button" class="bar bar-replied stripe-codex" data-task="scraping" style="left:4.545%; width:16.667%" aria-label="Scraping prix, répondu">
+                    <i data-lucide="check" class="size-3 shrink-0 text-ok"></i><span class="truncate">Scraping prix</span>
+                  </button>
+                  <button type="button" class="bar bar-parked stripe-codex" data-task="scraping" style="left:21.212%; width:33.333%" aria-label="Scraping prix, parqué quota">
+                    <i data-lucide="pause" class="size-3 shrink-0 text-warn"></i><span class="truncate">Scraping prix</span><span class="shrink-0 font-medium text-warn">quota</span>
+                  </button>
+                  <button type="button" class="bar bar-replied stripe-codex" data-task="scraping" style="left:54.545%; width:22.727%" aria-label="Scraping prix, répondu">
+                    <i data-lucide="check" class="size-3 shrink-0 text-ok"></i><span class="truncate">Scraping prix</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- nuc-bureau · pi -->
+              <div class="relative flex h-[66px] items-center">
+                <div class="rowlbl">
+                  <p class="flex items-center gap-1.5 text-xs font-medium"><span class="size-2 rounded-full" style="background:hsl(var(--agent-pi))"></span>nuc-bureau</p>
+                  <p class="pl-3.5 text-[11px] text-muted-foreground">pi</p>
+                </div>
+                <div class="relative h-full flex-1">
+                  <button type="button" class="bar bar-replied stripe-pi" data-task="fixtures" style="left:0%; width:6.818%" aria-label="Fixtures, répondu">
+                    <span class="truncate">Fixtures</span>
+                  </button>
+                  <button type="button" class="bar bar-replied stripe-pi" data-task="import" style="left:13.636%; width:31.818%" aria-label="Import clients, répondu">
+                    <i data-lucide="check" class="size-3 shrink-0 text-ok"></i><span class="truncate">Import clients</span>
+                  </button>
+                  <button type="button" class="bar bar-retry stripe-pi" data-task="refactoring" style="left:63.636%; width:5.303%" aria-label="Refactoring CLI, 2e essai">
+                    <i data-lucide="rotate-cw" class="mx-auto size-3 shrink-0"></i>
+                  </button>
+                  <button type="button" class="bar bar-replied stripe-pi" data-task="refactoring" style="left:74.242%; width:24.242%" aria-label="Refactoring CLI, répondu">
+                    <i data-lucide="check" class="size-3 shrink-0 text-ok"></i><span class="truncate">Refactoring CLI</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panneau focus : la tâche en grand, ses dépendances en mini-graphe -->
+          <aside id="panel" aria-label="Détail de la tâche">
+            <div class="relative flex h-full w-[300px] flex-col overflow-y-auto border-l border-border bg-card/60 p-4">
+              <button type="button" class="icon-btn absolute right-2 top-2" onclick="closeFocus()" aria-label="Fermer"><i data-lucide="x" class="size-4"></i></button>
+              <div class="flex items-center gap-2 pr-7">
+                <p class="kicker flex min-w-0 items-center gap-1.5"><span id="f-agent-dot" class="size-2 shrink-0 rounded-full"></span><span id="f-machine" class="truncate"></span></p>
+                <p id="f-project" class="tagc ml-auto hidden shrink-0"></p>
+              </div>
+              <h3 id="f-title" class="mt-1.5 text-[15px] font-semibold leading-snug"></h3>
+              <div class="mt-1.5 flex items-center gap-2">
+                <span id="f-state" class="chip-st"></span>
+                <span id="f-time" class="font-mono text-xs tabular-nums text-muted-foreground"></span>
+              </div>
+              <div id="f-extra" class="mt-1.5 flex flex-col gap-1"></div>
+              <div class="mt-auto pt-3">
+                <p class="kicker">Enchaînement</p>
+                <div id="f-chain" class="mt-1.5 flex flex-col"></div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <!-- Légende : 4 puces, rien de plus -->
+    <ul class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
+      <li class="flex items-center gap-2"><span class="h-[10px] w-[18px] rounded-[3px] border" style="background:hsl(var(--ok)/.13); border-color:hsl(var(--ok)/.45)"></span>répondu</li>
+      <li class="flex items-center gap-2"><span class="relative h-[10px] w-[18px] overflow-hidden rounded-[3px] border" style="background:hsl(var(--info)/.1); border-color:hsl(var(--info)/.55)"><span class="absolute inset-y-0 left-0 w-2/3" style="background:hsl(var(--info)/.3)"></span></span>en cours</li>
+      <li class="flex items-center gap-2"><span class="h-[10px] w-[18px] rounded-[3px] border" style="border-color:hsl(var(--warn)/.5); background:repeating-linear-gradient(45deg, hsl(var(--warn)/.3) 0 3px, hsl(var(--warn)/.06) 3px 6px)"></span>parqué quota</li>
+      <li class="flex items-center gap-2"><span class="h-[10px] w-[18px] rounded-[3px] border-[1.5px]" style="border-color:hsl(var(--warn)/.7)"></span>2ᵉ essai</li>
+    </ul>
+
+    <!-- Annotations : 4 max -->
+    <ol class="grid gap-x-10 gap-y-3 text-xs leading-relaxed text-muted-foreground md:grid-cols-2">
+      <li class="flex gap-2.5"><span class="mk">1</span><span>Une rangée fine par machine, aucune autre information : la nuit entière se lit d'un coup d'œil.</span></li>
+      <li class="flex gap-2.5"><span class="mk">2</span><span>Un clic sur une barre ouvre la tâche en grand à droite ; le reste de la nuit s'estompe. Échap ou second clic referme.</span></li>
+      <li class="flex gap-2.5"><span class="mk">3</span><span>Le parqué quota se repère sans cliquer : hachures et pause, reprise au reset de 04:00.</span></li>
+      <li class="flex gap-2.5"><span class="mk">4</span><span>Les zones teintées marquent les plages PIC DeepSeek ; le reste de la nuit est hors pic, donc moins cher.</span></li>
+    </ol>
+  </section>
+</div>
+
+<script>
+  function toggleTheme() {
+    const r = document.documentElement;
+    const cur = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    r.dataset.theme = cur === 'dark' ? 'light' : 'dark';
+  }
+
+  const T = {
+    migrations: { machine: 'local · claude', dot: 'var(--agent-claude)', title: 'Migrations SQL', st: 'ok', label: 'Répondu', time: '22:00 → 23:30', project: 'Refonte facturation',
+      chain: [{ name: 'Migrations SQL', st: 'ok', self: true }] },
+    facturier: { machine: 'local · claude', dot: 'var(--agent-claude)', title: 'Refonte facturier', st: 'info', label: 'En cours', time: '04:05 → 06:00', project: 'Refonte facturation',
+      chain: [{ name: 'Migrations SQL', st: 'ok' }, { name: 'Refonte facturier', st: 'info', self: true }] },
+    scraping: { machine: 'nuc-salon · codex', dot: 'var(--agent-codex)', title: 'Scraping prix', st: 'ok', label: 'Répondu', time: '22:30 → 06:30',
+      extra: { icon: 'pause', html: '<span class="font-mono tabular-nums">parqué quota 00:20 → 04:00</span><span>· reset à 04:00</span>' },
+      chain: [{ name: 'Scraping prix', st: 'ok', self: true }] },
+    fixtures: { machine: 'nuc-bureau · pi', dot: 'var(--agent-pi)', title: 'Fixtures', st: 'ok', label: 'Répondu', time: '22:00 → 22:45',
+      chain: [{ name: 'Fixtures', st: 'ok', self: true }] },
+    import: { machine: 'nuc-bureau · pi', dot: 'var(--agent-pi)', title: 'Import clients', st: 'ok', label: 'Répondu', time: '23:30 → 03:00', project: 'Refonte facturation',
+      chain: [{ name: 'Fixtures', st: 'ok' }, { name: 'Import clients', st: 'ok', self: true }] },
+    refactoring: { machine: 'nuc-bureau · pi', dot: 'var(--agent-pi)', title: 'Refactoring CLI', st: 'ok', label: 'Répondu', time: '06:10 → 08:50',
+      extra: { icon: 'rotate-cw', html: '<span class="font-mono tabular-nums">2ᵉ essai 05:00 → 05:35</span>' },
+      chain: [{ name: 'Migrations SQL', st: 'ok' }, { name: 'Refonte facturier', st: 'info' }, { name: 'Refactoring CLI', st: 'ok', self: true }] }
+  };
+
+  const stIcon = s => s === 'info' ? '<i data-lucide="loader-circle" class="size-3 shrink-0 text-info motion-safe:animate-spin"></i>'
+    : s === 'warn' ? '<i data-lucide="pause" class="size-3 shrink-0 text-warn"></i>'
+    : '<i data-lucide="check" class="size-3 shrink-0 text-ok"></i>';
+  const stChip = { ok: 'st-ok', info: 'st-info' };
+
+  function renderFocus(t) {
+    document.getElementById('f-machine').textContent = t.machine;
+    document.getElementById('f-agent-dot').style.background = 'hsl(' + t.dot + ')';
+    document.getElementById('f-title').textContent = t.title;
+    const chip = document.getElementById('f-state');
+    chip.className = 'chip-st ' + stChip[t.st];
+    chip.textContent = t.label;
+    document.getElementById('f-time').textContent = t.time;
+    document.getElementById('f-extra').innerHTML = t.extra
+      ? '<p class="flex items-center gap-1.5 text-[11px] text-muted-foreground"><i data-lucide="' + t.extra.icon + '" class="size-3 shrink-0"></i>' + t.extra.html + '</p>' : '';
+    const pr = document.getElementById('f-project');
+    if (t.project) { pr.classList.remove('hidden'); pr.innerHTML = '<i data-lucide="link" class="size-3 shrink-0"></i>Projet · ' + t.project; }
+    else pr.classList.add('hidden');
+    document.getElementById('f-chain').innerHTML = t.chain.map((n, i) =>
+      (i ? '<div class="conn"></div>' : '') +
+      '<div class="node ' + (n.self ? 'node-self' : 'node-up') + '">' + stIcon(n.st) + '<span class="truncate">' + n.name + '</span></div>'
+    ).join('');
+    lucide.createIcons();
+  }
+
+  let cur = null;
+  function closeFocus() {
+    cur = null;
+    document.getElementById('panel').classList.remove('open');
+    document.getElementById('tl').classList.remove('dim');
+    document.querySelectorAll('.bar.focused').forEach(b => b.classList.remove('focused'));
+  }
+  document.querySelectorAll('.bar').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.task;
+    if (cur === id) { closeFocus(); return; }
+    cur = id;
+    document.querySelectorAll('.bar.focused').forEach(x => x.classList.remove('focused'));
+    b.classList.add('focused');
+    renderFocus(T[id]);
+    document.getElementById('panel').classList.add('open');
+    document.getElementById('tl').classList.add('dim');
+  }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFocus(); });
+
+  lucide.createIcons();
+</script>
+</body>
+</html>

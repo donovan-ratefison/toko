@@ -1,0 +1,1204 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko Herdr round 4 : file d'agent et envois</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)',
+      card: 'hsl(var(--card) / <alpha-value>)', canvas: 'hsl(var(--canvas) / <alpha-value>)', page: 'hsl(var(--page) / <alpha-value>)',
+      muted: { DEFAULT: 'hsl(var(--muted) / <alpha-value>)', foreground: 'hsl(var(--muted-foreground) / <alpha-value>)' },
+      accent: { DEFAULT: 'hsl(var(--accent) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)' },
+      primary: { DEFAULT: 'hsl(var(--primary) / <alpha-value>)', foreground: 'hsl(var(--primary-foreground) / <alpha-value>)' },
+      border: 'hsl(var(--border) / <alpha-value>)', ring: 'hsl(var(--ring) / <alpha-value>)',
+      marker: 'hsl(var(--marker) / <alpha-value>)', term: 'hsl(var(--term) / <alpha-value>)',
+      ok: 'hsl(var(--ok) / <alpha-value>)', info: 'hsl(var(--info) / <alpha-value>)', warn: 'hsl(var(--warn) / <alpha-value>)', idle: 'hsl(var(--idle) / <alpha-value>)',
+      tip: { DEFAULT: 'hsl(var(--tip) / <alpha-value>)', foreground: 'hsl(var(--tip-foreground) / <alpha-value>)' },
+      tpl: 'hsl(var(--tpl) / <alpha-value>)'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Layout: annotated app screens on a quiet page. Toko shadcn tokens, semantic state colors, one marker hue for annotations.
+     Agent colors (--agent-*) and the fake images are the only fixed colors. */
+  :root {
+    --page: 240 6% 94%; --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --marker: 221 83% 53%; --term: 240 6% 97.5%;
+    --ok: 152 69% 31%; --info: 201 90% 40%; --warn: 30 92% 38%; --idle: 240 4% 62%;
+    --tip: 43 96% 56%; --tip-foreground: 240 6% 10%; --tpl: 228 32% 52%;
+    --agent-claude: 20 80% 44%; --agent-pi: 262 56% 52%;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%; --term: 240 8% 6%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%;
+    --tip: 43 96% 56%; --tip-foreground: 240 6% 10%; --tpl: 228 45% 70%; color-scheme: dark;
+  } }
+  :root[data-theme="dark"] {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%; --term: 240 8% 6%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%;
+    --tip: 43 96% 56%; --tip-foreground: 240 6% 10%; --tpl: 228 45% 70%; color-scheme: dark;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: hsl(var(--page)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 56px;
+    -webkit-font-smoothing: antialiased; }
+  h1, h2 { text-wrap: balance; }
+  .dot-grid { background-color: hsl(var(--canvas)); background-image: radial-gradient(hsl(var(--border)) 1px, transparent 1px); background-size: 20px 20px; }
+  kbd { display: inline-block; border-radius: 4px; border: 1px solid hsl(var(--border)); background: hsl(var(--muted)); padding: 0 5px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; line-height: 16px; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+  .mk { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; background: hsl(var(--marker)); color: #fff; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0; box-shadow: 0 0 0 3px hsl(var(--marker) / .18); }
+  .mk-sm { width: 16px; height: 16px; font-size: 9px; }
+  .mk-at { position: absolute; z-index: 30; }
+  .pulse { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } html { scroll-behavior: auto; } }
+  .agent-fill-claude { background: hsl(var(--agent-claude)); }
+  .agent-fill-pi { background: hsl(var(--agent-pi)); }
+  .diamond { position: absolute; width: 12px; height: 12px; transform: translate(-50%, -50%) rotate(45deg); background: hsl(var(--tip)); box-shadow: 0 0 0 3px hsl(var(--card)), 0 1px 4px rgb(0 0 0 / .18); border-radius: 2px; }
+  .ticks { background-image: repeating-linear-gradient(to right, hsl(var(--foreground) / .25) 0 1px, transparent 1px 50px); }
+  .q-drop { height: 2px; margin: 0 8px; border-radius: 2px; background: hsl(var(--primary)); list-style: none; }
+  .q-row.is-dragging { opacity: .4; border-style: dashed; }
+
+  /* Template cards (S6). A: striped band. B: thick edge on the side where the text goes. C: dotted outline. */
+  .tpl { position: relative; display: flex; flex-direction: column; border-radius: 8px; border: 1px solid hsl(var(--border)); background-color: hsl(var(--card)); box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+  .tpl-body { padding: 12px; min-width: 0; }
+  .tpl-label { display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 500; line-height: 16px; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+  .tpl.is-footer .tpl-label { order: 2; }
+  .tpl-a { overflow: hidden; }
+  .tpl-a .tpl-label { padding: 4px 12px; border-bottom: 1px solid hsl(var(--border)); background-color: hsl(var(--muted) / .6);
+    background-image: repeating-linear-gradient(135deg, hsl(var(--foreground) / .07) 0 1px, transparent 1px 6px); }
+  .tpl-a.is-footer .tpl-label { border-bottom: 0; border-top: 1px solid hsl(var(--border)); }
+  .tpl-b { border-top: 3px solid hsl(var(--tpl) / .6);
+    background-image: repeating-linear-gradient(135deg, hsl(var(--foreground) / .035) 0 1px, transparent 1px 7px); }
+  .tpl-b.is-footer { border-top: 1px solid hsl(var(--border)); border-bottom: 3px solid hsl(var(--tpl) / .6); }
+  .tpl-b .tpl-label { padding: 9px 12px 0; }
+  .tpl-b .tpl-body { padding-top: 6px; }
+  .tpl-b.is-footer .tpl-label { padding: 0 12px 9px; }
+  .tpl-b.is-footer .tpl-body { padding-top: 12px; padding-bottom: 6px; }
+  .tpl-c { border: 1px dashed hsl(var(--muted-foreground) / .5); }
+  .tpl-c .tpl-label { position: absolute; right: 10px; top: -9px; height: 17px; padding: 0 6px; border-radius: 4px; border: 1px dashed hsl(var(--muted-foreground) / .5); background: hsl(var(--card)); }
+  .tpl-c.is-footer .tpl-label { top: auto; bottom: -9px; }
+
+  /* Fake images (S7). */
+  .img-1 { background: linear-gradient(180deg, #e6e9f2 0 22%, #f7f8fb 22% 100%); }
+  .img-2 { background: radial-gradient(circle at 30% 30%, #fde68a, #f59e0b 60%, #b45309); }
+  .img-3 { background: linear-gradient(160deg, #99f6e4, #14b8a6 55%, #0f766e); }
+</style>
+<style type="text/tailwindcss">
+@layer components {
+  .frame { @apply overflow-x-auto rounded-xl border border-border bg-background shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-12px_rgb(0_0_0/0.12)]; }
+  .screen-title { @apply flex items-center gap-2 text-[15px] font-semibold; }
+  .lead { @apply max-w-[72ch] text-[13px] leading-relaxed text-muted-foreground; }
+  .notes { @apply flex max-w-[64ch] list-disc flex-col gap-1 pl-5 text-xs leading-relaxed text-muted-foreground; }
+  .legend { @apply grid gap-x-6 gap-y-2 text-xs leading-relaxed text-muted-foreground md:grid-cols-2; }
+  .legend > li { @apply flex gap-2.5; }
+  .legend > li > span:last-child { @apply min-w-0 pt-px; }
+  .btn { @apply inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-accent; }
+  .btn-primary { @apply inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground; }
+  .btn-lg { @apply h-8 px-3 text-[13px]; }
+  .btn-ghost { @apply inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11px] font-medium text-foreground hover:bg-accent; }
+  .icon-btn { @apply inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring; }
+  .chip { @apply inline-flex h-[18px] shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11px] font-medium; }
+  .chip-idle { @apply bg-muted text-muted-foreground; }
+  .chip-working { @apply bg-info/15 text-info; }
+  .chip-blocked { @apply bg-warn/15 text-warn; }
+  .chip-done { @apply bg-ok/15 text-ok; }
+  .sum { @apply inline-flex h-4 shrink-0 items-center whitespace-nowrap rounded px-1 text-[10px] font-medium tabular-nums; }
+  .qbadge { @apply inline-flex h-[18px] shrink-0 items-center gap-1 whitespace-nowrap rounded border border-border bg-background px-1 text-[11px] font-medium tabular-nums text-muted-foreground; }
+  .dot { @apply size-2 shrink-0 rounded-full; }
+  .menu { @apply rounded-lg border border-border bg-background p-1 text-[13px] shadow-lg; }
+  .menu-item { @apply flex h-8 items-center gap-2 whitespace-nowrap rounded-md px-2; }
+  .menu-label { @apply flex items-center gap-1.5 whitespace-nowrap px-2 pb-1 pt-2 text-[11px] font-medium text-muted-foreground; }
+  .menu-sep { @apply my-1 h-px bg-border; }
+  .card { @apply rounded-lg border border-border bg-card p-3 shadow-sm; }
+  .card-title { @apply min-w-0 truncate text-[13px] font-medium; }
+  .card-body { @apply mt-1.5 text-xs leading-relaxed text-muted-foreground; }
+  .strip { @apply mt-2.5 flex h-[26px] min-w-0 items-center gap-1 whitespace-nowrap rounded-md bg-muted px-2 text-[11px] text-muted-foreground; }
+  .tagc { @apply inline-flex items-center gap-1 whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground; }
+  .dialog { @apply rounded-xl border border-border bg-background p-5 shadow-xl; }
+  .dialog-title { @apply text-[15px] font-semibold; }
+  .dialog-text { @apply mt-1.5 text-xs leading-relaxed text-muted-foreground; }
+  .field { @apply flex min-w-0 flex-col gap-1.5; }
+  .field-label { @apply text-xs font-medium; }
+  .input { @apply flex h-8 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-background px-2.5 text-xs; }
+  .seg { @apply flex w-fit rounded-md border border-border p-0.5 text-[11px]; }
+  .seg > span, .seg > button { @apply whitespace-nowrap rounded px-2 py-0.5 text-muted-foreground; }
+  .seg > .on { @apply bg-accent font-medium text-foreground; }
+  .sw { @apply flex h-4 w-7 shrink-0 items-center rounded-full p-0.5; }
+  .sw-on { @apply bg-primary; }
+  .sw > span { @apply size-3 rounded-full bg-background shadow-sm; }
+  .sw-on > span { @apply ml-auto; }
+  .cb { @apply inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-primary bg-primary text-primary-foreground; }
+  .row { @apply flex flex-col gap-1 rounded-md border border-border bg-background px-2.5 py-2; }
+  .row-line { @apply flex h-5 min-w-0 items-center gap-2 text-[13px]; }
+  .row-path { @apply min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground; }
+  .tree-host { @apply flex h-6 min-w-0 items-center gap-1.5 whitespace-nowrap px-1 text-xs font-semibold; }
+  .tree-ws { @apply flex h-6 min-w-0 items-center gap-1 whitespace-nowrap px-1 text-xs; }
+  .tree-tab { @apply flex h-5 min-w-0 items-center gap-1 whitespace-nowrap px-1 text-[11px] text-muted-foreground; }
+  .chev { @apply size-3 shrink-0 text-muted-foreground; }
+  .tab { @apply -mb-px whitespace-nowrap border-b-2 border-transparent py-2 text-xs text-muted-foreground hover:text-foreground; }
+  .tab.on { @apply border-foreground font-medium text-foreground; }
+  .opt { @apply flex cursor-pointer flex-col gap-0.5 rounded-md px-2 py-1.5 hover:bg-accent; }
+  .opt[aria-selected="true"] { @apply bg-accent; }
+  .kicker { @apply text-[11px] font-medium uppercase tracking-wider text-muted-foreground; }
+}
+</style>
+</head>
+<body>
+<div class="mx-auto flex max-w-[1360px] flex-col gap-14">
+
+  <!-- Intro -->
+  <header class="flex flex-col gap-4">
+    <div class="flex items-start gap-3">
+      <p class="kicker min-w-0 flex-1">Maquette d'exploration · Herdr round 4 · 2026-10-20 · données d'exemple</p>
+      <button type="button" class="icon-btn border border-border bg-background" onclick="toggleTheme()" title="Basculer clair ou sombre" aria-label="Basculer clair ou sombre"><i data-lucide="sun-moon" class="size-4"></i></button>
+    </div>
+    <h1 class="text-[26px] font-semibold tracking-tight">Herdr round 4 : file d'agent et envois</h1>
+    <p class="lead">Chaque agent a une file d'envois. Toko envoie le premier élément quand l'agent est idle. Les envois à une heure sont sur la page Day. Une seule modale d'envoi remplace le sous-menu de carte.</p>
+    <nav aria-label="Sommaire" class="flex flex-wrap gap-2 text-xs">
+      <a href="#s1" class="btn">1. Barre Herdr</a>
+      <a href="#s2" class="btn">2. File de l'agent</a>
+      <a href="#s3" class="btn">3. Page Day</a>
+      <a href="#s4" class="btn">4. Modale d'envoi</a>
+      <a href="#s5" class="btn">5. Carte réponse</a>
+      <a href="#s6" class="btn">6. Cartes gabarits</a>
+      <a href="#s7" class="btn">7. Miniatures</a>
+      <a href="#s8" class="btn">8. Décisions</a>
+    </nav>
+  </header>
+
+  <!-- S1: Herdr sidebar -->
+  <section id="s1" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S1. Barre Herdr réorganisée</h2>
+    <p class="lead">Le haut de la barre garde une seule ligne : le choix Agents, Terminals ou All, lisible et compté. Le filtre descend en bas. Chaque agent montre sa file en attente.</p>
+    <div class="frame">
+      <div class="dot-grid flex min-w-[1112px] items-start gap-8 p-6">
+
+        <!-- Sidebar, Agents -->
+        <div class="flex flex-col gap-2">
+          <p class="kicker">Mode Agents</p>
+          <aside class="relative flex h-[640px] w-[320px] flex-col rounded-lg border border-border bg-background shadow-sm">
+            <div class="px-3 pt-3">
+              <div class="flex rounded-md border border-border p-0.5">
+                <span class="flex h-6 flex-1 items-center justify-center gap-1.5 rounded px-2 text-xs text-muted-foreground"><i data-lucide="folder" class="size-3"></i>Boards</span>
+                <span class="flex h-6 flex-1 items-center justify-center gap-1.5 rounded bg-accent px-2 text-xs font-medium"><i data-lucide="square-terminal" class="size-3"></i>Herdr</span>
+              </div>
+            </div>
+            <div class="relative flex items-center gap-1.5 px-3 pt-2.5">
+              <span class="mk mk-at" style="left:-10px; top:14px">1</span>
+              <div role="group" aria-label="Panes to show" class="flex h-8 flex-1 rounded-md border border-border p-0.5">
+                <button type="button" aria-pressed="true" class="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded text-xs bg-accent font-medium">Agents<span class="rounded bg-background text-muted-foreground px-1 text-[10px] tabular-nums">14</span></button>
+                <button type="button" aria-pressed="false" class="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded text-xs text-muted-foreground hover:text-foreground">Terminals<span class="rounded bg-muted px-1 text-[10px] tabular-nums">8</span></button>
+                <button type="button" aria-pressed="false" class="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded text-xs text-muted-foreground hover:text-foreground">All<span class="rounded bg-muted px-1 text-[10px] tabular-nums">22</span></button>
+              </div>
+              <span class="icon-btn" title="Collapse all"><i data-lucide="chevrons-down-up" class="size-3.5"></i></span>
+            </div>
+
+            <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-3 pb-3 pt-3">
+              <div class="flex flex-col gap-1.5">
+                <div class="tree-host"><i data-lucide="chevron-down" class="chev"></i><i data-lucide="laptop" class="size-3.5 shrink-0 text-muted-foreground"></i>This computer<span class="ml-auto flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground"><span class="dot bg-ok"></span>Live</span></div>
+                <div class="flex flex-col gap-1.5 pl-2">
+                  <div class="tree-ws"><i data-lucide="chevron-right" class="chev"></i><span class="font-medium">LEDGER</span><span class="ml-auto pl-1 text-[11px] tabular-nums text-muted-foreground">1</span><span class="sum bg-warn/15 text-warn">1 blocked</span></div>
+                  <div class="tree-ws"><i data-lucide="chevron-down" class="chev"></i><span class="font-medium">FORGE</span><span class="ml-auto pl-1 text-[11px] tabular-nums text-muted-foreground">3</span></div>
+                  <div class="flex flex-col gap-1.5 pl-2">
+                    <div class="tree-tab"><i data-lucide="chevron-down" class="chev"></i>TOKO</div>
+                    <div class="flex flex-col gap-1.5 pl-2">
+                      <div class="row">
+                        <div class="row-line"><span class="dot pulse bg-info"></span><span class="font-medium">pi</span><span class="min-w-0 truncate text-muted-foreground">impl-queue</span>
+                          <span class="qbadge ml-auto" title="1 send queued. Click to open the queue."><i data-lucide="list-ordered" class="size-3"></i>1</span><span class="chip chip-working">working</span></div>
+                        <div class="flex min-w-0 items-center gap-1 pl-4"><p class="row-path">~/dev/prompt-forger</p></div>
+                      </div>
+                      <div class="row">
+                        <div class="row-line"><span class="dot bg-ok"></span><span class="font-medium">claude</span><span class="min-w-0 truncate text-muted-foreground">docs</span><span class="chip chip-done ml-auto">done</span></div>
+                        <div class="flex min-w-0 items-center gap-1 pl-4"><p class="row-path">~/dev/prompt-forger/docs</p></div>
+                      </div>
+                    </div>
+                    <div class="tree-tab"><i data-lucide="chevron-down" class="chev"></i>sh</div>
+                    <div class="relative flex flex-col gap-1.5 pl-2">
+                      <span class="mk mk-at" style="right:-10px; top:-8px">2</span>
+                      <div class="row bg-accent/60">
+                        <div class="row-line"><span class="dot bg-idle"></span><span class="font-medium">claude</span><span class="min-w-0 truncate text-muted-foreground">prompt-forger</span>
+                          <span class="qbadge ml-auto" title="3 sends queued. Click to open the queue."><i data-lucide="list-ordered" class="size-3"></i>3</span><span class="chip chip-idle">idle</span></div>
+                        <div class="flex min-w-0 items-center gap-1 pl-4"><p class="row-path">~/dev/prompt-forger</p>
+                          <span class="flex shrink-0 gap-0.5"><span class="icon-btn size-5" title="Show output"><i data-lucide="scroll-text" class="size-3"></i></span><span class="icon-btn size-5" title="Show in Herdr"><i data-lucide="external-link" class="size-3"></i></span><span class="icon-btn size-5" title="More"><i data-lucide="ellipsis" class="size-3"></i></span></span></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="tree-ws"><i data-lucide="chevron-right" class="chev"></i><span class="font-medium">DAMA</span><span class="ml-auto pl-1 text-[11px] tabular-nums text-muted-foreground">2</span></div>
+                  <div class="tree-ws"><i data-lucide="chevron-right" class="chev"></i><span class="font-medium">CRM</span><span class="ml-auto pl-1 text-[11px] tabular-nums text-muted-foreground">6</span><span class="sum bg-ok/15 text-ok">1 done</span></div>
+                </div>
+              </div>
+              <div class="tree-host"><i data-lucide="chevron-right" class="chev"></i><i data-lucide="server" class="size-3.5 shrink-0 text-muted-foreground"></i>Tower<span class="ml-auto flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground"><span class="dot bg-ok"></span>SSH · every 5 s</span><span class="sum bg-info/15 text-info">2 working</span></div>
+            </div>
+
+            <!-- Bottom, sticky -->
+            <div class="relative shrink-0 border-t border-border px-3 pb-3 pt-2">
+              <span class="mk mk-at" style="left:-10px; top:34px">3</span>
+              <p class="flex items-center gap-1.5 whitespace-nowrap pb-2 text-[11px] text-muted-foreground"><i data-lucide="grip-vertical" class="size-3 shrink-0"></i>Drag an agent onto a card to send it.</p>
+              <div class="flex h-8 items-center gap-2 rounded-md border border-border bg-background px-2 text-xs text-muted-foreground"><i data-lucide="search" class="size-3.5"></i><span class="whitespace-nowrap">Filter agents</span><span class="ml-auto"><kbd>Ctrl Shift H</kbd></span></div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Sidebar, All -->
+        <div class="flex flex-col gap-2">
+          <p class="kicker">Mode All</p>
+          <aside class="relative flex h-[500px] w-[320px] flex-col rounded-lg border border-border bg-background shadow-sm">
+            <span class="mk mk-at" style="left:-10px; top:200px">4</span>
+            <div class="flex items-center gap-1.5 px-3 pt-3">
+              <div role="group" aria-label="Panes to show" class="flex h-8 flex-1 rounded-md border border-border p-0.5">
+                <button type="button" aria-pressed="false" class="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded text-xs text-muted-foreground hover:text-foreground">Agents<span class="rounded bg-muted px-1 text-[10px] tabular-nums">14</span></button>
+                <button type="button" aria-pressed="false" class="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded text-xs text-muted-foreground hover:text-foreground">Terminals<span class="rounded bg-muted px-1 text-[10px] tabular-nums">8</span></button>
+                <button type="button" aria-pressed="true" class="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded text-xs bg-accent font-medium">All<span class="rounded bg-background text-muted-foreground px-1 text-[10px] tabular-nums">22</span></button>
+              </div>
+              <span class="icon-btn"><i data-lucide="chevrons-down-up" class="size-3.5"></i></span>
+            </div>
+            <div class="relative flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden px-3 pb-3 pt-3">
+              <div class="tree-host"><i data-lucide="chevron-down" class="chev"></i><i data-lucide="laptop" class="size-3.5 shrink-0 text-muted-foreground"></i>This computer<span class="ml-auto flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground"><span class="dot bg-ok"></span>Live</span></div>
+              <div class="flex flex-col gap-1.5 pl-2">
+                <div class="tree-ws"><i data-lucide="chevron-down" class="chev"></i><span class="font-medium">LEDGER</span><span class="ml-auto pl-1 text-[11px] tabular-nums text-muted-foreground">3</span></div>
+                <div class="flex flex-col gap-1.5 pl-2">
+                  <div class="row">
+                    <div class="row-line"><span class="dot bg-warn"></span><span class="font-medium">claude</span><span class="min-w-0 truncate text-muted-foreground">ledger-api</span><span class="chip chip-blocked ml-auto">blocked</span></div>
+                    <div class="flex min-w-0 pl-4"><p class="row-path">~/dev/ledger</p></div>
+                  </div>
+                  <div class="row text-muted-foreground">
+                    <div class="row-line"><i data-lucide="terminal" class="size-3.5 shrink-0"></i><span>fish</span><span class="chip chip-idle ml-auto">terminal</span></div>
+                    <div class="flex min-w-0 pl-4"><p class="row-path">~/dev/ledger/dist</p></div>
+                  </div>
+                  <div class="row text-muted-foreground">
+                    <div class="row-line"><i data-lucide="terminal" class="size-3.5 shrink-0"></i><span>bash</span><span class="chip chip-idle ml-auto">terminal</span></div>
+                    <div class="flex min-w-0 pl-4"><p class="row-path">me@devbox</p></div>
+                  </div>
+                </div>
+                <div class="tree-ws"><i data-lucide="chevron-right" class="chev"></i><span class="font-medium">FORGE</span><span class="ml-auto pl-1 text-[11px] tabular-nums text-muted-foreground">5</span></div>
+                <div class="tree-ws"><i data-lucide="chevron-right" class="chev"></i><span class="font-medium">DAMA</span><span class="ml-auto pl-1 text-[11px] tabular-nums text-muted-foreground">3</span></div>
+              </div>
+            </div>
+            <div class="shrink-0 border-t border-border px-3 pb-3 pt-3">
+              <div class="flex h-8 items-center gap-2 rounded-md border border-border bg-background px-2 text-xs text-muted-foreground"><i data-lucide="search" class="size-3.5"></i><span class="whitespace-nowrap">Filter agents</span><span class="ml-auto"><kbd>Ctrl Shift H</kbd></span></div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Sidebar, Terminals -->
+        <div class="flex flex-col gap-2">
+          <p class="kicker">Mode Terminals</p>
+          <aside class="relative flex h-[500px] w-[320px] flex-col rounded-lg border border-border bg-background shadow-sm">
+            <span class="mk mk-at" style="left:-10px; top:120px">5</span>
+            <div class="flex items-center gap-1.5 px-3 pt-3">
+              <div role="group" aria-label="Panes to show" class="flex h-8 flex-1 rounded-md border border-border p-0.5">
+                <button type="button" aria-pressed="false" class="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded text-xs text-muted-foreground hover:text-foreground">Agents<span class="rounded bg-muted px-1 text-[10px] tabular-nums">14</span></button>
+                <button type="button" aria-pressed="true" class="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded text-xs bg-accent font-medium">Terminals<span class="rounded bg-background text-muted-foreground px-1 text-[10px] tabular-nums">8</span></button>
+                <button type="button" aria-pressed="false" class="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded text-xs text-muted-foreground hover:text-foreground">All<span class="rounded bg-muted px-1 text-[10px] tabular-nums">22</span></button>
+              </div>
+              <span class="icon-btn"><i data-lucide="chevrons-down-up" class="size-3.5"></i></span>
+            </div>
+            <div class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden px-3 pb-3 pt-3">
+              <div class="tree-host"><i data-lucide="chevron-down" class="chev"></i><i data-lucide="laptop" class="size-3.5 shrink-0 text-muted-foreground"></i>This computer<span class="ml-auto flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground"><span class="dot bg-ok"></span>Live</span></div>
+              <div class="flex flex-col gap-1.5 pl-2">
+                <div class="tree-ws"><i data-lucide="chevron-down" class="chev"></i><span class="font-medium">LEDGER</span><span class="ml-auto pl-1 text-[11px] tabular-nums text-muted-foreground">2</span></div>
+                <div class="flex flex-col gap-1.5 pl-2">
+                  <div class="row text-muted-foreground">
+                    <div class="row-line"><i data-lucide="terminal" class="size-3.5 shrink-0"></i><span>fish</span><span class="chip chip-idle ml-auto">terminal</span></div>
+                    <div class="flex min-w-0 pl-4"><p class="row-path">~/dev/ledger/dist</p></div>
+                  </div>
+                  <div class="row text-muted-foreground">
+                    <div class="row-line"><i data-lucide="terminal" class="size-3.5 shrink-0"></i><span>bash</span><span class="chip chip-idle ml-auto">terminal</span></div>
+                    <div class="flex min-w-0 pl-4"><p class="row-path">me@devbox</p></div>
+                  </div>
+                </div>
+                <div class="tree-ws"><i data-lucide="chevron-down" class="chev"></i><span class="font-medium">FORGE</span><span class="ml-auto pl-1 text-[11px] tabular-nums text-muted-foreground">2</span></div>
+                <div class="flex flex-col gap-1.5 pl-2">
+                  <div class="row text-muted-foreground">
+                    <div class="row-line"><i data-lucide="terminal" class="size-3.5 shrink-0"></i><span>fish</span><span class="chip chip-idle ml-auto">terminal</span></div>
+                    <div class="flex min-w-0 pl-4"><p class="row-path">~/dev/prompt-forger</p></div>
+                  </div>
+                  <div class="row text-muted-foreground">
+                    <div class="row-line"><i data-lucide="terminal" class="size-3.5 shrink-0"></i><span>node</span><span class="chip chip-idle ml-auto">terminal</span></div>
+                    <div class="flex min-w-0 pl-4"><p class="row-path">~/dev/prompt-forger · pnpm dev</p></div>
+                  </div>
+                </div>
+                <div class="tree-ws"><i data-lucide="chevron-right" class="chev"></i><span class="font-medium">DAMA</span><span class="ml-auto pl-1 text-[11px] tabular-nums text-muted-foreground">1</span></div>
+                <div class="tree-ws"><i data-lucide="chevron-right" class="chev"></i><span class="font-medium">CRM</span><span class="ml-auto pl-1 text-[11px] tabular-nums text-muted-foreground">1</span></div>
+              </div>
+              <div class="tree-host"><i data-lucide="chevron-right" class="chev"></i><i data-lucide="server" class="size-3.5 shrink-0 text-muted-foreground"></i>Tower<span class="ml-auto flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground"><span class="dot bg-ok"></span>SSH · every 5 s</span><span class="pl-1 text-[11px] font-normal tabular-nums text-muted-foreground">2</span></div>
+            </div>
+            <div class="shrink-0 border-t border-border px-3 pb-3 pt-3">
+              <div class="flex h-8 items-center gap-2 rounded-md border border-border bg-background px-2 text-xs text-muted-foreground"><i data-lucide="search" class="size-3.5"></i><span class="whitespace-nowrap">Filter agents</span><span class="ml-auto"><kbd>Ctrl Shift H</kbd></span></div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="mk">1</span><span>Contrôle segmenté pleine largeur, 32 px de haut, trois options : Agents (14), Terminals (8), All (22). Chaque option affiche son nombre de panneaux : Agents + Terminals = All. Le bouton à droite plie ou déplie tout l'arbre.</span></li>
+      <li><span class="mk">2</span><span>Badge de file : le nombre d'envois en attente. La tâche en cours n'est pas comptée. Un clic ouvre la file de l'agent (S2).</span></li>
+      <li><span class="mk">3</span><span>Le champ « Filter agents » est collé au bas de la barre, sous l'aide au glisser. Il reste visible quand l'arbre défile. <kbd>Ctrl Shift H</kbd> y met le focus.</span></li>
+      <li><span class="mk">4</span><span>En mode All, les terminaux sans agent s'ajoutent aux agents, en texte atténué, avec l'icône terminal.</span></li>
+      <li><span class="mk">5</span><span>En mode Terminals, la barre montre seulement les terminaux sans agent. Les comptes des espaces suivent le mode : LEDGER 1 en Agents, 2 en Terminals, 3 en All.</span></li>
+    </ol>
+  </section>
+
+  <!-- S2: agent output window with its queue -->
+  <section id="s2" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S2. Fenêtre de sortie de l'agent, avec sa file</h2>
+    <p class="lead">La fenêtre de sortie gagne un onglet Queue. Choix : des onglets plutôt qu'un panneau sous le terminal, pour garder au terminal toute sa hauteur et donner à la file la place de glisser. Essaie : glisse une ligne, clique sur une ligne.</p>
+    <div class="frame">
+      <div class="dot-grid flex min-w-[1060px] items-start gap-6 px-6 py-8">
+
+        <!-- Terminal preview window, Queue tab -->
+        <div class="relative flex h-[460px] w-[600px] shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-xl">
+          <div class="flex items-center gap-2 border-b border-border px-3 py-2.5">
+            <i data-lucide="square-terminal" class="size-4 shrink-0"></i>
+            <p class="whitespace-nowrap text-[13px] font-semibold">claude · prompt-forger</p>
+            <span class="chip chip-idle">idle</span>
+            <span class="min-w-0 truncate text-[11px] text-muted-foreground">This computer · FORGE / sh</span>
+            <span class="ml-auto flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground"><span class="dot pulse bg-ok"></span>Live</span>
+            <span class="icon-btn" title="Maximize"><i data-lucide="maximize-2" class="size-3.5"></i></span>
+            <span class="icon-btn" title="Close"><i data-lucide="x" class="size-4"></i></span>
+          </div>
+          <div class="relative flex gap-4 border-b border-border px-3" role="tablist">
+            <span class="mk mk-at" style="left:150px; top:6px">1</span>
+            <button type="button" role="tab" class="tab" data-tab="output" aria-selected="false">Output</button>
+            <button type="button" role="tab" class="tab on" data-tab="queue" aria-selected="true">Queue <span class="ml-0.5 rounded bg-muted px-1 text-[10px] tabular-nums text-muted-foreground" data-queue-count>3</span></button>
+          </div>
+
+          <!-- Output panel -->
+          <div data-panel="output" class="hidden min-h-0 flex-1 flex-col">
+            <div class="flex items-center gap-4 border-b border-border px-3 py-2 text-[11px] text-muted-foreground">
+              <span class="flex items-center gap-2">Lines<span class="seg"><span>50</span><span class="on">200</span><span>1000</span></span></span>
+              <span class="flex items-center gap-2">Source<span class="seg"><span>Screen</span><span class="on">History</span></span></span>
+            </div>
+            <pre class="min-h-0 flex-1 overflow-hidden whitespace-pre-wrap bg-muted/40 px-3.5 py-3 font-mono text-[11px] leading-[1.65] text-foreground"><span class="text-muted-foreground">› Read src/features/herdr/HerdrSendDialogs.tsx</span>
+  The send dialog has three confirmations.
+  I will merge them into one dialog.
+<span class="text-muted-foreground">› Edit src/features/herdr/HerdrSendDialogs.tsx  (+64 -112)</span>
+<span class="text-muted-foreground">› Run pnpm test herdr</span>
+  48 passed</pre>
+          </div>
+
+          <!-- Queue panel -->
+          <div data-panel="queue" class="flex min-h-0 flex-1 flex-col">
+            <div class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-auto p-3">
+              <div class="relative flex cursor-pointer items-center gap-2 rounded-md border border-border bg-muted/60 px-2 py-2" data-open="r0">
+                <span class="mk mk-at" style="left:-10px; top:-8px">2</span>
+                <span class="flex w-3.5 shrink-0 justify-center text-muted-foreground" title="The running task stays first."><i data-lucide="lock" class="size-3"></i></span>
+                <i data-lucide="loader-circle" class="size-3.5 shrink-0 text-info motion-safe:animate-spin"></i>
+                <p class="min-w-0 truncate text-[13px] font-medium">Refactor send dialog</p>
+                <span class="chip chip-working">Running</span>
+                <span class="ml-auto shrink-0 whitespace-nowrap text-[11px] text-muted-foreground">Running for 4 min</span>
+              </div>
+              <ol id="queue" class="relative flex flex-col gap-1.5">
+                <li class="q-row group flex cursor-pointer items-start gap-2 rounded-md border border-border bg-background px-2 py-2 hover:bg-accent/50" draggable="true" data-open="q1" data-at="15:00">
+                  <span class="mt-0.5 flex w-3.5 shrink-0 cursor-grab justify-center text-muted-foreground" title="Drag to reorder"><i data-lucide="grip-vertical" class="size-3.5"></i></span>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex h-5 min-w-0 items-center gap-2"><span class="dot bg-ok"></span><p class="card-title">Fix timeline drag</p>
+                      <span class="chip chip-idle"><i data-lucide="clock" class="size-3"></i>At 15:00</span>
+                      <span class="text-muted-foreground" title="Forced start on"><i data-lucide="power" class="size-3"></i></span></div>
+                    <p class="q-wait mt-0.5 hidden pl-4 text-[11px] text-muted-foreground"></p>
+                  </div>
+                  <div class="flex shrink-0 gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
+                    <button type="button" class="icon-btn" title="Open" aria-label="Open"><i data-lucide="eye" class="size-3.5"></i></button>
+                    <button type="button" class="icon-btn" title="Send now" aria-label="Send now"><i data-lucide="send" class="size-3.5"></i></button>
+                    <button type="button" class="icon-btn" title="Cancel" aria-label="Cancel"><i data-lucide="x" class="size-3.5"></i></button>
+                  </div>
+                </li>
+                <li class="q-row group flex cursor-pointer items-start gap-2 rounded-md border border-border bg-background px-2 py-2 hover:bg-accent/50" draggable="true" data-open="q2">
+                  <span class="mt-0.5 flex w-3.5 shrink-0 cursor-grab justify-center text-muted-foreground" title="Drag to reorder"><i data-lucide="grip-vertical" class="size-3.5"></i></span>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex h-5 min-w-0 items-center gap-2"><span class="dot bg-ok"></span><p class="card-title">Write e2e for queue</p>
+                      <span class="chip chip-idle"><i data-lucide="hourglass" class="size-3"></i>When idle</span>
+                      <span class="text-muted-foreground" title="Forced start on"><i data-lucide="power" class="size-3"></i></span></div>
+                    <p class="q-wait mt-0.5 hidden pl-4 text-[11px] text-muted-foreground"></p>
+                  </div>
+                  <div class="flex shrink-0 gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
+                    <button type="button" class="icon-btn" title="Open" aria-label="Open"><i data-lucide="eye" class="size-3.5"></i></button>
+                    <button type="button" class="icon-btn" title="Send now" aria-label="Send now"><i data-lucide="send" class="size-3.5"></i></button>
+                    <button type="button" class="icon-btn" title="Cancel" aria-label="Cancel"><i data-lucide="x" class="size-3.5"></i></button>
+                  </div>
+                </li>
+                <li class="q-row group flex cursor-pointer items-start gap-2 rounded-md border border-border bg-accent/50 px-2 py-2" draggable="true" data-open="q3">
+                  <span class="mt-0.5 flex w-3.5 shrink-0 cursor-grab justify-center text-muted-foreground" title="Drag to reorder"><i data-lucide="grip-vertical" class="size-3.5"></i></span>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex h-5 min-w-0 items-center gap-2"><span class="dot bg-idle"></span><p class="card-title">Review changelog</p>
+                      <span class="chip chip-idle"><i data-lucide="hourglass" class="size-3"></i>When idle</span></div>
+                    <p class="q-wait mt-0.5 hidden pl-4 text-[11px] text-muted-foreground"></p>
+                  </div>
+                  <div class="relative flex shrink-0 gap-0.5">
+                    <span class="mk mk-at" style="right:-14px; top:-16px">3</span>
+                    <button type="button" class="icon-btn" title="Open" aria-label="Open"><i data-lucide="eye" class="size-3.5"></i></button>
+                    <button type="button" class="icon-btn" title="Send now" aria-label="Send now"><i data-lucide="send" class="size-3.5"></i></button>
+                    <button type="button" class="icon-btn" title="Cancel" aria-label="Cancel"><i data-lucide="x" class="size-3.5"></i></button>
+                  </div>
+                </li>
+              </ol>
+            </div>
+            <div class="flex shrink-0 items-center gap-2 border-t border-border px-3 py-2.5">
+              <span class="min-w-0 truncate text-[11px] text-muted-foreground">Toko sends the next item when claude is idle.</span>
+              <span class="btn ml-auto"><i data-lucide="external-link" class="size-3"></i>Show in Herdr</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating card window -->
+        <div class="relative flex flex-col gap-2">
+          <span class="mk mk-at" style="left:-10px; top:-10px">4</span>
+          <div id="float" class="flex h-[340px] w-[380px] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-lg">
+            <div class="flex h-10 shrink-0 items-center gap-1 border-b border-border px-3">
+              <span class="dot mr-1" data-f-dot></span>
+              <p class="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground" data-f-title></p>
+              <span class="btn-ghost h-7 px-2 text-xs"><i data-lucide="corner-up-left" class="size-3.5"></i>Back to card</span>
+              <span class="icon-btn size-7"><i data-lucide="maximize-2" class="size-3.5"></i></span>
+              <button type="button" class="icon-btn size-7" aria-label="Close floating editor" data-f-close><i data-lucide="x" class="size-4"></i></button>
+            </div>
+            <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3 text-[13px] leading-relaxed" data-f-body></div>
+            <div class="shrink-0 px-3 pb-3">
+              <div class="strip mt-0"><i data-lucide="clock" class="size-3 shrink-0"></i><span data-f-when></span><span class="font-medium text-foreground">claude</span><span>·</span><span class="min-w-0 truncate">prompt-forger</span><span class="ml-auto rounded-sm px-1 text-foreground">Cancel</span></div>
+            </div>
+          </div>
+          <div id="float-empty" class="hidden h-[340px] w-[380px] items-center justify-center rounded-lg border border-dashed border-border px-6 text-center text-xs text-muted-foreground">Click a row of the queue to open its card.</div>
+        </div>
+      </div>
+    </div>
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
+      <ol class="legend md:grid-cols-1">
+        <li><span class="mk">1</span><span>Onglets Output et Queue. Le nombre suit la file. Le badge de file de la barre (S1) ouvre cet onglet.</span></li>
+        <li><span class="mk">2</span><span>La ligne Running est fixe : pas de poignée, fond distinct. Elle quitte la file quand l'agent répond.</span></li>
+        <li><span class="mk">3</span><span>Au survol : Open, Send now, Cancel. L'icône marche indique « Forced start on » (S4). « Waits for » nomme l'envoi à heure qui bloque la ligne.</span></li>
+        <li><span class="mk">4</span><span>Un clic sur une ligne ouvre la fenêtre flottante de sa carte. Un second clic la ferme.</span></li>
+        <li class="!block rounded-md border border-border bg-background px-3 py-2 text-foreground">Règle : Toko envoie le premier élément quand l'agent est idle. Un envoi à une heure bloque les éléments placés après lui jusqu'à son heure. À son heure, il attend aussi que l'agent soit idle.</li>
+      </ol>
+      <div class="flex flex-col gap-2">
+        <p class="kicker">Pendant le glisser</p>
+        <div class="frame">
+          <div class="flex w-[400px] flex-col gap-1.5 bg-background p-3">
+            <div class="flex items-center gap-2 rounded-md border border-dashed border-border px-2 py-2 opacity-40"><span class="w-3.5"></span><span class="dot bg-ok"></span><p class="card-title">Review changelog</p></div>
+            <div class="flex items-center gap-2 rounded-md border border-border bg-background px-2 py-2"><i data-lucide="grip-vertical" class="size-3.5 text-muted-foreground"></i><span class="dot bg-ok"></span><p class="card-title">Fix timeline drag</p><span class="chip chip-idle"><i data-lucide="clock" class="size-3"></i>At 15:00</span></div>
+            <div class="q-drop"></div>
+            <div class="-mt-1 ml-3 mr-[-6px] flex rotate-[-1deg] items-center gap-2 rounded-md border border-border bg-background px-2 py-2 shadow-[0_10px_24px_-6px_rgb(0_0_0/0.28)]"><i data-lucide="grip-vertical" class="size-3.5"></i><span class="dot bg-idle"></span><p class="card-title">Review changelog</p><span class="chip chip-idle"><i data-lucide="hourglass" class="size-3"></i>When idle</span></div>
+            <div class="flex items-center gap-2 rounded-md border border-border bg-background px-2 py-2"><i data-lucide="grip-vertical" class="size-3.5 text-muted-foreground"></i><span class="dot bg-ok"></span><p class="card-title">Write e2e for queue</p><span class="chip chip-idle"><i data-lucide="hourglass" class="size-3"></i>When idle</span></div>
+          </div>
+        </div>
+        <p class="max-w-[400px] text-xs text-muted-foreground">La ligne soulevée suit le pointeur. Une ligne d'insertion montre la place de dépôt. La ligne Running ne reçoit pas de dépôt au-dessus d'elle.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- S3: Day page -->
+  <section id="s3" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S3. Page Day : les envois d'agent sur la timeline</h2>
+    <p class="lead">Les envois à une heure s'affichent sous l'axe, dans une ligne à part. Leur forme est une capsule colorée, distincte du losange des plannings de carte.</p>
+    <div class="frame">
+      <div class="min-w-[952px] bg-background p-4">
+        <div class="relative h-[300px] w-[920px] overflow-hidden rounded-lg border border-border bg-card">
+          <!-- hour cells: x = 20 + (h - 13) * 200 -->
+          <div class="absolute inset-y-0 border-l border-border bg-foreground/[0.03]" style="left:20px; width:200px"></div>
+          <div class="absolute inset-y-0 border-l border-border" style="left:220px; width:200px"></div>
+          <div class="absolute inset-y-0 border-l border-border bg-foreground/[0.03]" style="left:420px; width:200px"></div>
+          <div class="absolute inset-y-0 border-l border-border" style="left:620px; width:200px"></div>
+          <div class="absolute inset-y-0 border-l border-border bg-foreground/[0.03]" style="left:820px; width:200px"></div>
+          <span class="absolute -translate-x-1/2 text-[10.5px] tabular-nums text-muted-foreground" style="left:20px; top:166px">13:00</span>
+          <span class="absolute -translate-x-1/2 text-[10.5px] tabular-nums text-muted-foreground" style="left:220px; top:166px">14:00</span>
+          <span class="absolute -translate-x-1/2 text-[10.5px] tabular-nums text-muted-foreground" style="left:420px; top:166px">15:00</span>
+          <span class="absolute -translate-x-1/2 text-[10.5px] tabular-nums text-muted-foreground" style="left:620px; top:166px">16:00</span>
+          <span class="absolute -translate-x-1/2 text-[10.5px] tabular-nums text-muted-foreground" style="left:820px; top:166px">17:00</span>
+          <div class="ticks absolute" style="left:20px; right:0; top:153px; height:6px"></div>
+          <div class="absolute left-0 right-0 h-[2px] bg-foreground/25" style="top:149px"></div>
+
+          <!-- card reminders: diamonds -->
+          <span class="diamond" style="left:153px; top:150px" title="Plan the API review · 13:40"></span>
+          <span class="diamond" style="left:287px; top:150px" title="Call the LEDGER team · 14:20"></span>
+          <span class="mk mk-at" style="left:150px; top:110px">1</span>
+
+          <!-- agent sends lane -->
+          <span class="absolute left-3 text-[9.5px] uppercase tracking-[0.05em] text-muted-foreground/70" style="top:196px">Agent sends</span>
+
+          <!-- 15:00, original place during the drag -->
+          <div class="absolute w-px border-l border-dashed border-muted-foreground/40" style="left:420px; top:151px; height:59px"></div>
+          <div class="absolute flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[10px] font-semibold text-white agent-fill-claude opacity-30" style="left:420px; top:210px">
+            <i data-lucide="bot" class="size-3"></i>claude · Fix timeline drag
+          </div>
+
+          <!-- 15:30, lifted -->
+          <div class="absolute w-px border-l border-dashed border-foreground/40" style="left:520px; top:151px; height:69px"></div>
+          <div class="absolute flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[10px] font-semibold text-white agent-fill-claude z-10 scale-105 shadow-[0_6px_16px_rgb(0_0_0/0.3)] ring-2 ring-card" style="left:520px; top:220px; text-shadow:0 1px 2px rgba(0,0,0,.35)">
+            <i data-lucide="bot" class="size-3"></i>claude · Fix timeline drag
+          </div>
+          <div class="absolute z-20 -translate-x-1/2 rounded bg-tip px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-tip-foreground shadow-md" style="left:520px; top:188px">15:30</div>
+          <i data-lucide="mouse-pointer-2" class="absolute z-20 size-4 fill-foreground text-background" style="left:560px; top:228px"></i>
+          <span class="mk mk-at" style="left:690px; top:216px">3</span>
+
+          <!-- 16:30 -->
+          <div class="absolute w-px border-l border-dashed border-muted-foreground/40" style="left:720px; top:151px; height:59px"></div>
+          <div class="absolute flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[10px] font-semibold text-white agent-fill-pi shadow-sm" style="left:720px; top:210px" title="pi · Run migrations · 16:30">
+            <i data-lucide="bot" class="size-3"></i>pi · Run migrations
+          </div>
+          <span class="mk mk-at" style="left:880px; top:212px">2</span>
+        </div>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="mk">1</span><span>Les plannings de carte gardent leur losange sur l'axe.</span></li>
+      <li><span class="mk">2</span><span>Un envoi d'agent : capsule à fond entièrement coloré de la couleur de l'agent, texte blanc semi-gras, comme les blocs de la page Day, et icône bot. Le bord gauche de la capsule est à l'heure d'envoi.</span></li>
+      <li><span class="mk">3</span><span>Glisser une capsule change l'heure de l'envoi. La capsule soulevée a une ombre, sa place d'origine reste en transparence. L'infobulle de glisser est celle des losanges : l'heure à la minute.</span></li>
+      <li><span class="flex size-5 shrink-0 items-center justify-center text-marker"><i data-lucide="info" class="size-4"></i></span><span>Les envois « When idle » n'ont pas d'heure. Ils ne sont pas sur la timeline et restent dans la file de l'agent (S2).</span></li>
+    </ol>
+  </section>
+
+  <!-- S4: single send dialog -->
+  <section id="s4" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S4. Modale d'envoi unique et compacte, avec select riche</h2>
+    <p class="lead">Le menu de carte ouvre la modale directement, comme un glisser-déposer. La modale tient sur un écran : l'agent, les gabarits, le moment et les options, sans section à ouvrir. Essaie : ouvre un select, tape dans la recherche, change le moment.</p>
+    <div class="frame">
+      <div class="dot-grid flex min-w-[1180px] items-start gap-6 px-6 py-8">
+
+        <!-- card menu -->
+        <div class="relative flex w-[230px] shrink-0 flex-col gap-3">
+          <span class="mk mk-at" style="right:-6px; top:116px">1</span>
+          <div class="card w-[200px] ring-2 ring-ring ring-offset-2 ring-offset-canvas">
+            <div class="flex items-center gap-2"><span class="dot bg-ok"></span><p class="card-title">Fix timeline drag</p></div>
+            <p class="card-body">Fix the drag of a capsule on the Day timeline.</p>
+          </div>
+          <div class="menu ml-6 w-[200px]">
+            <div class="menu-item"><i data-lucide="copy" class="size-3.5 text-muted-foreground"></i>Copy<kbd class="ml-auto">Ctrl Shift C</kbd></div>
+            <div class="menu-item"><i data-lucide="arrow-right-left" class="size-3.5 text-muted-foreground"></i>Send to board</div>
+            <div class="menu-sep"></div>
+            <div class="menu-item bg-accent font-medium"><i data-lucide="send" class="size-3.5 text-muted-foreground"></i>Send to agent...</div>
+            <div class="menu-item"><i data-lucide="terminal" class="size-3.5 text-muted-foreground"></i>Run in terminal<i data-lucide="chevron-right" class="ml-auto size-3.5 text-muted-foreground"></i></div>
+            <div class="menu-item"><i data-lucide="square-plus" class="size-3.5 text-muted-foreground"></i>New agent from card...</div>
+            <div class="menu-sep"></div>
+            <div class="menu-item"><i data-lucide="archive" class="size-3.5 text-muted-foreground"></i>Archive</div>
+          </div>
+        </div>
+
+        <!-- dialog -->
+        <div class="flex shrink-0 flex-col gap-2">
+        <form class="dialog relative w-[440px]" onsubmit="return false" data-send-dialog>
+          <p class="dialog-title pr-6">Send to agent</p>
+          <span class="icon-btn absolute right-3 top-3"><i data-lucide="x" class="size-4"></i></span>
+          <p class="mt-1 truncate text-xs text-muted-foreground">Fix timeline drag</p>
+          <div class="mt-4 grid gap-3">
+
+            <div class="field relative" data-combo>
+              <span class="mk mk-at" style="left:-30px; top:28px">2</span>
+              <span class="field-label">Agent</span>
+              <button type="button" role="combobox" aria-expanded="false" data-combo-trigger class="flex w-full min-w-0 items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1.5 text-left hover:bg-accent/40">
+                <span class="min-w-0 flex-1" data-combo-value></span>
+                <i data-lucide="chevron-down" class="size-4 shrink-0 opacity-50"></i>
+              </button>
+              <div data-combo-list class="absolute left-0 right-0 top-full z-40 mt-1 hidden">
+                <div class="menu p-0" data-combo-panel>
+                  <div class="flex items-center gap-2 border-b border-border px-3"><i data-lucide="search" class="size-3.5 shrink-0 text-muted-foreground"></i><input data-combo-search type="text" placeholder="Search agents..." aria-label="Search agents" class="h-9 min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"></div>
+                  <div class="max-h-72 overflow-auto p-1">
+                    <div data-group>
+                      <p class="menu-label"><i data-lucide="laptop" class="size-3"></i>This computer</p>
+                      <div class="opt" data-option aria-selected="true">
+                        <div class="flex min-w-0 items-center gap-2 text-[13px]" data-main><span class="dot bg-idle"></span><span class="font-medium">claude</span><span class="min-w-0 truncate text-muted-foreground">prompt-forger</span><span class="qbadge ml-auto">3 queued</span><span class="chip chip-idle">idle</span></div>
+                        <p class="truncate pl-4 text-[11px] text-muted-foreground" data-sub>This computer · FORGE / sh · ~/dev/prompt-forger</p>
+                      </div>
+                      <div class="opt" data-option>
+                        <div class="flex min-w-0 items-center gap-2 text-[13px]" data-main><span class="dot pulse bg-info"></span><span class="font-medium">pi</span><span class="min-w-0 truncate text-muted-foreground">impl-queue</span><span class="qbadge ml-auto">1 queued</span><span class="chip chip-working">working</span></div>
+                        <p class="truncate pl-4 text-[11px] text-muted-foreground" data-sub>This computer · FORGE / TOKO · ~/dev/prompt-forger</p>
+                      </div>
+                      <div class="opt" data-option>
+                        <div class="flex min-w-0 items-center gap-2 text-[13px]" data-main><span class="dot bg-warn"></span><span class="font-medium">claude</span><span class="min-w-0 truncate text-muted-foreground">ledger-api</span><span class="chip chip-blocked ml-auto">blocked</span></div>
+                        <p class="truncate pl-4 text-[11px] text-muted-foreground" data-sub>This computer · LEDGER / main · ~/dev/ledger</p>
+                      </div>
+                      <div class="opt" data-option>
+                        <div class="flex min-w-0 items-center gap-2 text-[13px]" data-main><span class="dot bg-idle"></span><span class="font-medium">codex</span><span class="min-w-0 truncate text-muted-foreground">dama-ui</span><span class="chip chip-idle ml-auto">idle</span></div>
+                        <p class="truncate pl-4 text-[11px] text-muted-foreground" data-sub>This computer · DAMA / web · ~/dev/dama</p>
+                      </div>
+                    </div>
+                    <div data-group>
+                      <p class="menu-label"><i data-lucide="server" class="size-3"></i>Tower</p>
+                      <div class="opt" data-option>
+                        <div class="flex min-w-0 items-center gap-2 text-[13px]" data-main><span class="dot pulse bg-info"></span><span class="font-medium">pi</span><span class="min-w-0 truncate text-muted-foreground">api</span><span class="chip chip-working ml-auto">working</span></div>
+                        <p class="truncate pl-4 text-[11px] text-muted-foreground" data-sub>Tower · CRM / api · ~/srv/crm</p>
+                      </div>
+                      <div class="opt" data-option>
+                        <div class="flex min-w-0 items-center gap-2 text-[13px]" data-main><span class="dot bg-idle"></span><span class="font-medium">claude</span><span class="min-w-0 truncate text-muted-foreground">infra</span><span class="chip chip-idle ml-auto">idle</span></div>
+                        <p class="truncate pl-4 text-[11px] text-muted-foreground" data-sub>Tower · OPS / main · ~/infra</p>
+                      </div>
+                    </div>
+                    <p data-empty class="hidden px-2 py-1.5 text-xs text-muted-foreground">No match</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+
+            <div class="field relative">
+              <span class="mk mk-at" style="left:-30px; top:26px">3</span>
+              <span class="field-label">Templates</span>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="relative min-w-0" data-combo>
+                  <button type="button" role="combobox" aria-expanded="false" aria-label="Header" data-combo-trigger class="flex w-full min-w-0 items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1.5 text-left hover:bg-accent/40">
+                    <i data-lucide="panel-top" class="size-3.5 shrink-0 self-start mt-0.5 text-muted-foreground"></i>
+                    <span class="min-w-0 flex-1" data-combo-value></span>
+                    <i data-lucide="chevron-down" class="size-4 shrink-0 opacity-50"></i>
+                  </button>
+                  <div data-combo-list class="absolute left-0 top-full z-30 mt-1 hidden w-[300px]">
+                    <div class="menu p-0">
+                      <div class="flex items-center gap-2 border-b border-border px-3"><i data-lucide="search" class="size-3.5 shrink-0 text-muted-foreground"></i><input data-combo-search type="text" placeholder="Search headers..." aria-label="Search headers" class="h-9 min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"></div>
+                      <div class="p-1">
+                        <div data-group>
+                          <div class="opt" data-option><div class="text-[13px]" data-main>None</div><p class="truncate text-[11px] text-muted-foreground" data-sub>No text before the card.</p></div>
+                          <div class="opt" data-option aria-selected="true"><div class="truncate text-[13px] font-medium" data-main>Senior reviewer</div><p class="truncate text-[11px] text-muted-foreground" data-sub>You are a senior reviewer. Read the whole diff before you comment. List the risks first.</p></div>
+                          <div class="opt" data-option><div class="truncate text-[13px] font-medium" data-main>Strict tester</div><p class="truncate text-[11px] text-muted-foreground" data-sub>You write tests first. Each test checks one behavior. Run them at the end.</p></div>
+                        </div>
+                        <p data-empty class="hidden px-2 py-1.5 text-xs text-muted-foreground">No match</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="relative min-w-0" data-combo>
+                  <button type="button" role="combobox" aria-expanded="false" aria-label="Footer" data-combo-trigger class="flex w-full min-w-0 items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1.5 text-left hover:bg-accent/40">
+                    <i data-lucide="panel-bottom" class="size-3.5 shrink-0 self-start mt-0.5 text-muted-foreground"></i>
+                    <span class="min-w-0 flex-1" data-combo-value></span>
+                    <i data-lucide="chevron-down" class="size-4 shrink-0 opacity-50"></i>
+                  </button>
+                  <div data-combo-list class="absolute right-0 top-full z-30 mt-1 hidden w-[300px]">
+                    <div class="menu p-0">
+                      <div class="flex items-center gap-2 border-b border-border px-3"><i data-lucide="search" class="size-3.5 shrink-0 text-muted-foreground"></i><input data-combo-search type="text" placeholder="Search footers..." aria-label="Search footers" class="h-9 min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"></div>
+                      <div class="p-1">
+                        <div data-group>
+                          <div class="opt" data-option><div class="text-[13px]" data-main>None</div><p class="truncate text-[11px] text-muted-foreground" data-sub>No text after the card.</p></div>
+                          <div class="opt" data-option aria-selected="true"><div class="truncate text-[13px] font-medium" data-main>Answer format</div><p class="truncate text-[11px] text-muted-foreground" data-sub>Answer with a short summary, then the list of changed files. No code unless I ask.</p></div>
+                          <div class="opt" data-option><div class="truncate text-[13px] font-medium" data-main>Short reply</div><p class="truncate text-[11px] text-muted-foreground" data-sub>Reply in five lines or less.</p></div>
+                        </div>
+                        <p data-empty class="hidden px-2 py-1.5 text-xs text-muted-foreground">No match</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="relative grid min-w-0 gap-1">
+              <span class="mk mk-at" style="left:-30px; top:8px">4</span>
+              <div class="rounded-md border border-border bg-muted/40 px-2.5 py-2"><p data-preview class="line-clamp-3 whitespace-pre-wrap break-words text-xs leading-relaxed">You are a senior reviewer. Read the whole diff before you comment. List the risks first.
+
+Fix the drag of a capsule on the Day timeline.
+- Snap to 5 min.
+- Keep the drag tip on top.
+- Escape cancels the drag.
+- Keep the hover card closed while dragging.
+Image: ~/.cache/toko/herdr/timeline-drag.png
+
+Answer with a short summary, then the list of changed files.
+No code unless I ask.
+Keep the answer under 20 lines.</p></div>
+              <button type="button" data-preview-toggle class="w-fit rounded-sm text-[11px] font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Show full text (12 lines)</button>
+            </div>
+
+            <div class="relative flex min-w-0 items-center gap-2">
+              <span class="mk mk-at" style="left:-30px; top:4px">5</span>
+              <div role="radiogroup" aria-label="Send time" class="inline-flex shrink-0 rounded-md border border-border p-0.5" data-later>
+                <button type="button" role="radio" aria-checked="false" data-mode="now" class="whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent">Now</button>
+                <button type="button" role="radio" aria-checked="true" data-mode="time" class="whitespace-nowrap rounded-[5px] bg-accent px-2.5 py-1 text-xs font-medium">At a time</button>
+                <button type="button" role="radio" aria-checked="false" data-mode="idle" class="whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent">When idle</button>
+              </div>
+              <button type="button" data-mode-panel="time" class="input ml-auto h-7 min-w-0 gap-1.5 px-2 hover:bg-accent/40" title="Pick the date and time"><i data-lucide="calendar" class="size-3.5 shrink-0 text-muted-foreground"></i>Today<span class="font-medium tabular-nums">15:00</span></button>
+              <span data-mode-panel="idle" class="ml-auto hidden min-w-0 truncate text-[11px] text-muted-foreground">After the current task</span>
+            </div>
+
+            <div class="relative flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+              <span class="mk mk-at" style="left:-30px; top:-2px">6</span>
+              <label class="flex items-center gap-1.5 whitespace-nowrap"><span class="cb"><i data-lucide="check" class="size-3"></i></span>Attach 1 image</label>
+              <label class="flex items-center gap-1.5 whitespace-nowrap"><span class="cb"><i data-lucide="check" class="size-3"></i></span>Reply card</label>
+              <span data-later-only class="flex items-center gap-1.5 whitespace-nowrap">
+                <label class="flex items-center gap-1.5"><span class="cb"><i data-lucide="check" class="size-3"></i></span>Forced start</label>
+                <span class="group relative inline-flex text-muted-foreground" tabindex="0" aria-label="About Forced start"><i data-lucide="info" class="size-3.5"></i>
+                  <span role="tooltip" class="pointer-events-none absolute bottom-full right-0 z-40 mb-2 hidden w-[260px] whitespace-normal rounded-md bg-primary px-3 py-1.5 text-xs leading-relaxed text-primary-foreground shadow-md group-hover:block group-focus:block">If the agent is gone at send time (closed, or Herdr restarted), Toko starts a new claude agent in ~/dev/prompt-forger with its launch command, then sends.</span>
+                </span>
+              </span>
+            </div>
+          </div>
+          <div class="mt-4 flex justify-end gap-2">
+            <span class="btn btn-lg">Cancel</span>
+            <span class="btn-primary btn-lg"><span data-send-action>Schedule</span><kbd class="border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground">Enter</kbd></span>
+          </div>
+        </form>
+        <p class="max-w-[440px] text-xs text-muted-foreground">Hauteur avec At a time : <span class="font-medium text-foreground" data-measure>environ 470</span> px (mesurée dans ce navigateur). Avant : environ 840 px (estimation).</p>
+        </div>
+
+        <!-- open copy of the agent select -->
+        <div class="flex w-[400px] shrink-0 flex-col gap-2">
+          <p class="kicker">Select Agent, ouvert</p>
+          <div id="combo-copy" data-combo-static></div>
+          <p class="text-xs text-muted-foreground">La recherche porte sur le nom, le libellé, l'hôte, le lieu et le dossier. Essaie « tower » ou « ledger ».</p>
+          <p class="kicker mt-4">Infobulle de Forced start, ouverte</p>
+          <div class="flex items-start gap-2">
+            <span class="mt-1 inline-flex text-muted-foreground"><i data-lucide="info" class="size-3.5"></i></span>
+            <p class="w-[280px] rounded-md bg-primary px-3 py-1.5 text-xs leading-relaxed text-primary-foreground shadow-md">If the agent is gone at send time (closed, or Herdr restarted), Toko starts a new claude agent in ~/dev/prompt-forger with its launch command, then sends.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="mk">1</span><span>Un seul élément « Send to agent... », sans sous-menu. Il ouvre la modale directement, comme un glisser-déposer.</span></li>
+      <li><span class="mk">2</span><span>Titre « Send to agent », sous-titre = titre de la carte. Select Agent avec recherche. Ligne 1 : état, nom, libellé, file, statut. Ligne 2 : hôte, lieu, dossier. Options groupées par hôte.</span></li>
+      <li><span class="mk">3</span><span>Templates : Header et Footer côte à côte. Chaque select garde ses deux lignes : nom du gabarit, puis début de son texte. Les listes ouvertes restent riches, « None » en premier.</span></li>
+      <li><span class="mk">4</span><span>Aperçu replié à 3 lignes. « Show full text (12 lines) » le déplie.</span></li>
+      <li><span class="mk">5</span><span>Moment de l'envoi en un seul segmenté : Now, At a time, When idle. At a time ajoute le champ heure à droite. Les choix rapides (In 5 min, In 1 h, Tomorrow 9:00) vont dans le popover de l'heure. Le bouton dit Send (Now) ou Schedule.</span></li>
+      <li><span class="mk">6</span><span>Options en une ligne. « Forced start » apparaît seulement pour un envoi différé, coché par défaut. Son aide est dans l'infobulle de l'icône info.</span></li>
+    </ol>
+  </section>
+
+  <!-- S5: reply cards -->
+  <section id="s5" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S5. Carte réponse</h2>
+    <p class="lead">La carte réponse naît en Ready, avec le tag de lieu de l'agent et le tag <span class="font-mono">agent-reply</span>. Le nom de l'agent mène à l'agent dans la barre Herdr.</p>
+    <div class="frame">
+      <div class="dot-grid relative h-[500px] min-w-[1000px]">
+
+        <!-- source card -->
+        <div class="card absolute w-[280px]" style="left:28px; top:28px">
+          <div class="flex items-center gap-2"><span class="dot bg-info"></span><p class="card-title">Refactor send dialog</p></div>
+          <p class="card-body">Merge the three send confirmations into one dialog. Keep the tests green.</p>
+          <div class="strip"><i data-lucide="arrow-right" class="size-3 shrink-0"></i><span class="font-medium text-foreground">claude</span><span>·</span><span class="min-w-0 truncate">prompt-forger</span><span>·</span><span>14:32</span><span class="ml-auto flex items-center gap-1 text-foreground"><i data-lucide="link" class="size-3"></i>Reply card</span></div>
+        </div>
+        <svg class="pointer-events-none absolute left-0 top-0" width="320" height="260" aria-hidden="true">
+          <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="hsl(var(--muted-foreground))"></path></marker></defs>
+          <path d="M168 170 L168 222" stroke="hsl(var(--muted-foreground))" stroke-width="1.5" fill="none" marker-end="url(#arr)"></path>
+        </svg>
+        <span class="absolute rounded bg-canvas px-1 text-[11px] text-muted-foreground" style="left:176px; top:188px">reply</span>
+
+        <!-- reply card, local -->
+        <div class="card absolute w-[300px]" style="left:28px; top:228px">
+          <span class="mk mk-at" style="left:-10px; top:-10px">1</span>
+          <div class="flex items-center gap-2"><span class="dot bg-ok"></span><p class="card-title">Reply from prompt-forger</p></div>
+          <p class="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">One dialog now covers the three cases. HerdrSendDialogs.tsx: +64 -112. 48 tests passed.</p>
+          <div class="relative mt-2 flex flex-wrap gap-1">
+            <span class="mk mk-at" style="right:-22px; top:0">2</span>
+            <span class="tagc"><span class="size-1.5 rounded-full bg-info"></span>FORGE/sh/claude</span>
+            <span class="tagc"><span class="size-1.5 rounded-full bg-idle"></span>agent-reply</span>
+          </div>
+          <div class="strip relative pr-0.5">
+            <span class="mk mk-at" style="right:-22px; top:3px">3</span>
+            <i data-lucide="message-square-text" class="size-3 shrink-0"></i>
+            <button type="button" title="Show claude · prompt-forger in the Herdr sidebar" class="flex min-w-0 items-center gap-1 rounded-sm bg-background px-1 text-foreground underline underline-offset-2 ring-1 ring-inset ring-foreground/10">
+              <span class="font-medium">claude</span><span>·</span><span class="min-w-0 truncate">prompt-forger</span><i data-lucide="arrow-up-right" class="size-3 shrink-0"></i>
+            </button>
+            <span class="btn-ghost ml-auto h-[22px] hover:bg-background"><i data-lucide="reply" class="size-3"></i>Reply</span>
+          </div>
+          <p class="mt-1.5 text-right text-[10px] text-muted-foreground">Hover state</p>
+        </div>
+
+        <!-- reply card, remote -->
+        <div class="card absolute w-[300px]" style="left:380px; top:228px">
+          <div class="flex items-center gap-2"><span class="dot bg-ok"></span><p class="card-title">Reply from api</p></div>
+          <p class="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">Migration 0042 ran on staging. 3 tables changed. No data loss.</p>
+          <div class="mt-2 flex flex-wrap gap-1">
+            <span class="tagc"><span class="size-1.5 rounded-full bg-info"></span>Tower/CRM/api/pi</span>
+            <span class="tagc"><span class="size-1.5 rounded-full bg-idle"></span>agent-reply</span>
+          </div>
+          <div class="strip pr-0.5">
+            <i data-lucide="message-square-text" class="size-3 shrink-0"></i>
+            <button type="button" title="Show pi · api in the Herdr sidebar" class="flex min-w-0 items-center gap-1 rounded-sm px-1 hover:bg-background hover:text-foreground hover:underline">
+              <span class="font-medium text-foreground">pi</span><span>·</span><span class="min-w-0 truncate">api</span><i data-lucide="arrow-up-right" class="size-3 shrink-0"></i>
+            </button>
+            <span class="btn-ghost ml-auto h-[22px] hover:bg-background"><i data-lucide="reply" class="size-3"></i>Reply</span>
+          </div>
+        </div>
+        <span class="mk mk-at" style="left:686px; top:296px">4</span>
+
+        <!-- toast -->
+        <div class="absolute flex w-[340px] items-start gap-3 rounded-lg border border-border bg-background p-4 shadow-lg" style="right:16px; bottom:16px">
+          <span class="mk mk-at" style="left:-10px; top:-10px">5</span>
+          <i data-lucide="circle-alert" class="mt-0.5 size-4 shrink-0 text-muted-foreground"></i>
+          <div class="min-w-0 flex-1">
+            <p class="text-[13px] font-medium">This agent is no longer available.</p>
+            <p class="mt-0.5 truncate text-xs text-muted-foreground">pi · api on Tower</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="mk">1</span><span>Les cartes réponse naissent en Ready (point vert), plus en Draft.</span></li>
+      <li><span class="mk">2</span><span>Tag de lieu « espace/tab/agent » et tag <span class="font-mono">agent-reply</span>. L'hôte est préfixé seulement quand il est distant : <span class="font-mono">Tower/CRM/api/pi</span>.</span></li>
+      <li><span class="mk">3</span><span>Le nom de l'agent est un lien (survol montré). Un clic ouvre l'onglet Herdr, déplie l'arbre et sélectionne l'agent.</span></li>
+      <li><span class="mk">4</span><span>Une carte réponse d'un hôte distant suit la même règle.</span></li>
+      <li><span class="mk">5</span><span>Si l'agent n'existe plus, un toast le dit. Rien d'autre ne change.</span></li>
+      <li><span class="flex size-5 shrink-0 items-center justify-center text-marker"><i data-lucide="info" class="size-4"></i></span><span>Toko identifie l'agent par son panneau. Un renommage de tab ou d'espace ne perd rien. Le tag de lieu est écrit à la création de la réponse et ne change plus. La bande d'envoi de la carte source montre le nom actuel du lieu.</span></li>
+    </ol>
+  </section>
+
+  <!-- S6: template cards -->
+  <section id="s6" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S6. Cartes gabarits</h2>
+    <p class="lead">Une carte header ou footer doit se reconnaître d'un coup d'oeil sur le board. Trois variantes, comparées à une carte normale. Choix retenu A : le bandeau rayé. B et C restent pour la comparaison.</p>
+    <div class="frame">
+      <div class="dot-grid grid min-w-[1080px] grid-cols-4 gap-6 px-6 py-7">
+        <div class="flex flex-col gap-4">
+          <p class="kicker">Carte normale</p>
+          <div class="card w-60">
+            <div class="flex items-center gap-2"><span class="dot bg-ok"></span><p class="card-title">Fix timeline drag</p></div>
+            <p class="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">Fix the drag of a capsule on the Day timeline. Snap to 5 min.</p>
+            <div class="mt-2 flex gap-1"><span class="tagc"><span class="size-1.5 rounded-full bg-info"></span>day-view</span></div>
+          </div>
+        </div>
+        <div class="flex flex-col gap-4"><p class="kicker flex items-center gap-2">A. Bandeau rayé<span class="chip chip-done normal-case tracking-normal">Chosen</span></p><div class="w-60" data-tpl="a" data-kind="header"></div><div class="w-60" data-tpl="a" data-kind="footer"></div></div>
+        <div class="flex flex-col gap-4"><p class="kicker">B. Bord porteur</p><div class="w-60" data-tpl="b" data-kind="header"></div><div class="w-60" data-tpl="b" data-kind="footer"></div></div>
+        <div class="flex flex-col gap-4"><p class="kicker">C. Contour pointillé</p><div class="mt-2 w-60" data-tpl="c" data-kind="header"></div><div class="w-60" data-tpl="c" data-kind="footer"></div></div>
+      </div>
+      <div class="flex min-w-[1080px] flex-col gap-4 border-t border-border bg-canvas px-6 py-6">
+        <div class="flex items-center gap-3">
+          <span class="text-xs font-medium">Vue en grand</span>
+          <div class="seg text-xs" role="group" aria-label="Variant" data-variant-switch>
+            <button type="button" data-v="a" aria-pressed="true" class="on">A</button>
+            <button type="button" data-v="b" aria-pressed="false">B</button>
+            <button type="button" data-v="c" aria-pressed="false">C</button>
+          </div>
+        </div>
+        <div class="flex items-start gap-8 py-2">
+          <div class="w-[320px]" data-tpl-big data-kind="header"></div>
+          <div class="w-[320px]" data-tpl-big data-kind="footer"></div>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>A, choisie : un bandeau à fines rayures porte le libellé, en haut pour un header, en bas pour un footer. La place du bandeau dit aussi où le texte se place dans le prompt.</li>
+      <li>B : un bord de 3 px en haut pour un header, en bas pour un footer. Le fond est très légèrement rayé. Le bord dit où le texte se place dans le prompt.</li>
+      <li>C : contour pointillé et petite étiquette en coin. Lisible, mais proche d'un état de dépôt ou de sélection.</li>
+    </ul>
+  </section>
+
+  <!-- S7: floating card window with thumbnails -->
+  <section id="s7" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S7. Fenêtre flottante de carte, avec miniatures</h2>
+    <p class="lead">Une bande de miniatures en bas de la fenêtre indique d'un coup d'oeil que la carte a des images. Essaie : clique sur une miniature, puis Échap.</p>
+    <div class="frame">
+      <div id="s7-scene" class="dot-grid relative flex min-w-[720px] justify-center px-6 py-8">
+        <div class="relative flex h-[380px] w-[380px] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-lg">
+          <div class="flex h-10 shrink-0 items-center gap-1 border-b border-border px-3">
+            <p class="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">Fix timeline drag</p>
+            <span class="btn-ghost h-7 px-2 text-xs"><i data-lucide="corner-up-left" class="size-3.5"></i>Back to card</span>
+            <span class="icon-btn size-7"><i data-lucide="maximize-2" class="size-3.5"></i></span>
+            <span class="icon-btn size-7"><i data-lucide="x" class="size-4"></i></span>
+          </div>
+          <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3 text-[13px] leading-relaxed">
+            <p>Fix the drag of a capsule on the <strong>Day</strong> timeline.</p>
+            <ul class="mt-2 list-disc pl-5"><li>Snap to 5 min.</li><li>Keep the drag tip on top.</li><li>Escape cancels the drag.</li></ul>
+            <p class="mt-2 text-muted-foreground">The screenshots show the bug at 15:00.</p>
+          </div>
+          <div class="relative flex shrink-0 items-center gap-2 border-t border-border px-3 py-2.5" data-thumbs>
+            <span class="mk mk-at" style="right:12px; top:50%; transform:translateY(-50%)">1</span>
+            <button type="button" data-img="1" aria-label="Preview image 1" class="img-1 relative size-12 shrink-0 overflow-hidden rounded-md border border-border outline-none hover:ring-2 hover:ring-ring/40 focus-visible:ring-2 focus-visible:ring-ring">
+              <svg viewBox="0 0 48 48" class="absolute inset-0 size-full" aria-hidden="true"><rect x="4" y="14" width="18" height="3" rx="1" fill="#94a3b8"/><rect x="4" y="21" width="40" height="2" rx="1" fill="#cbd5e1"/><rect x="4" y="27" width="32" height="2" rx="1" fill="#cbd5e1"/><rect x="28" y="33" width="10" height="10" rx="2" fill="#fbbf24" transform="rotate(45 33 38)"/></svg>
+            </button>
+            <button type="button" data-img="2" aria-label="Preview image 2" class="img-2 size-12 shrink-0 rounded-md border border-border outline-none hover:ring-2 hover:ring-ring/40 focus-visible:ring-2 focus-visible:ring-ring"></button>
+            <button type="button" data-img="3" aria-label="Preview image 3" class="img-3 size-12 shrink-0 rounded-md border border-border outline-none hover:ring-2 hover:ring-ring/40 focus-visible:ring-2 focus-visible:ring-ring"></button>
+            <button type="button" data-img="1" aria-label="2 more images" title="2 more images" class="flex size-12 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">+2</button>
+          </div>
+        </div>
+
+        <!-- lightbox -->
+        <div id="lightbox" class="absolute inset-0 z-40 hidden items-center justify-center bg-background/80 p-6 backdrop-blur-sm" role="dialog" aria-label="Image preview">
+          <div class="flex flex-col items-center gap-3">
+            <div id="lightbox-img" class="relative h-[260px] w-[440px] overflow-hidden rounded-lg border border-border shadow-xl"></div>
+            <div class="flex items-center gap-3 text-xs text-muted-foreground"><span id="lightbox-count">1 / 5</span><span class="btn"><i data-lucide="copy" class="size-3"></i>Copy image</span><button type="button" class="btn" data-lightbox-close><i data-lucide="x" class="size-3"></i>Close</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="mk">1</span><span>Miniatures de 48 px, coins arrondis, au plus trois, puis « +N ». Un clic ouvre l'aperçu agrandi. Un clic ou Échap le ferme.</span></li>
+    </ol>
+  </section>
+
+  <!-- S8: decisions -->
+  <section id="s8" class="flex scroll-mt-6 flex-col gap-3 border-t border-border pt-8">
+    <h2 class="screen-title">S8. Récapitulatif des décisions</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[560px] text-left text-sm">
+        <thead class="text-[11px] uppercase tracking-wider text-muted-foreground">
+          <tr class="border-b border-border"><th class="w-56 py-2 pr-4 font-medium">Fonction</th><th class="py-2 font-medium">Décision</th></tr>
+        </thead>
+        <tbody class="divide-y divide-border align-top leading-relaxed">
+          <tr><td class="py-2.5 pr-4 font-medium">File d'agent</td><td class="py-2.5 text-muted-foreground">Ordre strict. Toko envoie le premier élément quand l'agent est idle. Un envoi à une heure bloque les éléments placés après lui.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Heure atteinte, agent occupé</td><td class="py-2.5 text-muted-foreground">L'envoi attend que l'agent soit idle.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Forced start</td><td class="py-2.5 text-muted-foreground">Coché par défaut. Si l'agent a disparu, Toko lance un agent du même type dans le même dossier, puis envoie.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Statut des cartes réponse</td><td class="py-2.5 text-muted-foreground">Ready à la création, montré par le point seul (vert), comme sur le canvas.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Tags des cartes réponse</td><td class="py-2.5 text-muted-foreground">Tag de lieu et tag <span class="font-mono text-xs">agent-reply</span>. Le tag de lieu est écrit à la création. L'hôte est préfixé seulement quand il est distant.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Filtre de la barre Herdr</td><td class="py-2.5 text-muted-foreground">Trois options comptées : Agents, Terminals (terminaux sans agent), All. Le champ de filtre est en bas de la barre.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Envois sur la page Day</td><td class="py-2.5 text-muted-foreground">Capsule à fond coloré de la couleur de l'agent, texte blanc, icône bot. Les envois When idle sont absents de la timeline et restent dans la file.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Modale d'envoi</td><td class="py-2.5 text-muted-foreground">Compacte. Titre « Send to agent », sous-titre = titre de la carte. Gabarits côte à côte. Moment en un segmenté Now, At a time, When idle. Options en une ligne.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Cartes gabarits</td><td class="py-2.5 text-muted-foreground">Variante A : bandeau rayé, en haut pour un header, en bas pour un footer.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Select riche</td><td class="py-2.5 text-muted-foreground">Partout où l'on choisit un agent ou un gabarit : recherche, deux lignes par option, groupes par hôte.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Renommage</td><td class="py-2.5 text-muted-foreground">Sans perte. La bande d'envoi montre le nom actuel du lieu. Toko relie l'agent par sa session d'agent Herdr (<span class="font-mono text-xs">agent_session</span>).</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+}
+
+// S6: template cards, built once per variant.
+const TPL = {
+  header: { icon: 'panel-top', label: 'Header template', title: 'Senior reviewer', text: 'You are a senior reviewer. Read the whole diff before you comment. List the risks first.', tag: 'prompt-header' },
+  footer: { icon: 'panel-bottom', label: 'Footer template', title: 'Answer format', text: 'Answer with a short summary, then the list of changed files. No code unless I ask.', tag: 'prompt-footer' },
+};
+function tplCard(variant, kind) {
+  const t = TPL[kind];
+  return `<div class="tpl tpl-${variant}${kind === 'footer' ? ' is-footer' : ''}">
+    <p class="tpl-label"><i data-lucide="${t.icon}" class="size-3"></i>${t.label}</p>
+    <div class="tpl-body">
+      <div class="flex items-center gap-2"><span class="dot bg-ok"></span><p class="card-title">${t.title}</p></div>
+      <p class="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">${t.text}</p>
+      <div class="mt-2 flex gap-1"><span class="tagc"><span class="size-1.5 rounded-full bg-idle"></span>${t.tag}</span></div>
+    </div></div>`;
+}
+document.querySelectorAll('[data-tpl]').forEach((el) => { el.innerHTML = tplCard(el.dataset.tpl, el.dataset.kind); });
+function showVariant(v) {
+  document.querySelectorAll('[data-tpl-big]').forEach((el) => { el.innerHTML = tplCard(v, el.dataset.kind); });
+  document.querySelectorAll('[data-variant-switch] button').forEach((b) => {
+    b.classList.toggle('on', b.dataset.v === v);
+    b.setAttribute('aria-pressed', String(b.dataset.v === v));
+  });
+  lucide.createIcons();
+}
+document.querySelector('[data-variant-switch]').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-v]');
+  if (b) showVariant(b.dataset.v);
+});
+
+// S4: open copy of the agent select, cloned from the dialog list.
+const agentPanel = document.querySelector('[data-combo-panel]');
+const agentCopy = agentPanel.cloneNode(true);
+agentCopy.classList.remove('hidden', 'absolute');
+agentCopy.style.cssText = 'position:static; width:100%; display:block';
+document.getElementById('combo-copy').appendChild(agentCopy);
+
+lucide.createIcons();
+showVariant('a');
+
+// S4: comboboxes. Filter on the text of each option, hide empty groups.
+function filterOptions(root, query) {
+  const q = query.trim().toLowerCase();
+  let any = false;
+  root.querySelectorAll('[data-group]').forEach((g) => {
+    let shown = 0;
+    g.querySelectorAll('[data-option]').forEach((o) => {
+      const hit = o.textContent.toLowerCase().includes(q);
+      o.classList.toggle('hidden', !hit);
+      if (hit) shown++;
+    });
+    g.classList.toggle('hidden', shown === 0);
+    if (shown) any = true;
+  });
+  root.querySelector('[data-empty]').classList.toggle('hidden', any);
+}
+function setValue(combo, option) {
+  combo.querySelectorAll('[data-option]').forEach((o) => o.setAttribute('aria-selected', String(o === option)));
+  const value = combo.querySelector('[data-combo-value]');
+  value.innerHTML = option.querySelector('[data-main]').outerHTML + option.querySelector('[data-sub]').outerHTML;
+}
+function closeCombos(except) {
+  document.querySelectorAll('[data-combo]').forEach((c) => {
+    if (c === except) return;
+    c.querySelector('[data-combo-list]').classList.add('hidden');
+    c.querySelector('[data-combo-trigger]').setAttribute('aria-expanded', 'false');
+  });
+}
+document.querySelectorAll('[data-combo]').forEach((combo) => {
+  const trigger = combo.querySelector('[data-combo-trigger]');
+  const list = combo.querySelector('[data-combo-list]');
+  const search = combo.querySelector('[data-combo-search]');
+  setValue(combo, combo.querySelector('[data-option][aria-selected="true"]'));
+  trigger.addEventListener('click', () => {
+    const open = list.classList.contains('hidden');
+    closeCombos(combo);
+    list.classList.toggle('hidden', !open);
+    trigger.setAttribute('aria-expanded', String(open));
+    if (open) { search.value = ''; filterOptions(list, ''); search.focus(); }
+  });
+  search.addEventListener('input', () => filterOptions(list, search.value));
+  search.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const first = list.querySelector('[data-option]:not(.hidden)');
+    if (first) { setValue(combo, first); closeCombos(); trigger.focus(); }
+  });
+  list.addEventListener('click', (e) => {
+    const option = e.target.closest('[data-option]');
+    if (!option) return;
+    setValue(combo, option);
+    closeCombos();
+    trigger.focus();
+  });
+});
+const copy = document.getElementById('combo-copy');
+copy.querySelector('[data-combo-search]').addEventListener('input', (e) => filterOptions(copy, e.target.value));
+copy.addEventListener('click', (e) => {
+  const option = e.target.closest('[data-option]');
+  if (option) copy.querySelectorAll('[data-option]').forEach((o) => o.setAttribute('aria-selected', String(o === option)));
+});
+document.addEventListener('click', (e) => { if (!e.target.closest('[data-combo]')) closeCombos(); });
+
+// S4: send time. Now sends at once; At a time and When idle schedule, and show Forced start.
+const later = document.querySelector('[data-later]');
+later.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-mode]');
+  if (!b) return;
+  later.querySelectorAll('button').forEach((x) => {
+    const on = x === b;
+    x.setAttribute('aria-checked', String(on));
+    x.classList.toggle('bg-accent', on);
+    x.classList.toggle('font-medium', on);
+    x.classList.toggle('text-muted-foreground', !on);
+  });
+  document.querySelectorAll('[data-mode-panel]').forEach((p) => p.classList.toggle('hidden', p.dataset.modePanel !== b.dataset.mode));
+  document.querySelector('[data-later-only]').classList.toggle('hidden', b.dataset.mode === 'now');
+  document.querySelector('[data-send-action]').textContent = b.dataset.mode === 'now' ? 'Send' : 'Schedule';
+});
+
+// S4: folded preview.
+const preview = document.querySelector('[data-preview]');
+document.querySelector('[data-preview-toggle]').addEventListener('click', (e) => {
+  const folded = preview.classList.toggle('line-clamp-3');
+  e.currentTarget.textContent = folded ? 'Show full text (12 lines)' : 'Show less';
+});
+
+// S4: measured height of the dialog, with At a time chosen. jsdom has no layout: keep the estimate.
+// Measured after load: the fonts and Tailwind change the height.
+window.addEventListener('load', () => {
+  const height = document.querySelector('[data-send-dialog]').offsetHeight;
+  if (height > 0) document.querySelector('[data-measure]').textContent = String(height);
+});
+
+// S2: tabs of the preview window.
+document.querySelectorAll('[data-tab]').forEach((tab) => tab.addEventListener('click', () => {
+  document.querySelectorAll('[data-tab]').forEach((t) => {
+    const on = t === tab;
+    t.classList.toggle('on', on);
+    t.setAttribute('aria-selected', String(on));
+  });
+  document.querySelectorAll('[data-panel]').forEach((p) => {
+    const on = p.dataset.panel === tab.dataset.tab;
+    p.classList.toggle('hidden', !on);
+    p.classList.toggle('flex', on);
+  });
+}));
+
+// S2: the queue. Native drag and drop; the Running row is outside the list, so it stays first.
+const queue = document.getElementById('queue');
+const drop = document.createElement('li');
+drop.className = 'q-drop';
+let dragged = null;
+function updateWaits() {
+  let timed = null;
+  queue.querySelectorAll('.q-row').forEach((row) => {
+    const wait = row.querySelector('.q-wait');
+    wait.textContent = timed ? `Waits for: At ${timed} above` : '';
+    wait.classList.toggle('hidden', !timed);
+    if (row.dataset.at) timed = row.dataset.at;
+  });
+}
+queue.addEventListener('dragstart', (e) => {
+  dragged = e.target.closest('.q-row');
+  if (!dragged) return;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', dragged.dataset.open);
+  requestAnimationFrame(() => dragged.classList.add('is-dragging'));
+});
+queue.addEventListener('dragover', (e) => {
+  if (!dragged) return;
+  e.preventDefault();
+  const rows = [...queue.querySelectorAll('.q-row:not(.is-dragging)')];
+  const next = rows.find((row) => { const r = row.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
+  queue.insertBefore(drop, next || null);
+});
+queue.addEventListener('drop', (e) => {
+  e.preventDefault();
+  if (dragged && drop.parentNode) queue.insertBefore(dragged, drop);
+});
+queue.addEventListener('dragend', () => {
+  if (dragged) dragged.classList.remove('is-dragging');
+  dragged = null;
+  drop.remove();
+  updateWaits();
+});
+updateWaits();
+
+// S2: floating card window, opened by a click on a row.
+const CARDS = {
+  r0: { title: 'Refactor send dialog', status: 'bg-info', when: 'Running for', body: '<p>Merge the three send confirmations into <strong>one dialog</strong>.</p><ul class="mt-2 list-disc pl-5"><li>Keep the tests green.</li><li>Keep the Enter key on the action.</li></ul>' },
+  q1: { title: 'Fix timeline drag', status: 'bg-ok', when: 'Scheduled 15:00 ·', body: '<p>Fix the drag of a capsule on the <strong>Day</strong> timeline.</p><ul class="mt-2 list-disc pl-5"><li>Snap to 5 min.</li><li>Keep the drag tip on top.</li></ul>' },
+  q2: { title: 'Write e2e for queue', status: 'bg-ok', when: 'Queued for', body: '<p>Write a Playwright spec for the agent queue.</p><ul class="mt-2 list-disc pl-5"><li>Reorder two rows.</li><li>Send now, then Cancel.</li></ul>' },
+  q3: { title: 'Review changelog', status: 'bg-idle', when: 'Queued for', body: '<p>Read <code class="rounded bg-muted px-1 font-mono text-xs">CHANGELOG.md</code> for v0.5.0. Fix the wording and the order.</p>' },
+};
+const float = document.getElementById('float');
+const floatEmpty = document.getElementById('float-empty');
+let openId = null;
+function showCard(id) {
+  openId = id;
+  float.classList.toggle('hidden', id === null);
+  float.classList.toggle('flex', id !== null);
+  floatEmpty.classList.toggle('hidden', id !== null);
+  floatEmpty.classList.toggle('flex', id === null);
+  if (id === null) return;
+  const card = CARDS[id];
+  float.querySelector('[data-f-title]').textContent = card.title;
+  float.querySelector('[data-f-dot]').className = `dot mr-1 ${card.status}`;
+  float.querySelector('[data-f-body]').innerHTML = card.body;
+  float.querySelector('[data-f-when]').textContent = card.when;
+}
+document.querySelector('[data-panel="queue"]').addEventListener('click', (e) => {
+  if (e.target.closest('button')) {
+    if (e.target.closest('[aria-label="Open"]')) showCard(e.target.closest('[data-open]').dataset.open);
+    return;
+  }
+  const row = e.target.closest('[data-open]');
+  if (row) showCard(openId === row.dataset.open ? null : row.dataset.open);
+});
+float.querySelector('[data-f-close]').addEventListener('click', () => showCard(null));
+showCard('q1');
+
+// S7: lightbox.
+const lightbox = document.getElementById('lightbox');
+const lightboxImg = document.getElementById('lightbox-img');
+function closeLightbox() { lightbox.classList.add('hidden'); lightbox.classList.remove('flex'); }
+document.querySelector('[data-thumbs]').addEventListener('click', (e) => {
+  const thumb = e.target.closest('[data-img]');
+  if (!thumb) return;
+  const n = thumb.dataset.img;
+  const source = document.querySelector(`[data-thumbs] [data-img="${n}"]`);
+  lightboxImg.className = `img-${n} relative h-[260px] w-[440px] max-w-full overflow-hidden rounded-lg border border-border shadow-xl`;
+  lightboxImg.innerHTML = source.innerHTML;
+  document.getElementById('lightbox-count').textContent = `${n} / 5`;
+  lightbox.classList.remove('hidden');
+  lightbox.classList.add('flex');
+});
+lightbox.addEventListener('click', (e) => { if (!e.target.closest('.btn') || e.target.closest('[data-lightbox-close]')) closeLightbox(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  closeLightbox();
+  closeCombos();
+});
+</script>
+</body>
+</html>

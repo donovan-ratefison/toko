@@ -1,0 +1,7 @@
+{
+  "name": "New mod",
+  "version": "0.1.0",
+  "kind": "view",
+  "description": "",
+  "permissions": ["read"]
+}

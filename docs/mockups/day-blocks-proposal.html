@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Day view: time blocks v2</title>
+<style>
+  :root {
+    --bg: #fafafa; --card: #ffffff; --border: #e4e4e7; --fg: #18181b;
+    --muted: #71717a; --faint: #a1a1aa; --grid: rgba(24,24,27,.04);
+    --shadow: 0 10px 30px rgba(0,0,0,.10), 0 2px 8px rgba(0,0,0,.06);
+  }
+  html.dark {
+    --bg: #09090b; --card: #18181b; --border: #27272a; --fg: #fafafa;
+    --muted: #a1a1aa; --faint: #71717a; --grid: rgba(250,250,250,.04);
+    --shadow: 0 10px 30px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.4);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .top {
+    display: flex; align-items: baseline; gap: 14px;
+    padding: 12px 26px; border-bottom: 1px solid var(--border);
+  }
+  .top h1 { font-size: 15px; font-weight: 600; margin: 0; }
+  .top p { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .top .sp { flex: 1; }
+  .top button {
+    font: inherit; font-size: 12.5px; color: var(--muted); background: none;
+    border: 1px solid var(--border); border-radius: 7px; padding: 4px 10px; cursor: pointer;
+  }
+  .top button:hover { color: var(--fg); }
+  main { max-width: 1160px; margin: 0 auto; padding: 16px 26px 90px; }
+
+  /* Slim header row: date on the left, the gradient "where am I" bar on the right. */
+  .subhead { display: flex; align-items: center; gap: 12px; margin: 0 4px 10px; }
+  .subhead .date { font-size: 13px; font-weight: 600; }
+  .subhead .sp { flex: 1; }
+  #tindicator {
+    width: 96px; height: 5px; border-radius: 99px; cursor: default; flex: none;
+  }
+
+  /* The axis card: ruler, light color tints, thin block line at the bottom. */
+  .axis {
+    position: relative; overflow: hidden; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--card); height: 300px;
+  }
+  .scroll { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; }
+  .inner { position: relative; height: 100%; }
+  .hourcell { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border); }
+  .hourcell.odd { background: var(--grid); }
+  .hourlabel {
+    position: absolute; top: 116px; transform: translateX(-50%);
+    font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .rail { position: absolute; left: 0; right: 0; height: 2px; background: color-mix(in srgb, var(--fg) 25%, transparent); top: 130px; }
+  .overdue-label { position: absolute; left: 12px; top: 52px; font-size: 9.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--faint); }
+  .overdue-rail { position: absolute; left: 0; right: 0; height: 1px; top: 72px; background: rgba(239,68,68,.35); }
+  .tint { position: absolute; top: 0; bottom: 0; pointer-events: none; }
+  .diamond {
+    position: absolute; width: 13px; height: 13px; transform: translate(-50%, -50%) rotate(45deg);
+    background: var(--card); border: 1.5px solid var(--fg); border-radius: 3px; cursor: grab;
+  }
+  .diamond:hover { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,.25); }
+  .diamond.overdue { border-color: #ef4444; background: transparent; }
+  .dlabel {
+    position: absolute; transform: translate(-50%, 0); font-size: 10.5px; color: var(--muted);
+    white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums;
+  }
+  .needle { position: absolute; top: 84px; bottom: 0; width: 1.5px; background: rgba(239,68,68,.8); z-index: 4; pointer-events: none; }
+  .needle span {
+    position: absolute; bottom: -4px; left: 5px; font-size: 10px; color: #ef4444;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .hoverline { position: absolute; top: 0; bottom: 0; width: 1px; background: color-mix(in srgb, var(--fg) 22%, transparent); display: none; pointer-events: none; z-index: 3; }
+  .hoverline b {
+    position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+    font-size: 10px; font-weight: 500; color: var(--muted); background: var(--bg);
+    border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; font-variant-numeric: tabular-nums;
+  }
+
+  /* The thin block line: 4 px at rest, grows on hover or while dragged. */
+  #bandline {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 4px; z-index: 6;
+    transition: height .12s ease; cursor: default;
+  }
+  #bandline:hover, #bandline.open { height: 26px; }
+  #bandline::before {
+    content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 16px;
+  }
+  .segment {
+    position: absolute; top: 0; bottom: 0; pointer-events: none;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    color: #fff; font-size: 10px; font-weight: 600; letter-spacing: .01em;
+    text-shadow: 0 1px 2px rgba(0,0,0,.3); white-space: nowrap; user-select: none;
+    box-shadow: inset -1px 0 0 var(--card);
+  }
+  .segment:last-of-type { box-shadow: none; }
+  .handle {
+    position: absolute; top: -4px; bottom: -4px; width: 9px; margin-left: -4.5px;
+    cursor: col-resize; z-index: 2;
+  }
+  #bandline.open .handle:hover, #bandline.dragging .handle {
+    background: color-mix(in srgb, var(--fg) 18%, transparent); border-radius: 3px;
+  }
+  .handle::after {
+    content: ""; position: absolute; left: 3.5px; top: 0; bottom: 0; width: 2px;
+    background: color-mix(in srgb, var(--card) 85%, transparent); opacity: 0;
+  }
+  #bandline.open .handle:hover::after { opacity: 1; }
+
+  /* Palette: the list of block types below the axis. */
+  .palette { margin: 14px 4px 0; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
+  .palette h2 {
+    margin: 0; padding: 9px 12px; font-size: 11px; font-weight: 600; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--border);
+  }
+  .prow { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--border); }
+  .prow:last-of-type { border-bottom: 0; }
+  .prow .dot { width: 12px; height: 12px; border-radius: 4px; flex: none; }
+  .prow .name { font-size: 13px; }
+  .prow .count { font-size: 11px; color: var(--faint); }
+  .prow .sp { flex: 1; }
+  .prow button {
+    font: inherit; font-size: 12px; color: var(--muted); background: none;
+    border: 1px solid var(--border); border-radius: 7px; padding: 2px 9px; cursor: pointer;
+  }
+  .prow button:hover:not(:disabled) { color: var(--fg); }
+  .prow button:disabled { opacity: .35; cursor: default; }
+  .prow.dragging { opacity: .45; }
+  .pform { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .pform input {
+    font: inherit; font-size: 13px; color: var(--fg); background: var(--bg);
+    border: 1px solid var(--border); border-radius: 7px; padding: 4px 9px; width: 170px;
+  }
+  .pform input:focus { outline: none; border-color: var(--muted); }
+  .swatches { display: flex; gap: 5px; }
+  .swatches i {
+    width: 16px; height: 16px; border-radius: 5px; cursor: pointer;
+    outline: 2px solid transparent; outline-offset: 1px;
+  }
+  .swatches i.sel { outline-color: var(--fg); }
+  .pform .add {
+    font: inherit; font-size: 12.5px; cursor: pointer; border-radius: 7px; padding: 4px 12px;
+    border: 1px solid var(--border); background: none; color: var(--fg);
+  }
+  .pform .add:hover { background: var(--grid); }
+
+  /* Context menu of a segment, and the sleep suggestion toast. */
+  .pop {
+    position: fixed; z-index: 50; background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; box-shadow: var(--shadow); padding: 5px; width: 200px; display: none;
+  }
+  .pop.open { display: block; }
+  .pop h3 { margin: 4px 6px 4px; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); font-weight: 600; }
+  .pop .row { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 7px; cursor: pointer; font-size: 12.5px; }
+  .pop .row:hover { background: var(--grid); }
+  .pop .row i { width: 11px; height: 11px; border-radius: 4px; }
+  .pop .sep { border-top: 1px solid var(--border); margin: 4px 0; }
+  .pop .danger { color: #ef4444; }
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: var(--shadow); padding: 10px 12px; display: none; z-index: 60;
+    font-size: 12.5px; align-items: center; gap: 12px;
+  }
+  .toast.open { display: flex; }
+  .toast .warn { color: #ef4444; font-weight: 600; }
+  .toast button {
+    font: inherit; font-size: 12px; cursor: pointer; border-radius: 7px; padding: 4px 10px;
+    border: 1px solid var(--border); background: none; color: var(--fg);
+  }
+  .toast button.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .hint { margin: 12px 4px 0; color: var(--faint); font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Day view: time blocks v2</h1>
+  <p>Tints on the ruler, thin adjustable line, palette below, gradient indicator on top.</p>
+  <span class="sp"></span>
+  <button id="reset">Reset demo</button>
+  <button id="theme">Dark</button>
+</div>
+<main>
+  <div class="subhead">
+    <span class="date" id="datelabel"></span>
+    <span class="sp"></span>
+    <span id="tindicator" title=""></span>
+  </div>
+
+  <div class="axis" id="axis">
+    <div class="scroll" id="scroll">
+      <div class="inner" id="inner">
+        <div class="overdue-label">Overdue</div>
+        <div class="overdue-rail"></div>
+        <div class="rail"></div>
+        <div class="hoverline" id="hoverline"><b>00:00</b></div>
+        <div class="needle" id="needle"><span id="needletime"></span></div>
+        <div id="bandline"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="palette" id="palette">
+    <h2>Block types</h2>
+    <div id="prows"></div>
+    <div class="pform">
+      <input id="pname" placeholder="New block type" />
+      <span class="swatches" id="swatches"></span>
+      <button class="add" id="padd">Add</button>
+    </div>
+  </div>
+
+  <p class="hint">
+    Wheel: zoom. Hover the bottom line: it grows, drag its edges to move the start or end of blocks,
+    drag a segment body to slide it. Drag a type from this list onto the line (or press +) to insert it.
+    Right click a segment: split, swap, remove. Everything is saved and carries over to the next day.
+  </p>
+</main>
+
+<div class="pop" id="pop"></div>
+
+<div class="toast" id="toast">
+  <span><span class="warn" id="toastwarn"></span> <span>Reminder inside a sleep block.</span></span>
+  <button class="primary" id="toastgo">Move to next work block</button>
+  <button id="toastno">Keep</button>
+</div>
+
+<script>
+"use strict";
+const DAY = 1440;
+const SWATCHES = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#f43f5e", "#8b5cf6", "#14b8a6", "#71717a"];
+const KEY = "toko-dayblocks-demo-v2";
+
+/* Types are the palette entries. Blocks reference a type and cover the whole
+   day with no gap: blocks[0].start === 0, last.end === DAY. */
+let types, blocks, nextBlockId, nextTypeId;
+
+function defaults() {
+  types = [
+    { id: "t1", label: "Sleep",        color: "#6366f1" },
+    { id: "t2", label: "Morning",      color: "#0ea5e9" },
+    { id: "t3", label: "Commute",      color: "#8b5cf6" },
+    { id: "t4", label: "Working time", color: "#10b981" },
+    { id: "t5", label: "Lunch break",  color: "#f59e0b" },
+    { id: "t6", label: "Break",        color: "#f43f5e" },
+    { id: "t7", label: "Evening",      color: "#14b8a6" },
+  ];
+  blocks = [
+    { id: "b1", typeId: "t1", start: 0,    end: 420 },
+    { id: "b2", typeId: "t2", start: 420,  end: 510 },
+    { id: "b3", typeId: "t3", start: 510,  end: 540 },
+    { id: "b4", typeId: "t4", start: 540,  end: 750 },
+    { id: "b5", typeId: "t5", start: 750,  end: 810 },
+    { id: "b6", typeId: "t4", start: 810,  end: 1080 },
+    { id: "b7", typeId: "t6", start: 1080, end: 1140 },
+    { id: "b8", typeId: "t7", start: 1140, end: 1350 },
+    { id: "b9", typeId: "t1", start: 1350, end: 1440 },
+  ];
+  nextBlockId = 10;
+  nextTypeId = 8;
+}
+
+/* Persistence: the demo saves on every change. A stored day older than today is
+   kept as is: that is the "last arrangement carries over" rule. */
+function load() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { saved = null; }
+  if (saved && Array.isArray(saved.types) && Array.isArray(saved.blocks) && saved.blocks.length > 0) {
+    types = saved.types;
+    blocks = saved.blocks;
+    nextTypeId = saved.nextTypeId;
+    nextBlockId = saved.nextBlockId;
+  } else {
+    defaults();
+  }
+}
+function save() {
+  localStorage.setItem(KEY, JSON.stringify({
+    day: todayKey(), types, blocks, nextTypeId, nextBlockId,
+  }));
+}
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+const typeOf = (b) => types.find((t) => t.id === b.typeId) || types[0];
+const colorOf = (b) => typeOf(b).color;
+const blockAt = (m) => blocks.find((b) => m >= b.start && m < b.end) || blocks[blocks.length - 1];
+
+let reminders = [
+  { id: "r1", minutes: 555,  title: "Standup",    overdue: false },
+  { id: "r2", minutes: 660,  title: "Review PR",  overdue: false },
+  { id: "r3", minutes: 870,  title: "Write spec", overdue: false },
+  { id: "r4", minutes: 1020, title: "Sync",       overdue: false },
+  { id: "r5", minutes: 430,  title: "Old note",   overdue: true },
+];
+
+const scroll = document.getElementById("scroll");
+const inner = document.getElementById("inner");
+const bandline = document.getElementById("bandline");
+const hoverline = document.getElementById("hoverline");
+
+/* At rest the whole day fills the band width, like the real axis. */
+let pxh = Math.max(scroll.clientWidth / 24, 40);
+
+const pad = (n) => String(n).padStart(2, "0");
+const fmt = (m) => `${pad(Math.floor(m / 60) % 24)}:${pad(Math.round(m) % 60)}`;
+const fmtDur = (m) => `${Math.floor(m / 60)}h${m % 60 ? pad(m % 60) : ""}`;
+const snapStep = () => (pxh >= 200 ? 5 : 5);
+const xOf = (m) => (m / 60) * pxh;
+const rawMinutes = (clientX) => {
+  const rect = scroll.getBoundingClientRect();
+  return (clientX - rect.left + scroll.scrollLeft) / pxh * 60;
+};
+const mOfX = (clientX) => Math.min(Math.max(Math.round(rawMinutes(clientX)), 0), DAY);
+const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+
+/* Rendering. */
+function render() {
+  inner.style.width = `${24 * pxh}px`;
+  let html = "";
+  for (let h = 0; h < 24; h++) {
+    html += `<div class="hourcell ${h % 2 ? "odd" : ""}" style="left:${xOf(h * 60)}px;width:${pxh}px"></div>`;
+    html += `<span class="hourlabel" style="left:${Math.max(xOf(h * 60), 18)}px">${pad(h)}:00</span>`;
+  }
+  const now = nowMinutes();
+  for (const b of blocks) {
+    const current = now >= b.start && now < b.end;
+    html += `<div class="tint" style="left:${xOf(b.start)}px;width:${xOf(b.end) - xOf(b.start)}px;background:color-mix(in srgb, ${colorOf(b)} ${current ? 16 : 9}%, transparent)"></div>`;
+  }
+  inner.querySelectorAll(".hourcell,.hourlabel,.tint,.diamond,.dlabel").forEach((n) => n.remove());
+  inner.insertAdjacentHTML("beforeend", html);
+  for (const r of reminders) {
+    const top = r.overdue ? 72 : 130;
+    inner.insertAdjacentHTML("beforeend",
+      `<div class="diamond ${r.overdue ? "overdue" : ""}" data-r="${r.id}" style="left:${xOf(r.minutes)}px;top:${top}px" title="${r.title}"></div>` +
+      `<div class="dlabel" style="left:${xOf(r.minutes)}px;top:${top + 12}px">${r.title}</div>`);
+  }
+  document.getElementById("needle").style.left = `${xOf(now)}px`;
+  document.getElementById("needletime").textContent = fmt(now);
+  renderBand();
+  renderPalette();
+  renderIndicator();
+}
+
+function renderBand() {
+  bandline.querySelectorAll(".segment,.handle").forEach((n) => n.remove());
+  const now = nowMinutes();
+  for (const b of blocks) {
+    const seg = document.createElement("div");
+    seg.className = "segment";
+    seg.dataset.b = b.id;
+    seg.style.left = `${xOf(b.start)}px`;
+    seg.style.width = `${xOf(b.end) - xOf(b.start)}px`;
+    seg.style.background = colorOf(b);
+    const label = typeOf(b).label;
+    if (xOf(b.end) - xOf(b.start) > 46 && bandline.classList.contains("open")) seg.textContent = label;
+    else seg.title = label;
+    bandline.appendChild(seg);
+  }
+  for (let i = 1; i < blocks.length; i++) {
+    const h = document.createElement("div");
+    h.className = "handle";
+    h.dataset.i = i;
+    h.style.left = `${xOf(blocks[i].start)}px`;
+    bandline.appendChild(h);
+  }
+}
+
+function renderPalette() {
+  const counts = {};
+  for (const b of blocks) counts[b.typeId] = (counts[b.typeId] || 0) + 1;
+  document.getElementById("prows").innerHTML = types.map((t) => `
+    <div class="prow" data-t="${t.id}">
+      <span class="dot" style="background:${t.color}"></span>
+      <span class="name">${t.label}</span>
+      <span class="count">${counts[t.id] ? counts[t.id] + " on the timeline" : "unused"}</span>
+      <span class="sp"></span>
+      <button data-act="insert" title="Insert this block at the current time">+</button>
+      <button data-act="drop" ${counts[t.id] ? "disabled title='Type in use on the timeline'" : "title='Remove this type'"}>x</button>
+    </div>`).join("");
+}
+
+/* The gentle indicator: full current color, gradient seam at the progress
+   through the block, full next color. */
+function renderIndicator() {
+  const now = nowMinutes();
+  const i = blocks.indexOf(blockAt(now));
+  const b = blocks[i];
+  const next = blocks[(i + 1) % blocks.length];
+  const p = clamp((now - b.start) / (b.end - b.start), 0, 1) * 100;
+  const a = Math.max(p - 14, 0);
+  const c = Math.min(p + 14, 100);
+  const bar = document.getElementById("tindicator");
+  bar.style.background = `linear-gradient(90deg, ${colorOf(b)} 0%, ${colorOf(b)} ${a}%, ${colorOf(next)} ${c}%, ${colorOf(next)} 100%)`;
+  bar.title = `${typeOf(b).label} · until ${fmt(b.end)} · ${fmtDur(b.end - now)} left`;
+  document.getElementById("datelabel").textContent =
+    new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(new Date());
+}
+
+setInterval(renderIndicator, 30_000);
+
+/* Wheel zoom, shared by ruler, tints and line. */
+scroll.addEventListener("wheel", (e) => {
+  if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+  e.preventDefault();
+  const rect = scroll.getBoundingClientRect();
+  const anchor = ((scroll.scrollLeft + (e.clientX - rect.left)) / pxh) * 60;
+  pxh = clamp(pxh * Math.exp(-e.deltaY * 0.0016), rect.width / 24, 720);
+  render();
+  scroll.scrollLeft = (anchor / 60) * pxh - (e.clientX - rect.left);
+});
+
+/* Hover time cursor on the ruler. */
+scroll.addEventListener("pointermove", (e) => {
+  if (drag || paletteDrag) { hoverline.style.display = "none"; return; }
+  const rect = scroll.getBoundingClientRect();
+  if (e.clientY < rect.top || e.clientY > rect.bottom) { hoverline.style.display = "none"; return; }
+  hoverline.style.display = "";
+  hoverline.style.left = `${e.clientX - rect.left + scroll.scrollLeft}px`;
+  hoverline.querySelector("b").textContent = fmt(mOfX(e.clientX));
+});
+scroll.addEventListener("pointerleave", () => { hoverline.style.display = "none"; });
+
+/* Mutations. All keep the day contiguous and segments at least MIN wide. */
+const MIN = 5;
+
+function splitBlock(b, minute, typeId) {
+  if (b.end - b.start <= MIN * 2) {
+    if (typeId) b.typeId = typeId;
+    return;
+  }
+  const m = clamp(Math.round(minute / snapStep()) * snapStep(), b.start + MIN, b.end - MIN);
+  const right = { id: `b${nextBlockId++}`, typeId: typeId || b.typeId, start: m, end: b.end };
+  b.end = m;
+  blocks.splice(blocks.indexOf(b) + 1, 0, right);
+}
+
+function removeBlock(b) {
+  if (blocks.length <= 1) return;
+  const i = blocks.indexOf(b);
+  if (i > 0) {
+    blocks[i - 1].end = b.end;
+    blocks.splice(i, 1);
+  } else {
+    blocks[1].start = 0;
+    blocks.splice(0, 1);
+  }
+}
+
+/* Line interactions: drag a handle to move a shared boundary, drag a segment
+   body to slide the whole block between its neighbors. */
+let drag = null;
+
+bandline.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return;
+  closePop();
+  const handle = e.target.closest(".handle");
+  bandline.classList.add("open", "dragging");
+  if (handle) {
+    drag = { kind: "boundary", i: Number(handle.dataset.i) };
+  } else {
+    const m = mOfX(e.clientX);
+    const b = blockAt(m);
+    const i = blocks.indexOf(b);
+    drag = {
+      kind: "move", i, m0: m,
+      origStart: b.start, origEnd: b.end,
+      minDm: (i > 0 ? blocks[i - 1].start + MIN : 0) - b.start,
+      maxDm: (i < blocks.length - 1 ? blocks[i + 1].end - MIN : DAY) - b.end,
+    };
+  }
+  e.preventDefault();
+});
+
+window.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const m = Math.round(rawMinutes(e.clientX) / snapStep()) * snapStep();
+  if (drag.kind === "boundary") {
+    const left = blocks[drag.i - 1];
+    const right = blocks[drag.i];
+    const b = clamp(m, left.start + MIN, right.end - MIN);
+    left.end = b;
+    right.start = b;
+  } else {
+    const b = blocks[drag.i];
+    const dm = clamp(m - drag.m0, drag.minDm, drag.maxDm);
+    const dms = Math.round(dm / snapStep()) * snapStep();
+    b.start = drag.origStart + dms;
+    b.end = drag.origEnd + dms;
+    if (drag.i > 0) blocks[drag.i - 1].end = b.start;
+    if (drag.i < blocks.length - 1) blocks[drag.i + 1].start = b.end;
+  }
+  renderBand();
+});
+
+window.addEventListener("pointerup", () => {
+  if (!drag) return;
+  drag = null;
+  bandline.classList.remove("dragging");
+  save();
+});
+
+bandline.addEventListener("pointerenter", () => renderBand());
+bandline.addEventListener("pointerleave", () => {
+  if (!drag && !paletteDrag) {
+    bandline.classList.remove("open");
+    renderBand();
+  }
+});
+
+/* Context menu of a segment: swap type, split, remove. */
+const pop = document.getElementById("pop");
+let popBlock = null;
+
+function openPop(b, x, y) {
+  popBlock = b;
+  pop.innerHTML =
+    `<h3>${typeOf(b).label} · ${fmt(b.start)} to ${fmt(b.end)}</h3>` +
+    types.map((t) => `<div class="row" data-swap="${t.id}"><i style="background:${t.color}"></i>${t.label}</div>`).join("") +
+    `<div class="sep"></div>` +
+    `<div class="row" data-act="split">Split here</div>` +
+    `<div class="row danger" data-act="remove">Remove block</div>`;
+  pop.classList.add("open");
+  const w = 210, h = pop.offsetHeight || 260;
+  pop.style.left = `${clamp(x + 6, 8, window.innerWidth - w - 8)}px`;
+  pop.style.top = `${clamp(y - h - 8, 8, window.innerHeight - h - 8)}px`;
+}
+function closePop() { pop.classList.remove("open"); popBlock = null; }
+
+pop.addEventListener("click", (e) => {
+  if (!popBlock) return;
+  const swap = e.target.closest("[data-swap]");
+  const act = e.target.closest("[data-act]");
+  if (swap) { popBlock.typeId = swap.dataset.swap; }
+  else if (act && act.dataset.act === "split") { splitBlock(popBlock, mOfX(popX), null); }
+  else if (act && act.dataset.act === "remove") { removeBlock(popBlock); }
+  else return;
+  closePop();
+  render();
+  save();
+});
+let popX = 0;
+
+bandline.addEventListener("contextmenu", (e) => {
+  e.preventDefault();
+  const m = mOfX(e.clientX);
+  popX = e.clientX;
+  openPop(blockAt(m), e.clientX, e.clientY);
+});
+
+document.addEventListener("pointerdown", (e) => {
+  if (!pop.contains(e.target) && !e.target.closest("#bandline")) closePop();
+  if (!e.target.closest(".toast")) hideToast();
+});
+
+/* Palette: insert at the current time with +, drag and drop onto the line,
+   remove unused types, add new types. */
+let paletteDrag = null;
+const ghost = document.createElement("div");
+ghost.style.cssText =
+  "position:fixed;z-index:80;pointer-events:none;display:none;align-items:center;gap:6px;" +
+  "background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow);" +
+  "padding:3px 9px;font-size:12px;";
+ghost.innerHTML = `<span class="dot" style="width:10px;height:10px;border-radius:4px"></span><span></span>`;
+document.body.appendChild(ghost);
+
+document.getElementById("prows").addEventListener("pointerdown", (e) => {
+  const btn = e.target.closest("button");
+  const row = e.target.closest(".prow");
+  if (!row) return;
+  const t = types.find((x) => x.id === row.dataset.t);
+  if (btn) {
+    if (btn.dataset.act === "insert") {
+      const b = blockAt(nowMinutes());
+      splitBlock(b, nowMinutes(), t.id);
+      render(); save();
+    } else if (btn.dataset.act === "drop") {
+      const used = blocks.some((b) => b.typeId === t.id);
+      if (!used) {
+        types = types.filter((x) => x.id !== t.id);
+        render(); save();
+      }
+    }
+    return;
+  }
+  paletteDrag = { t, row };
+  row.classList.add("dragging");
+  bandline.classList.add("open");
+  ghost.querySelector(".dot").style.background = t.color;
+  ghost.querySelectorAll("span")[1].textContent = t.label;
+  ghost.style.display = "flex";
+  e.preventDefault();
+});
+
+window.addEventListener("pointermove", (e) => {
+  if (!paletteDrag) return;
+  ghost.style.left = `${e.clientX + 10}px`;
+  ghost.style.top = `${e.clientY + 8}px`;
+});
+
+window.addEventListener("pointerup", (e) => {
+  if (!paletteDrag) return;
+  const { t, row } = paletteDrag;
+  paletteDrag = null;
+  row.classList.remove("dragging");
+  ghost.style.display = "none";
+  bandline.classList.remove("open");
+  const rect = document.getElementById("axis").getBoundingClientRect();
+  if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.bottom - 45 && e.clientY <= rect.bottom) {
+    splitBlock(blockAt(mOfX(e.clientX)), mOfX(e.clientX), t.id);
+  }
+  render(); save();
+});
+
+document.getElementById("padd").addEventListener("click", () => {
+  const input = document.getElementById("pname");
+  const label = input.value.trim();
+  if (!label) return;
+  const sel = document.querySelector("#swatches i.sel");
+  types.push({ id: `t${nextTypeId++}`, label, color: sel ? sel.dataset.c : SWATCHES[0] });
+  input.value = "";
+  renderPalette(); save();
+});
+document.getElementById("swatches").innerHTML =
+  SWATCHES.map((c, i) => `<i data-c="${c}" class="${i === 0 ? "sel" : ""}" style="background:${c}"></i>`).join("");
+document.getElementById("swatches").addEventListener("click", (e) => {
+  const sw = e.target.closest("i");
+  if (!sw) return;
+  document.querySelectorAll("#swatches i").forEach((n) => n.classList.remove("sel"));
+  sw.classList.add("sel");
+});
+
+/* Reminder drag: the tip names the block under the pointer, Sleep warns. */
+const toast = document.getElementById("toast");
+let toastReminder = null;
+function hideToast() { toast.classList.remove("open"); toastReminder = null; }
+document.getElementById("toastno").addEventListener("click", hideToast);
+document.getElementById("toastgo").addEventListener("click", () => {
+  if (!toastReminder) return;
+  const work = blocks.find((b) => typeOf(b).id === "t4" && b.end > nowMinutes());
+  toastReminder.minutes = work ? Math.max(work.start, nowMinutes()) : 540;
+  hideToast(); render();
+});
+
+let rdrag = null;
+const dragtip = document.createElement("div");
+dragtip.style.cssText =
+  "position:fixed;z-index:70;pointer-events:none;display:none;transform:translate(-50%,-160%);" +
+  "background:#fbbf24;color:#451a03;font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;white-space:nowrap";
+document.body.appendChild(dragtip);
+
+inner.addEventListener("pointerdown", (e) => {
+  const d = e.target.closest(".diamond");
+  if (!d || e.button !== 0) return;
+  rdrag = { r: reminders.find((x) => x.id === d.dataset.r), x0: e.clientX, moved: false };
+  e.preventDefault();
+});
+window.addEventListener("pointermove", (e) => {
+  if (!rdrag) return;
+  if (!rdrag.moved && Math.abs(e.clientX - rdrag.x0) < 3) return;
+  rdrag.moved = true;
+  rdrag.r.minutes = mOfX(e.clientX);
+  const b = blockAt(rdrag.r.minutes);
+  const hostile = b.typeId === "t1";
+  dragtip.style.display = "";
+  dragtip.style.left = `${e.clientX}px`;
+  dragtip.style.top = `${e.clientY}px`;
+  dragtip.style.background = hostile ? "#ef4444" : "#fbbf24";
+  dragtip.style.color = hostile ? "#fff" : "#451a03";
+  dragtip.textContent = `${fmt(rdrag.r.minutes)} in ${typeOf(b).label}`;
+  render();
+});
+window.addEventListener("pointerup", () => {
+  if (!rdrag) return;
+  const d = rdrag; rdrag = null;
+  dragtip.style.display = "none";
+  if (!d.moved) return;
+  const b = blockAt(d.r.minutes);
+  if (b.typeId === "t1") {
+    toastReminder = d.r;
+    document.getElementById("toastwarn").textContent = `${fmt(d.r.minutes)} is in Sleep.`;
+    toast.classList.add("open");
+  }
+  render();
+});
+
+/* Theme and reset. */
+const themeBtn = document.getElementById("theme");
+themeBtn.addEventListener("click", () => {
+  document.documentElement.classList.toggle("dark");
+  themeBtn.textContent = document.documentElement.classList.contains("dark") ? "Light" : "Dark";
+});
+document.getElementById("reset").addEventListener("click", () => {
+  localStorage.removeItem(KEY);
+  location.reload();
+});
+
+/* Load saved state first, then keep the day in view and render once. */
+load();
+render();
+save();
+scroll.scrollLeft = Math.max(0, xOf(clamp(nowMinutes() - 120, 0, DAY)) - 40);
+</script>
+</body>
+</html>

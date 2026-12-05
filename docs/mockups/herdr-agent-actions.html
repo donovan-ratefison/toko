@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko Herdr : actions d'agent (clear, compact, model, interrupt)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)',
+      card: 'hsl(var(--card) / <alpha-value>)', canvas: 'hsl(var(--canvas) / <alpha-value>)', page: 'hsl(var(--page) / <alpha-value>)',
+      muted: { DEFAULT: 'hsl(var(--muted) / <alpha-value>)', foreground: 'hsl(var(--muted-foreground) / <alpha-value>)' },
+      accent: { DEFAULT: 'hsl(var(--accent) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)' },
+      primary: { DEFAULT: 'hsl(var(--primary) / <alpha-value>)', foreground: 'hsl(var(--primary-foreground) / <alpha-value>)' },
+      border: 'hsl(var(--border) / <alpha-value>)', ring: 'hsl(var(--ring) / <alpha-value>)',
+      marker: 'hsl(var(--marker) / <alpha-value>)', destructive: 'hsl(var(--destructive) / <alpha-value>)',
+      ok: 'hsl(var(--ok) / <alpha-value>)', info: 'hsl(var(--info) / <alpha-value>)', warn: 'hsl(var(--warn) / <alpha-value>)', idle: 'hsl(var(--idle) / <alpha-value>)'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Same tokens as herdr-queue.html. The agent colors are the only fixed colors. */
+  :root {
+    --page: 240 6% 94%; --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --marker: 221 83% 53%; --destructive: 0 72% 51%;
+    --ok: 152 69% 31%; --info: 201 90% 40%; --warn: 30 92% 38%; --idle: 240 4% 62%;
+    --agent-claude: 20 80% 44%; --agent-codex: 173 58% 36%;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%; --destructive: 0 72% 63%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%; color-scheme: dark;
+  } }
+  :root[data-theme="dark"] {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%; --destructive: 0 72% 63%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%; color-scheme: dark;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: hsl(var(--page)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 56px;
+    -webkit-font-smoothing: antialiased; }
+  h1, h2 { text-wrap: balance; }
+  .dot-grid { background-color: hsl(var(--canvas)); background-image: radial-gradient(hsl(var(--border)) 1px, transparent 1px); background-size: 20px 20px; }
+  kbd { display: inline-block; border-radius: 4px; border: 1px solid hsl(var(--border)); background: hsl(var(--muted)); padding: 0 5px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; line-height: 16px; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+  .pulse { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } html { scroll-behavior: auto; } }
+  .text-agent-claude { color: hsl(var(--agent-claude)); }
+  .text-agent-codex { color: hsl(var(--agent-codex)); }
+</style>
+<style type="text/tailwindcss">
+@layer components {
+  .frame { @apply overflow-x-auto rounded-xl border border-border bg-background shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-12px_rgb(0_0_0/0.12)]; }
+  .screen-title { @apply flex items-center gap-2 text-[15px] font-semibold; }
+  .lead { @apply max-w-[72ch] text-[13px] leading-relaxed text-muted-foreground; }
+  .notes { @apply flex max-w-[72ch] list-disc flex-col gap-1 pl-5 text-xs leading-relaxed text-muted-foreground; }
+  .btn { @apply inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-accent; }
+  .btn-primary { @apply inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground; }
+  .btn-lg { @apply h-8 px-3 text-[13px]; }
+  .icon-btn { @apply inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring; }
+  .chip { @apply inline-flex h-[18px] shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11px] font-medium; }
+  .chip-idle { @apply bg-muted text-muted-foreground; }
+  .chip-working { @apply bg-info/15 text-info; }
+  .chip-blocked { @apply bg-warn/15 text-warn; }
+  .qbadge { @apply inline-flex h-[18px] shrink-0 items-center gap-1 whitespace-nowrap rounded border border-border bg-background px-1 text-[11px] font-medium tabular-nums text-muted-foreground; }
+  .dot { @apply size-2 shrink-0 rounded-full; }
+  .menu { @apply rounded-lg border border-border bg-background p-1 text-[13px] shadow-lg; }
+  .menu-item { @apply flex h-8 items-center gap-2 whitespace-nowrap rounded-md px-2; }
+  .menu-item > svg:first-child { @apply size-3.5 shrink-0 text-muted-foreground; }
+  .menu-item.is-off { @apply pointer-events-none opacity-50; }
+  .menu-label { @apply flex items-center gap-1.5 whitespace-nowrap px-2 pb-1 pt-2 text-[11px] font-medium text-muted-foreground; }
+  .menu-sep { @apply my-1 h-px bg-border; }
+  .menu-end { @apply ml-auto pl-4 text-[11px] text-muted-foreground; }
+  .card-title { @apply min-w-0 truncate text-[13px] font-medium; }
+  .dialog { @apply rounded-xl border border-border bg-background p-5 shadow-xl; }
+  .dialog-title { @apply text-[15px] font-semibold; }
+  .field-label { @apply text-xs font-medium; }
+  .input { @apply flex h-8 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-background px-2.5 text-xs; }
+  .seg { @apply flex w-fit rounded-md border border-border p-0.5 text-[11px]; }
+  .seg > span { @apply whitespace-nowrap rounded px-2 py-0.5 text-muted-foreground; }
+  .seg > .on { @apply bg-accent font-medium text-foreground; }
+  .cb { @apply inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-primary bg-primary text-primary-foreground; }
+  .cb[aria-checked="false"] { @apply bg-background text-transparent; }
+  .row { @apply flex flex-col gap-1 rounded-md border border-border bg-background px-2.5 py-2; }
+  .row-line { @apply flex h-5 min-w-0 items-center gap-2 text-[13px]; }
+  .row-path { @apply min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground; }
+  .tab { @apply -mb-px whitespace-nowrap border-b-2 border-transparent py-2 text-xs text-muted-foreground; }
+  .tab.on { @apply border-foreground font-medium text-foreground; }
+  .kicker { @apply text-[11px] font-medium uppercase tracking-wider text-muted-foreground; }
+  .cmd { @apply inline-flex h-[18px] items-center rounded border border-border bg-muted px-1.5 font-mono text-[11px] text-muted-foreground; }
+  .term { @apply min-h-0 flex-1 overflow-hidden whitespace-pre-wrap bg-muted/40 px-3.5 py-3 font-mono text-[11px] leading-[1.65] text-foreground; }
+}
+</style>
+</head>
+<body>
+<div class="mx-auto flex max-w-[1360px] flex-col gap-14">
+
+  <!-- Intro -->
+  <header class="flex flex-col gap-4">
+    <div class="flex items-start gap-3">
+      <p class="kicker min-w-0 flex-1">Maquette d'exploration · Herdr · 2026-10-21 · données d'exemple</p>
+      <button type="button" class="icon-btn border border-border bg-background" onclick="toggleTheme()" title="Basculer clair ou sombre" aria-label="Basculer clair ou sombre"><i data-lucide="sun-moon" class="size-4"></i></button>
+    </div>
+    <h1 class="text-[26px] font-semibold tracking-tight">Actions d'agent : vider le contexte, changer de modèle, répondre</h1>
+    <p class="lead">Aujourd'hui, pour changer de sujet, l'utilisateur passe dans Herdr et tape <span class="font-mono text-xs">/clear</span> ou <span class="font-mono text-xs">/model</span> dans l'agent. Trois ajouts évitent ce détour. A : une case « Clear context first » dans la modale d'envoi. B : un groupe Agent dans le menu de l'agent. C : un champ de commande dans la fenêtre « Show output ».</p>
+    <nav aria-label="Sommaire" class="flex flex-wrap gap-2 text-xs">
+      <a href="#s1" class="btn">1. Modale d'envoi</a>
+      <a href="#s2" class="btn">2. File de l'agent</a>
+      <a href="#s3" class="btn">3. Menu de l'agent</a>
+      <a href="#s4" class="btn">4. Custom model</a>
+      <a href="#s5" class="btn">5. Show output</a>
+      <a href="#s6" class="btn">6. Décisions</a>
+    </nav>
+  </header>
+
+  <!-- S1: send dialog with Clear context first -->
+  <section id="s1" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S1. Modale « Send to agent » avec « Clear context first » (solution A)</h2>
+    <p class="lead">La case est la première de la ligne d'options. Cochée, l'aperçu montre en tête la commande qui part avant le texte. Essaie : coche ou décoche la case.</p>
+    <div class="frame">
+      <div class="dot-grid flex min-w-[1000px] items-start gap-8 px-6 py-8">
+
+        <!-- (a) new card -->
+        <div class="flex shrink-0 flex-col gap-2">
+          <p class="kicker">(a) Nouvelle carte, agent claude</p>
+          <form class="dialog relative w-[440px]" onsubmit="return false" data-clear-dialog>
+            <p class="dialog-title pr-6">Send to agent</p>
+            <span class="icon-btn absolute right-3 top-3"><i data-lucide="x" class="size-4"></i></span>
+            <p class="mt-1 truncate text-xs text-muted-foreground">Add model switch to the agent menu</p>
+            <div class="mt-4 grid gap-3">
+              <div class="flex min-w-0 flex-col gap-1.5">
+                <span class="field-label">Agent</span>
+                <div class="flex w-full min-w-0 items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1.5">
+                  <span class="min-w-0 flex-1">
+                    <span class="flex min-w-0 items-center gap-2 text-[13px]"><span class="dot bg-idle"></span><span class="font-medium">claude</span><span class="min-w-0 truncate text-muted-foreground">impl-ui</span><span class="chip chip-idle ml-auto">idle</span></span>
+                    <span class="block truncate pl-4 text-[11px] text-muted-foreground">This computer · FORGE / TOKO · ~/dev/prompt-forger</span>
+                  </span>
+                  <i data-lucide="chevron-down" class="size-4 shrink-0 opacity-50"></i>
+                </div>
+              </div>
+              <div class="flex min-w-0 flex-col gap-1.5">
+                <span class="field-label">Templates</span>
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="flex min-w-0 items-center gap-2 rounded-md border border-border px-2.5 py-1.5"><i data-lucide="panel-top" class="size-3.5 shrink-0 text-muted-foreground"></i><span class="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">None</span><i data-lucide="chevron-down" class="size-4 shrink-0 opacity-50"></i></div>
+                  <div class="flex min-w-0 items-center gap-2 rounded-md border border-border px-2.5 py-1.5"><i data-lucide="panel-bottom" class="size-3.5 shrink-0 text-muted-foreground"></i><span class="min-w-0 flex-1 truncate text-[13px] font-medium">Answer format</span><i data-lucide="chevron-down" class="size-4 shrink-0 opacity-50"></i></div>
+                </div>
+              </div>
+              <div class="grid min-w-0 gap-1">
+                <div class="rounded-md border border-border bg-muted/40 px-2.5 py-2">
+                  <p class="mb-1.5" data-clear-pill><span class="cmd" title="Sent first">/clear</span></p>
+                  <p class="line-clamp-3 whitespace-pre-wrap break-words text-xs leading-relaxed">Add a Model entry to the agent menu of the Herdr sidebar.
+- Recent models first.
+- Custom... opens a dialog.
+Answer with a short summary, then the list of changed files.</p>
+                </div>
+                <span class="w-fit text-[11px] font-medium">Show full text (4 lines)</span>
+              </div>
+              <div class="flex min-w-0 items-center gap-2">
+                <div role="radiogroup" aria-label="Send time" class="inline-flex shrink-0 rounded-md border border-border p-0.5">
+                  <span class="whitespace-nowrap rounded-[5px] bg-accent px-2.5 py-1 text-xs font-medium">Now</span>
+                  <span class="whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs text-muted-foreground">At a time</span>
+                  <span class="whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs text-muted-foreground">When idle</span>
+                </div>
+              </div>
+              <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                <label class="flex cursor-pointer items-center gap-1.5 whitespace-nowrap font-medium"><button type="button" role="checkbox" aria-checked="true" class="cb" data-clear-box><i data-lucide="check" class="size-3"></i></button>Clear context first</label>
+                <label class="flex items-center gap-1.5 whitespace-nowrap"><span class="cb"><i data-lucide="check" class="size-3"></i></span>Reply in a file</label>
+                <label class="flex items-center gap-1.5 whitespace-nowrap"><span class="cb"><i data-lucide="check" class="size-3"></i></span>Reply card</label>
+              </div>
+            </div>
+            <div class="mt-4 flex justify-end gap-2">
+              <span class="btn btn-lg">Cancel</span>
+              <span class="btn-primary btn-lg">Send<kbd class="border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground">Enter</kbd></span>
+            </div>
+          </form>
+        </div>
+
+        <!-- (b) follow-up card -->
+        <div class="flex shrink-0 flex-col gap-2">
+          <p class="kicker">(b) Carte de suivi, même agent</p>
+          <form class="dialog relative w-[440px]" onsubmit="return false" data-clear-dialog>
+            <p class="dialog-title pr-6">Send to agent</p>
+            <span class="icon-btn absolute right-3 top-3"><i data-lucide="x" class="size-4"></i></span>
+            <p class="mt-1 truncate text-xs text-muted-foreground">Follow-up: keep the check on the last model</p>
+            <div class="mt-4 grid gap-3">
+              <div class="flex min-w-0 flex-col gap-1.5">
+                <span class="field-label">Agent</span>
+                <div class="flex w-full min-w-0 items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1.5">
+                  <span class="min-w-0 flex-1">
+                    <span class="flex min-w-0 items-center gap-2 text-[13px]"><span class="dot bg-idle"></span><span class="font-medium">claude</span><span class="min-w-0 truncate text-muted-foreground">impl-ui</span><span class="chip chip-idle ml-auto">idle</span></span>
+                    <span class="block truncate pl-4 text-[11px] text-muted-foreground">This computer · FORGE / TOKO · ~/dev/prompt-forger</span>
+                  </span>
+                  <i data-lucide="chevron-down" class="size-4 shrink-0 opacity-50"></i>
+                </div>
+              </div>
+              <div class="flex min-w-0 flex-col gap-1.5">
+                <span class="field-label">Templates</span>
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="flex min-w-0 items-center gap-2 rounded-md border border-border px-2.5 py-1.5"><i data-lucide="panel-top" class="size-3.5 shrink-0 text-muted-foreground"></i><span class="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">None</span><i data-lucide="chevron-down" class="size-4 shrink-0 opacity-50"></i></div>
+                  <div class="flex min-w-0 items-center gap-2 rounded-md border border-border px-2.5 py-1.5"><i data-lucide="panel-bottom" class="size-3.5 shrink-0 text-muted-foreground"></i><span class="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">None</span><i data-lucide="chevron-down" class="size-4 shrink-0 opacity-50"></i></div>
+                </div>
+              </div>
+              <div class="grid min-w-0 gap-1">
+                <div class="rounded-md border border-border bg-muted/40 px-2.5 py-2">
+                  <p class="mb-1.5 hidden" data-clear-pill><span class="cmd" title="Sent first">/clear</span></p>
+                  <p class="line-clamp-3 whitespace-pre-wrap break-words text-xs leading-relaxed">The check in Recent stays on opus after a Custom switch. Put it on the model of the last switch.</p>
+                </div>
+              </div>
+              <div class="flex min-w-0 items-center gap-2">
+                <div role="radiogroup" aria-label="Send time" class="inline-flex shrink-0 rounded-md border border-border p-0.5">
+                  <span class="whitespace-nowrap rounded-[5px] bg-accent px-2.5 py-1 text-xs font-medium">Now</span>
+                  <span class="whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs text-muted-foreground">At a time</span>
+                  <span class="whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs text-muted-foreground">When idle</span>
+                </div>
+              </div>
+              <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                <label class="flex cursor-pointer items-center gap-1.5 whitespace-nowrap font-medium"><button type="button" role="checkbox" aria-checked="false" class="cb" data-clear-box><i data-lucide="check" class="size-3"></i></button>Clear context first</label>
+                <label class="flex items-center gap-1.5 whitespace-nowrap"><span class="cb"><i data-lucide="check" class="size-3"></i></span>Reply in a file</label>
+                <label class="flex items-center gap-1.5 whitespace-nowrap"><span class="cb"><i data-lucide="check" class="size-3"></i></span>Reply card</label>
+              </div>
+            </div>
+            <div class="mt-4 flex justify-end gap-2">
+              <span class="btn btn-lg">Cancel</span>
+              <span class="btn-primary btn-lg">Send<kbd class="border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground">Enter</kbd></span>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <p class="kicker">Comportement</p>
+    <ul class="notes">
+      <li>Toko envoie d'abord la commande, attend que l'agent soit idle, puis envoie le prompt. La pastille montre <span class="font-mono">/clear</span> pour claude, <span class="font-mono">/new</span> pour pi et codex.</li>
+      <li>Avec At a time ou When idle, la commande part au moment de l'envoi réel, pas à la confirmation.</li>
+      <li>Valeur par défaut : cochée pour une nouvelle carte, décochée pour un suivi du même agent. Un réglage dans Settings &gt; Herdr décoche la case par défaut.</li>
+      <li>Case masquée pour un terminal simple (pas d'agent).</li>
+    </ul>
+  </section>
+
+  <!-- S2: queue row with Clear badge -->
+  <section id="s2" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S2. File de l'agent : envoi en attente avec clear</h2>
+    <p class="lead">Un envoi de la file qui videra le contexte avant de partir porte un badge « Clear ».</p>
+    <div class="frame">
+      <div class="dot-grid flex min-w-[660px] items-start px-6 py-8">
+        <div class="flex h-[340px] w-[600px] shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-xl">
+          <div class="flex items-center gap-2 border-b border-border px-3 py-2.5">
+            <i data-lucide="square-terminal" class="text-agent-claude size-4 shrink-0"></i>
+            <p class="whitespace-nowrap text-[13px] font-semibold">claude · impl-ui</p>
+            <span class="chip chip-working">working</span>
+            <span class="min-w-0 truncate text-[11px] text-muted-foreground">This computer · FORGE / TOKO</span>
+            <span class="ml-auto flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground"><span class="dot pulse bg-ok"></span>Live</span>
+            <span class="icon-btn" title="Maximize"><i data-lucide="maximize-2" class="size-3.5"></i></span>
+            <span class="icon-btn" title="Agent actions"><i data-lucide="ellipsis" class="size-3.5"></i></span>
+            <span class="icon-btn" title="Close"><i data-lucide="x" class="size-4"></i></span>
+          </div>
+          <div class="flex gap-4 border-b border-border px-3">
+            <span class="tab">Output</span>
+            <span class="tab on">Queue <span class="ml-0.5 rounded bg-muted px-1 text-[10px] font-normal tabular-nums text-muted-foreground">2</span></span>
+            <span class="tab">History</span>
+          </div>
+          <div class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-auto p-3">
+            <div class="flex items-center gap-2 rounded-md border border-border bg-muted/60 px-2 py-2">
+              <span class="flex w-3.5 shrink-0 justify-center text-muted-foreground"><i data-lucide="lock" class="size-3"></i></span>
+              <i data-lucide="loader-circle" class="size-3.5 shrink-0 text-info motion-safe:animate-spin"></i>
+              <p class="min-w-0 truncate text-[13px] font-medium">Add model switch to the agent menu</p>
+              <span class="chip chip-working">Running</span>
+              <span class="ml-auto shrink-0 whitespace-nowrap text-[11px] text-muted-foreground">Running for 6 min</span>
+            </div>
+            <div class="flex items-start gap-2 rounded-md border border-border bg-background px-2 py-2">
+              <span class="mt-0.5 flex w-3.5 shrink-0 justify-center text-muted-foreground"><i data-lucide="grip-vertical" class="size-3.5"></i></span>
+              <div class="flex h-5 min-w-0 flex-1 items-center gap-2"><span class="dot bg-ok"></span><p class="card-title">Fix toast after model switch</p>
+                <span class="chip chip-idle"><i data-lucide="hourglass" class="size-3"></i>When idle</span></div>
+            </div>
+            <div class="flex items-start gap-2 rounded-md border border-border bg-background px-2 py-2">
+              <span class="mt-0.5 flex w-3.5 shrink-0 justify-center text-muted-foreground"><i data-lucide="grip-vertical" class="size-3.5"></i></span>
+              <div class="flex h-5 min-w-0 flex-1 items-center gap-2"><span class="dot bg-ok"></span><p class="card-title">Write the release notes</p>
+                <span class="chip chip-idle"><i data-lucide="clock" class="size-3"></i>At 17:30</span>
+                <span class="chip chip-idle" title="Clears the context before the send"><i data-lucide="eraser" class="size-3"></i>Clear</span>
+                <span class="text-muted-foreground" title="Forced start on"><i data-lucide="power" class="size-3"></i></span></div>
+            </div>
+          </div>
+          <div class="flex shrink-0 items-center gap-2 border-t border-border px-3 py-2.5">
+            <span class="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">Toko sends the next item when claude is idle.</span>
+            <span class="btn"><i data-lucide="external-link" class="size-3"></i>Show in Herdr</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="kicker">Comportement</p>
+    <ul class="notes">
+      <li>Le badge « Clear » suit la case « Clear context first » de la modale. Il se place après le moment (At 17:30 ou When idle).</li>
+      <li>L'infobulle du badge : « Clears the context before the send ».</li>
+      <li>À l'heure de l'envoi, Toko envoie la commande, attend l'état idle, puis envoie la carte. La ligne reste Running pendant ces deux temps.</li>
+    </ul>
+  </section>
+
+  <!-- S3: tree menu with the Agent group -->
+  <section id="s3" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S3. Clic droit sur un agent dans la barre Herdr : groupe « Agent » (solution B)</h2>
+    <p class="lead">Le menu d'un agent gagne un groupe Agent entre Show in Herdr et Close. Les entrées dépendent du type d'agent et de son état.</p>
+    <div class="frame">
+      <div class="dot-grid flex min-w-[1120px] items-start gap-10 px-6 pt-8 pb-16">
+
+        <!-- (a) idle claude, Model open -->
+        <div class="flex w-[460px] shrink-0 flex-col gap-2">
+          <p class="kicker">(a) claude idle, sous-menu Model ouvert</p>
+          <div class="row w-[300px] bg-accent/60">
+            <div class="row-line"><span class="dot bg-idle"></span><span class="font-medium">claude</span><span class="min-w-0 truncate text-muted-foreground">impl-ui</span><span class="chip chip-idle ml-auto">idle</span></div>
+            <div class="flex min-w-0 pl-4"><p class="row-path">~/dev/prompt-forger</p></div>
+          </div>
+          <div class="relative ml-10">
+            <div class="menu w-[220px]" role="menu">
+              <div class="menu-item"><i data-lucide="pencil"></i>Rename</div>
+              <div class="menu-item"><span class="w-3.5"></span>Color<i data-lucide="chevron-right" class="ml-auto size-3.5 text-muted-foreground"></i></div>
+              <div class="menu-sep"></div>
+              <div class="menu-item"><i data-lucide="scroll-text"></i>Show output</div>
+              <div class="menu-item"><i data-lucide="external-link"></i>Show in Herdr</div>
+              <div class="menu-sep"></div>
+              <p class="menu-label">Agent</p>
+              <div class="menu-item"><i data-lucide="eraser"></i>Clear context</div>
+              <div class="menu-item"><i data-lucide="fold-vertical"></i>Compact</div>
+              <div class="menu-item bg-accent"><i data-lucide="cpu"></i>Model<i data-lucide="chevron-right" class="ml-auto size-3.5 text-muted-foreground"></i></div>
+              <div class="menu-item"><i data-lucide="octagon-x"></i>Interrupt<span class="menu-end">Esc</span></div>
+              <div class="menu-sep"></div>
+              <div class="menu-item text-destructive"><i data-lucide="x" class="!text-destructive"></i>Close...</div>
+            </div>
+            <!-- Model submenu, next to the Model item -->
+            <div class="menu absolute w-[180px]" role="menu" style="left:224px; top:238px">
+              <p class="menu-label">Recent</p>
+              <div class="menu-item"><span class="font-mono text-xs">opus</span><i data-lucide="check" class="ml-auto size-3.5"></i></div>
+              <div class="menu-item"><span class="font-mono text-xs">sonnet</span></div>
+              <div class="menu-sep"></div>
+              <div class="menu-item"><span class="font-mono text-xs">haiku</span></div>
+              <div class="menu-sep"></div>
+              <div class="menu-item">Custom...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- (b) working claude -->
+        <div class="flex w-[270px] shrink-0 flex-col gap-2">
+          <p class="kicker">(b) claude working</p>
+          <div class="row w-[260px] bg-accent/60">
+            <div class="row-line"><span class="dot pulse bg-info"></span><span class="font-medium">claude</span><span class="min-w-0 truncate text-muted-foreground">impl-ui</span><span class="chip chip-working ml-auto">working</span></div>
+            <div class="flex min-w-0 pl-4"><p class="row-path">~/dev/prompt-forger</p></div>
+          </div>
+          <div class="menu ml-6 w-[220px]" role="menu">
+            <div class="menu-item"><i data-lucide="pencil"></i>Rename</div>
+            <div class="menu-item"><span class="w-3.5"></span>Color<i data-lucide="chevron-right" class="ml-auto size-3.5 text-muted-foreground"></i></div>
+            <div class="menu-sep"></div>
+            <div class="menu-item"><i data-lucide="scroll-text"></i>Show output</div>
+            <div class="menu-item"><i data-lucide="external-link"></i>Show in Herdr</div>
+            <div class="menu-sep"></div>
+            <p class="menu-label">Agent</p>
+            <div class="menu-item is-off" aria-disabled="true"><i data-lucide="eraser"></i>Clear context</div>
+            <div class="menu-item is-off" aria-disabled="true"><i data-lucide="fold-vertical"></i>Compact</div>
+            <div class="menu-item is-off" aria-disabled="true"><i data-lucide="cpu"></i>Model<i data-lucide="chevron-right" class="ml-auto size-3.5 text-muted-foreground"></i></div>
+            <div class="menu-item"><i data-lucide="octagon-x"></i>Interrupt<span class="menu-end">Esc</span></div>
+            <p class="flex items-center gap-1.5 px-2 pb-1.5 pt-0.5 text-[11px] text-muted-foreground"><i data-lucide="info" class="size-3 shrink-0"></i>The agent is working.</p>
+            <div class="menu-sep"></div>
+            <div class="menu-item text-destructive"><i data-lucide="x" class="!text-destructive"></i>Close...</div>
+          </div>
+        </div>
+
+        <!-- (c) codex -->
+        <div class="flex w-[270px] shrink-0 flex-col gap-2">
+          <p class="kicker">(c) codex idle, groupe Agent seul</p>
+          <div class="row w-[260px] bg-accent/60">
+            <div class="row-line"><span class="dot bg-idle"></span><span class="font-medium">codex</span><span class="min-w-0 truncate text-muted-foreground">dama-ui</span><span class="chip chip-idle ml-auto">idle</span></div>
+            <div class="flex min-w-0 pl-4"><p class="row-path">~/dev/dama</p></div>
+          </div>
+          <div class="menu ml-6 w-[220px]" role="menu">
+            <p class="menu-label">Agent</p>
+            <div class="menu-item"><i data-lucide="eraser"></i>Clear context</div>
+            <div class="menu-item"><i data-lucide="fold-vertical"></i>Compact</div>
+            <div class="menu-item"><i data-lucide="octagon-x"></i>Interrupt<span class="menu-end">Esc</span></div>
+          </div>
+          <p class="text-xs text-muted-foreground">Vue réduite : seul le groupe Agent est dessiné. Pas d'entrée Model pour codex.</p>
+        </div>
+      </div>
+    </div>
+    <p class="kicker">Comportement</p>
+    <ul class="notes">
+      <li>Clear context envoie <span class="font-mono">/clear</span> (claude) ou <span class="font-mono">/new</span> (pi, codex). Compact envoie <span class="font-mono">/compact</span>. Interrupt envoie la touche Esc. Pas de confirmation : un toast confirme l'envoi.</li>
+      <li>Model ouvre un sous-menu. La coche de Recent marque le dernier modèle envoyé par Toko, pas le modèle lu dans l'agent. Custom... ouvre le dialogue S4.</li>
+      <li>Agent working : Clear context, Compact et Model sont désactivés. Interrupt reste actif. La ligne « The agent is working. » dit pourquoi.</li>
+      <li>Agent blocked : mêmes règles que working. Terminal simple : pas de groupe Agent.</li>
+    </ul>
+  </section>
+
+  <!-- S4: Custom model dialog -->
+  <section id="s4" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S4. Dialogue « Custom model »</h2>
+    <p class="lead">Ouvert par Model &gt; Custom... Le nom saisi part tel quel après <span class="font-mono text-xs">/model</span>.</p>
+    <div class="frame">
+      <div class="dot-grid flex min-w-[520px] items-start gap-6 px-6 py-8">
+        <form class="dialog relative w-[400px] shrink-0" onsubmit="return false">
+          <p class="dialog-title pr-6">Switch model</p>
+          <span class="icon-btn absolute right-3 top-3"><i data-lucide="x" class="size-4"></i></span>
+          <p class="mt-1 text-xs text-muted-foreground">impl-ui (claude)</p>
+          <div class="mt-4 flex flex-col gap-1.5">
+            <label for="custom-model" class="field-label">Model name</label>
+            <input id="custom-model" type="text" placeholder="claude-opus-5-5 or sonnet" class="h-8 rounded-md border border-border bg-background px-2.5 font-mono text-xs outline-none placeholder:font-sans placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring" spellcheck="false" autocomplete="off">
+            <p class="text-xs text-muted-foreground">Toko sends /model &lt;name&gt; to the agent.</p>
+          </div>
+          <div class="mt-5 flex justify-end gap-2">
+            <span class="btn btn-lg">Cancel</span>
+            <span class="btn-primary btn-lg">Switch</span>
+          </div>
+        </form>
+        <div class="flex flex-col gap-2">
+          <p class="kicker">Toast après l'envoi</p>
+          <div class="flex w-[300px] items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5 text-[13px] shadow-lg">
+            <i data-lucide="circle-check" class="size-4 shrink-0 text-ok"></i>
+            <span class="min-w-0 truncate">Model switched to sonnet · impl-ui</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="kicker">Comportement</p>
+    <ul class="notes">
+      <li>Le nom saisi rejoint la liste Recent de ce type d'agent (5 noms au plus, le plus récent en haut).</li>
+      <li>Switch est désactivé tant que le champ est vide. Entrée valide.</li>
+      <li>Toast de confirmation après l'envoi : « Model switched to sonnet · impl-ui ».</li>
+      <li>Toko ne lit pas le modèle actif de l'agent : la coche de Recent marque le dernier modèle envoyé par Toko.</li>
+    </ul>
+  </section>
+
+  <!-- S5: Show output with Agent actions and command field -->
+  <section id="s5" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S5. Fenêtre « Show output » avec menu Agent et champ de commande (solutions B et C)</h2>
+    <p class="lead">Le bouton « ... » de l'en-tête ouvre le même groupe Agent que S3. Un champ d'une ligne, sous la sortie, envoie un texte court à l'agent. Essaie : clique sur « ... », tape un texte puis Entrée, puis flèche haut.</p>
+    <div class="frame">
+      <div class="dot-grid flex min-w-[1220px] items-start gap-6 px-6 py-8">
+
+        <!-- (a) idle -->
+        <div class="flex shrink-0 flex-col gap-2">
+          <p class="kicker">(a) Agent idle, menu ouvert, commande tapée</p>
+          <div class="relative flex h-[440px] w-[580px] flex-col rounded-xl border border-border bg-background shadow-xl">
+            <div class="flex items-center gap-2 border-b border-border px-3 py-2.5">
+              <i data-lucide="square-terminal" class="text-agent-claude size-4 shrink-0"></i>
+              <p class="whitespace-nowrap text-[13px] font-semibold">claude · impl-ui</p>
+              <span class="chip chip-idle">idle</span>
+              <span class="min-w-0 truncate text-[11px] text-muted-foreground">This computer · FORGE / TOKO</span>
+              <span class="ml-auto flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground"><span class="dot pulse bg-ok"></span>Live</span>
+              <span class="icon-btn" title="Maximize"><i data-lucide="maximize-2" class="size-3.5"></i></span>
+              <button type="button" class="icon-btn bg-accent text-foreground" aria-label="Agent actions" title="Agent actions" aria-haspopup="menu" aria-expanded="true" data-actions-toggle><i data-lucide="ellipsis" class="size-3.5"></i></button>
+              <span class="icon-btn" title="Close"><i data-lucide="x" class="size-4"></i></span>
+            </div>
+            <div class="menu absolute right-9 top-11 z-20 w-[200px]" role="menu" data-actions-menu>
+              <div class="menu-item"><i data-lucide="eraser"></i>Clear context</div>
+              <div class="menu-item"><i data-lucide="fold-vertical"></i>Compact</div>
+              <div class="menu-item"><i data-lucide="cpu"></i>Model<i data-lucide="chevron-right" class="ml-auto size-3.5 text-muted-foreground"></i></div>
+              <div class="menu-item"><i data-lucide="octagon-x"></i>Interrupt<span class="menu-end">Esc</span></div>
+            </div>
+            <div class="flex gap-4 border-b border-border px-3">
+              <span class="tab on">Output</span>
+              <span class="tab">Queue <span class="ml-0.5 rounded bg-muted px-1 text-[10px] font-normal tabular-nums text-muted-foreground">0</span></span>
+              <span class="tab">History</span>
+            </div>
+            <div class="flex items-center gap-4 border-b border-border px-3 py-2 text-[11px] text-muted-foreground">
+              <span class="flex items-center gap-2">Lines<span class="seg"><span>50</span><span class="on">200</span><span>1000</span></span></span>
+              <span class="flex items-center gap-2">Source<span class="seg"><span class="on">Screen</span><span>History</span></span></span>
+            </div>
+            <pre class="term" data-term><span class="text-muted-foreground">› Edit src/features/herdr/HerdrTreeMenu.tsx  (+42 -3)</span>
+<span class="text-muted-foreground">› Run pnpm test herdr</span>
+  52 passed
+  Done. The Model entry lists the recent models.</pre>
+            <form class="flex shrink-0 items-center gap-2 border-t border-border px-3 py-1.5" onsubmit="return false" data-cmd-form>
+              <i data-lucide="chevron-right" class="size-3.5 shrink-0 text-muted-foreground"></i>
+              <input type="text" value="/model sonnet" placeholder="Message impl-ui: /model opus, /clear, yes" aria-label="Message impl-ui" spellcheck="false" autocomplete="off" class="h-7 min-w-0 flex-1 bg-transparent font-mono text-xs outline-none placeholder:text-muted-foreground" data-cmd-input>
+              <span class="shrink-0 text-[11px] text-muted-foreground">Enter to send</span>
+              <button type="submit" class="icon-btn" aria-label="Send" title="Send"><i data-lucide="corner-down-left" class="size-3.5"></i></button>
+            </form>
+            <div class="flex shrink-0 items-center gap-2 border-t border-border px-3 py-2.5">
+              <span class="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">Updated 1 s ago</span>
+              <span class="btn"><i data-lucide="copy" class="size-3"></i>Copy</span>
+              <span class="btn"><i data-lucide="external-link" class="size-3"></i>Show in Herdr</span>
+              <span class="btn-primary">Save as card</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- (b) blocked -->
+        <div class="flex shrink-0 flex-col gap-2">
+          <p class="kicker">(b) Agent blocked, il attend une approbation</p>
+          <div class="relative flex h-[440px] w-[580px] flex-col rounded-xl border border-border bg-background shadow-xl">
+            <div class="flex items-center gap-2 border-b border-border px-3 py-2.5">
+              <i data-lucide="square-terminal" class="text-agent-claude size-4 shrink-0"></i>
+              <p class="whitespace-nowrap text-[13px] font-semibold">claude · impl-ui</p>
+              <span class="chip chip-blocked">blocked</span>
+              <span class="min-w-0 truncate text-[11px] text-muted-foreground">This computer · FORGE / TOKO</span>
+              <span class="ml-auto flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground"><span class="dot pulse bg-ok"></span>Live</span>
+              <span class="icon-btn" title="Maximize"><i data-lucide="maximize-2" class="size-3.5"></i></span>
+              <span class="icon-btn" title="Agent actions"><i data-lucide="ellipsis" class="size-3.5"></i></span>
+              <span class="icon-btn" title="Close"><i data-lucide="x" class="size-4"></i></span>
+            </div>
+            <div class="flex gap-4 border-b border-border px-3">
+              <span class="tab on">Output</span>
+              <span class="tab">Queue <span class="ml-0.5 rounded bg-muted px-1 text-[10px] font-normal tabular-nums text-muted-foreground">0</span></span>
+              <span class="tab">History</span>
+            </div>
+            <div class="flex items-center gap-4 border-b border-border px-3 py-2 text-[11px] text-muted-foreground">
+              <span class="flex items-center gap-2">Lines<span class="seg"><span>50</span><span class="on">200</span><span>1000</span></span></span>
+              <span class="flex items-center gap-2">Source<span class="seg"><span class="on">Screen</span><span>History</span></span></span>
+            </div>
+            <pre class="term"><span class="text-muted-foreground">› Bash pnpm add -D @types/node</span>
+  Do you want to proceed?
+  <span class="font-medium">❯ 1. Yes</span>
+    2. Yes, and don't ask again for pnpm add
+    3. No, and tell Claude what to do differently</pre>
+            <form class="flex shrink-0 items-center gap-2 border-t border-border px-3 py-1.5" onsubmit="return false" data-cmd-form>
+              <i data-lucide="chevron-right" class="size-3.5 shrink-0 text-muted-foreground"></i>
+              <input type="text" placeholder="Answer impl-ui" aria-label="Answer impl-ui" spellcheck="false" autocomplete="off" class="h-7 min-w-0 flex-1 bg-transparent font-mono text-xs outline-none placeholder:font-sans placeholder:text-muted-foreground" data-cmd-input>
+              <span class="shrink-0 text-[11px] text-muted-foreground">Enter to send</span>
+              <button type="submit" class="icon-btn" aria-label="Send" title="Send"><i data-lucide="corner-down-left" class="size-3.5"></i></button>
+            </form>
+            <div class="flex shrink-0 items-center gap-2 border-t border-border px-3 py-2.5">
+              <span class="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">Updated 1 s ago</span>
+              <span class="btn"><i data-lucide="copy" class="size-3"></i>Copy</span>
+              <span class="btn"><i data-lucide="external-link" class="size-3"></i>Show in Herdr</span>
+              <span class="btn-primary">Save as card</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="kicker">Comportement</p>
+    <ul class="notes">
+      <li>Le bouton « ... » (aria-label « Agent actions ») est juste avant Close. Il ouvre le groupe Agent de S3, avec les mêmes règles d'état.</li>
+      <li>Entrée envoie le texte tel quel à l'agent : sans gabarit, sans carte réponse, sans entrée dans History. Le champ se vide après l'envoi.</li>
+      <li>Flèche haut rappelle le dernier texte envoyé depuis cette fenêtre.</li>
+      <li>Agent blocked : le champ reste actif, placeholder « Answer impl-ui ». Toko envoie le texte en touches (send-keys), puis Entrée.</li>
+      <li>Le champ est sous la sortie, dans l'onglet Output seulement. Il est masqué pour un terminal simple et pour une réponse enregistrée.</li>
+    </ul>
+  </section>
+
+  <!-- S6: decisions -->
+  <section id="s6" class="flex scroll-mt-6 flex-col gap-3 border-t border-border pt-8">
+    <h2 class="screen-title">S6. Récapitulatif des décisions</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[560px] text-left text-sm">
+        <caption class="pb-2 text-left text-xs text-muted-foreground">Commande envoyée selon le type d'agent (<span class="font-mono">pane.agent</span>).</caption>
+        <thead class="text-[11px] uppercase tracking-wider text-muted-foreground">
+          <tr class="border-b border-border"><th class="py-2 pr-4 font-medium">Action</th><th class="py-2 pr-4 font-medium">claude</th><th class="py-2 pr-4 font-medium">pi</th><th class="py-2 pr-4 font-medium">codex</th><th class="py-2 font-medium">Terminal simple</th></tr>
+        </thead>
+        <tbody class="divide-y divide-border align-top font-mono text-xs leading-relaxed">
+          <tr><td class="py-2.5 pr-4 font-sans text-sm font-medium">Clear context</td><td class="py-2.5 pr-4">/clear</td><td class="py-2.5 pr-4">/new</td><td class="py-2.5 pr-4">/new</td><td class="py-2.5 font-sans text-muted-foreground">Absent</td></tr>
+          <tr><td class="py-2.5 pr-4 font-sans text-sm font-medium">Compact</td><td class="py-2.5 pr-4">/compact</td><td class="py-2.5 pr-4">/compact</td><td class="py-2.5 pr-4">/compact</td><td class="py-2.5 font-sans text-muted-foreground">Absent</td></tr>
+          <tr><td class="py-2.5 pr-4 font-sans text-sm font-medium">Model</td><td class="py-2.5 pr-4">/model &lt;name&gt;</td><td class="py-2.5 pr-4">/model &lt;name&gt;</td><td class="py-2.5 pr-4 font-sans text-muted-foreground">Entrée masquée</td><td class="py-2.5 font-sans text-muted-foreground">Absent</td></tr>
+          <tr><td class="py-2.5 pr-4 font-sans text-sm font-medium">Interrupt</td><td class="py-2.5 pr-4">Esc</td><td class="py-2.5 pr-4">Esc</td><td class="py-2.5 pr-4">Esc</td><td class="py-2.5 font-sans text-muted-foreground">Absent</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[560px] text-left text-sm">
+        <thead class="text-[11px] uppercase tracking-wider text-muted-foreground">
+          <tr class="border-b border-border"><th class="w-56 py-2 pr-4 font-medium">Fonction</th><th class="py-2 font-medium">Décision</th></tr>
+        </thead>
+        <tbody class="divide-y divide-border align-top leading-relaxed">
+          <tr><td class="py-2.5 pr-4 font-medium">Clear context first</td><td class="py-2.5 text-muted-foreground">Cochée pour une nouvelle carte, décochée pour un suivi du même agent. Un réglage de Settings &gt; Herdr la décoche par défaut. Toko envoie la commande, attend l'état idle, puis envoie le prompt. Un envoi différé porte le badge Clear dans la file.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Agent occupé</td><td class="py-2.5 text-muted-foreground">Working ou blocked : Clear context, Compact et Model sont désactivés. Interrupt reste actif.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Custom model</td><td class="py-2.5 text-muted-foreground">Dialogue « Switch model ». Le nom rejoint Recent (5 au plus, par type d'agent). La coche de Recent est le dernier modèle envoyé par Toko. Toast « Model switched to &lt;name&gt; · &lt;agent&gt; ».</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Champ de commande</td><td class="py-2.5 text-muted-foreground">Dans « Show output », onglet Output. Texte envoyé tel quel, sans gabarit, sans carte réponse, sans History. Flèche haut rappelle le dernier texte. Agent blocked : send-keys puis Entrée.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Terminal simple</td><td class="py-2.5 text-muted-foreground">Aucune de ces actions : pas de case, pas de groupe Agent, pas de champ de commande.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+}
+
+// S1: the checkbox shows or hides the command pill of its dialog.
+document.querySelectorAll('[data-clear-dialog]').forEach((dialog) => {
+  const box = dialog.querySelector('[data-clear-box]');
+  const pill = dialog.querySelector('[data-clear-pill]');
+  box.closest('label').addEventListener('click', (e) => {
+    e.preventDefault();
+    const on = box.getAttribute('aria-checked') !== 'true';
+    box.setAttribute('aria-checked', String(on));
+    pill.classList.toggle('hidden', !on);
+  });
+});
+
+// S5: the "..." button opens or closes the Agent menu.
+const actionsToggle = document.querySelector('[data-actions-toggle]');
+const actionsMenu = document.querySelector('[data-actions-menu]');
+actionsToggle.addEventListener('click', () => {
+  const open = actionsMenu.classList.toggle('hidden') === false;
+  actionsToggle.setAttribute('aria-expanded', String(open));
+  actionsToggle.classList.toggle('bg-accent', open);
+});
+
+// S5: Enter sends the text (echoed in the output), Arrow Up recalls the last text of this window.
+document.querySelectorAll('[data-cmd-form]').forEach((form) => {
+  const input = form.querySelector('[data-cmd-input]');
+  const term = form.parentElement.querySelector('pre');
+  let last = '';
+  form.addEventListener('submit', () => {
+    const text = input.value.trim();
+    if (text === '') return;
+    last = text;
+    term.append(`\n› ${text}`);
+    input.value = '';
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp' && last !== '') { e.preventDefault(); input.value = last; }
+  });
+});
+
+lucide.createIcons();
+</script>
+</body>
+</html>

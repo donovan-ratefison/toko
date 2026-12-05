@@ -1,0 +1,1491 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@xyflow/react/dist/style.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root,
+[data-color-theme="default"] {
+  --background: hsl(0 0% 100%);
+  --foreground: hsl(240 10% 3.9%);
+  --card: hsl(0 0% 100%);
+  --canvas: hsl(240 5% 96.5%);
+  --muted: hsl(240 4.8% 95.9%);
+  --muted-foreground: hsl(240 3.8% 46.1%);
+  --accent: hsl(240 4.8% 95.9%);
+  --primary: hsl(240 5.9% 10%);
+  --primary-foreground: hsl(0 0% 98%);
+  --border: hsl(240 5.9% 90%);
+  --ring: hsl(240 5.9% 10%);
+  --card-foreground: hsl(240 10% 3.9%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(240 10% 3.9%);
+  --secondary: hsl(240 4.8% 95.9%);
+  --secondary-foreground: hsl(240 5.9% 10%);
+  --accent-foreground: hsl(240 5.9% 10%);
+  --destructive: hsl(0 72% 51%);
+  --destructive-foreground: hsl(0 0% 98%);
+  --input: hsl(240 5.9% 90%);
+
+  /* Card surface colors (feedback-1, design 5.1). */
+  --surface-gray: #f1f1f3;
+  --surface-red: #fbe9e9;
+  --surface-orange: #fcefe3;
+  --surface-yellow: #faf5d9;
+  --surface-green: #e6f4e8;
+  --surface-teal: #e0f2ef;
+  --surface-blue: #e5edfb;
+  --surface-purple: #eee9fa;
+  /* Frame backgrounds: the card color at 55% alpha. */
+  --surface-gray-soft: rgb(241 241 243 / 55%);
+  --surface-red-soft: rgb(251 233 233 / 55%);
+  --surface-orange-soft: rgb(252 239 227 / 55%);
+  --surface-yellow-soft: rgb(250 245 217 / 55%);
+  --surface-green-soft: rgb(230 244 232 / 55%);
+  --surface-teal-soft: rgb(224 242 239 / 55%);
+  --surface-blue-soft: rgb(229 237 251 / 55%);
+  --surface-purple-soft: rgb(238 233 250 / 55%);
+
+  /* Board backgrounds (feedback-1, design 5.1). */
+  --canvas-blueprint: #edf3fb;
+  --grid-minor: rgb(59 130 246 / 12%);
+  --grid-major: rgb(59 130 246 / 24%);
+  --canvas-notebook: #fdfdfb;
+  --notebook-line: rgb(59 130 246 / 16%);
+  --notebook-margin: rgb(239 68 68 / 35%);
+
+  /* Picker dots, same in both themes. */
+  --swatch-gray: #a1a1aa;
+  --swatch-red: #f87171;
+  --swatch-orange: #fb923c;
+  --swatch-yellow: #facc15;
+  --swatch-green: #4ade80;
+  --swatch-teal: #2dd4bf;
+  --swatch-blue: #60a5fa;
+  --swatch-purple: #a78bfa;
+}
+
+.dark,
+.dark [data-color-theme="default"] {
+  --background: hsl(240 10% 3.9%);
+  --foreground: hsl(0 0% 98%);
+  --card: hsl(240 8% 8%);
+  --canvas: hsl(240 8% 5.5%);
+  --muted: hsl(240 3.7% 15.9%);
+  --muted-foreground: hsl(240 5% 64.9%);
+  --accent: hsl(240 3.7% 15.9%);
+  --primary: hsl(0 0% 98%);
+  --primary-foreground: hsl(240 5.9% 10%);
+  --border: hsl(240 3.7% 15.9%);
+  --ring: hsl(240 4.9% 83.9%);
+  --card-foreground: hsl(0 0% 98%);
+  --popover: hsl(240 8% 8%);
+  --popover-foreground: hsl(0 0% 98%);
+  --secondary: hsl(240 3.7% 15.9%);
+  --secondary-foreground: hsl(0 0% 98%);
+  --accent-foreground: hsl(0 0% 98%);
+  --destructive: hsl(0 62% 50%);
+  --destructive-foreground: hsl(0 0% 98%);
+  --input: hsl(240 3.7% 15.9%);
+
+  /* Card surface colors (feedback-1, design 5.1). */
+  --surface-gray: #202024;
+  --surface-red: #2d1c1d;
+  --surface-orange: #2c2217;
+  --surface-yellow: #29261a;
+  --surface-green: #18261b;
+  --surface-teal: #152523;
+  --surface-blue: #182235;
+  --surface-purple: #231d33;
+  /* Frame backgrounds: the card color at 55% alpha. */
+  --surface-gray-soft: rgb(32 32 36 / 55%);
+  --surface-red-soft: rgb(45 28 29 / 55%);
+  --surface-orange-soft: rgb(44 34 23 / 55%);
+  --surface-yellow-soft: rgb(41 38 26 / 55%);
+  --surface-green-soft: rgb(24 38 27 / 55%);
+  --surface-teal-soft: rgb(21 37 35 / 55%);
+  --surface-blue-soft: rgb(24 34 53 / 55%);
+  --surface-purple-soft: rgb(35 29 51 / 55%);
+
+  /* Board backgrounds (feedback-1, design 5.1). */
+  --canvas-blueprint: #0c1624;
+  --grid-minor: rgb(96 165 250 / 10%);
+  --grid-major: rgb(96 165 250 / 20%);
+  --canvas-notebook: #121215;
+  --notebook-line: rgb(148 163 184 / 12%);
+  --notebook-margin: rgb(248 113 113 / 25%);
+}
+
+/* Color themes (settings-page, design 4.3): base tokens and hues only.
+   The dark block needs two selectors: the root carries the class and the
+   attribute, a preview tile only carries the attribute. */
+[data-color-theme="ayu"] {
+  --background: #fcfcfc;
+  --card: #ffffff;
+  --canvas: #f3f4f5;
+  --foreground: #5c6166;
+  --muted: #eef0f2;
+  --muted-foreground: #787e85;
+  --border: #e1e4e8;
+  --primary: #399ee6;
+  --primary-foreground: #1f2430;
+  --ring: #399ee6;
+  --destructive: #e65050;
+  --hue-gray: #8a9199;
+  --hue-red: #f07171;
+  --hue-orange: #fa8d3e;
+  --hue-yellow: #f2ae49;
+  --hue-green: #86b300;
+  --hue-teal: #4cbf99;
+  --hue-blue: #399ee6;
+  --hue-purple: #a37acc;
+}
+
+.dark[data-color-theme="ayu"],
+.dark [data-color-theme="ayu"] {
+  --background: #0d1017;
+  --card: #131721;
+  --canvas: #0b0e14;
+  --foreground: #bfbdb6;
+  --muted: #1b2130;
+  --muted-foreground: #7a808a;
+  --border: #262b35;
+  --primary: #59c2ff;
+  --primary-foreground: #0d1017;
+  --ring: #59c2ff;
+  --destructive: #d95757;
+  --hue-gray: #6c7380;
+  --hue-red: #f07178;
+  --hue-orange: #ff8f40;
+  --hue-yellow: #e6b450;
+  --hue-green: #aad94c;
+  --hue-teal: #95e6cb;
+  --hue-blue: #59c2ff;
+  --hue-purple: #d2a6ff;
+}
+
+[data-color-theme="gruvbox"] {
+  --background: #fbf1c7;
+  --card: #f9f5d7;
+  --canvas: #f2e5bc;
+  --foreground: #3c3836;
+  --muted: #ebdbb2;
+  --muted-foreground: #7c6f64;
+  --border: #d5c4a1;
+  --primary: #af3a03;
+  --primary-foreground: #f9f5d7;
+  --ring: #af3a03;
+  --destructive: #9d0006;
+  --hue-gray: #928374;
+  --hue-red: #cc241d;
+  --hue-orange: #d65d0e;
+  --hue-yellow: #d79921;
+  --hue-green: #98971a;
+  --hue-teal: #689d6a;
+  --hue-blue: #458588;
+  --hue-purple: #b16286;
+}
+
+.dark[data-color-theme="gruvbox"],
+.dark [data-color-theme="gruvbox"] {
+  --background: #282828;
+  --card: #32302f;
+  --canvas: #1d2021;
+  --foreground: #ebdbb2;
+  --muted: #3c3836;
+  --muted-foreground: #a89984;
+  --border: #504945;
+  --primary: #fe8019;
+  --primary-foreground: #282828;
+  --ring: #fe8019;
+  --destructive: #fb4934;
+  --hue-gray: #928374;
+  --hue-red: #fb4934;
+  --hue-orange: #fe8019;
+  --hue-yellow: #fabd2f;
+  --hue-green: #b8bb26;
+  --hue-teal: #8ec07c;
+  --hue-blue: #83a598;
+  --hue-purple: #d3869b;
+}
+
+[data-color-theme="bamboo"] {
+  --background: #fbf7ee;
+  --card: #fffcf5;
+  --canvas: #f2ecdc;
+  --foreground: #3a3d37;
+  --muted: #ebe4d2;
+  --muted-foreground: #6f7366;
+  --border: #ddd5c2;
+  --primary: #56805a;
+  --primary-foreground: #fffcf5;
+  --ring: #56805a;
+  --destructive: #c22f57;
+  --hue-gray: #8b8f7f;
+  --hue-red: #c22f57;
+  --hue-orange: #c55e2c;
+  --hue-yellow: #9f7a18;
+  --hue-green: #4f8a3a;
+  --hue-teal: #2f8a85;
+  --hue-blue: #2d6fb3;
+  --hue-purple: #6a5fc4;
+}
+
+.dark[data-color-theme="bamboo"],
+.dark [data-color-theme="bamboo"] {
+  --background: #252623;
+  --card: #2f312c;
+  --canvas: #1c1e1b;
+  --foreground: #f1e9d2;
+  --muted: #383b35;
+  --muted-foreground: #9a9c8e;
+  --border: #43473f;
+  --primary: #8fb573;
+  --primary-foreground: #1c1e1b;
+  --ring: #8fb573;
+  --destructive: #e75a7c;
+  --hue-gray: #8b8f7f;
+  --hue-red: #e75a7c;
+  --hue-orange: #ff9966;
+  --hue-yellow: #dbb651;
+  --hue-green: #8fb573;
+  --hue-teal: #70c2be;
+  --hue-blue: #57a5e5;
+  --hue-purple: #aaaaff;
+}
+
+[data-color-theme="dracula"] {
+  --background: #fffbeb;
+  --card: #fffdf6;
+  --canvas: #ece9df;
+  --foreground: #1f1f1f;
+  --muted: #ece9df;
+  --muted-foreground: #6c664b;
+  --border: #dedccf;
+  --primary: #644ac9;
+  --primary-foreground: #fffbeb;
+  --ring: #644ac9;
+  --destructive: #cb3a2a;
+  --hue-gray: #6c664b;
+  --hue-red: #cb3a2a;
+  --hue-orange: #a34d14;
+  --hue-yellow: #846e15;
+  --hue-green: #14710a;
+  --hue-teal: #036a96;
+  --hue-blue: #644ac9;
+  --hue-purple: #a3144d;
+}
+
+.dark[data-color-theme="dracula"],
+.dark [data-color-theme="dracula"] {
+  --background: #282a36;
+  --card: #343746;
+  --canvas: #21222c;
+  --foreground: #f8f8f2;
+  --muted: #44475a;
+  --muted-foreground: #a4acd4;
+  --border: #44475a;
+  --primary: #bd93f9;
+  --primary-foreground: #282a36;
+  --ring: #bd93f9;
+  --destructive: #ff5555;
+  --hue-gray: #6272a4;
+  --hue-red: #ff5555;
+  --hue-orange: #ffb86c;
+  --hue-yellow: #f1fa8c;
+  --hue-green: #50fa7b;
+  --hue-teal: #8be9fd;
+  --hue-blue: #bd93f9;
+  --hue-purple: #ff79c6;
+}
+
+/* Derived tokens shared by the four new themes, light (design 4.2). A custom
+   property that uses var() resolves on the element that declares it: this block
+   must match the same element as the theme blocks above. */
+[data-color-theme]:not([data-color-theme="default"]) {
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --input: var(--border);
+  --destructive-foreground: #ffffff;
+
+  --surface-gray: color-mix(in oklab, var(--card) 85%, var(--hue-gray));
+  --surface-red: color-mix(in oklab, var(--card) 85%, var(--hue-red));
+  --surface-orange: color-mix(in oklab, var(--card) 85%, var(--hue-orange));
+  --surface-yellow: color-mix(in oklab, var(--card) 85%, var(--hue-yellow));
+  --surface-green: color-mix(in oklab, var(--card) 85%, var(--hue-green));
+  --surface-teal: color-mix(in oklab, var(--card) 85%, var(--hue-teal));
+  --surface-blue: color-mix(in oklab, var(--card) 85%, var(--hue-blue));
+  --surface-purple: color-mix(in oklab, var(--card) 85%, var(--hue-purple));
+  --surface-gray-soft: color-mix(in oklab, var(--surface-gray) 55%, transparent);
+  --surface-red-soft: color-mix(in oklab, var(--surface-red) 55%, transparent);
+  --surface-orange-soft: color-mix(in oklab, var(--surface-orange) 55%, transparent);
+  --surface-yellow-soft: color-mix(in oklab, var(--surface-yellow) 55%, transparent);
+  --surface-green-soft: color-mix(in oklab, var(--surface-green) 55%, transparent);
+  --surface-teal-soft: color-mix(in oklab, var(--surface-teal) 55%, transparent);
+  --surface-blue-soft: color-mix(in oklab, var(--surface-blue) 55%, transparent);
+  --surface-purple-soft: color-mix(in oklab, var(--surface-purple) 55%, transparent);
+
+  --swatch-gray: var(--hue-gray);
+  --swatch-red: var(--hue-red);
+  --swatch-orange: var(--hue-orange);
+  --swatch-yellow: var(--hue-yellow);
+  --swatch-green: var(--hue-green);
+  --swatch-teal: var(--hue-teal);
+  --swatch-blue: var(--hue-blue);
+  --swatch-purple: var(--hue-purple);
+
+  --canvas-blueprint: color-mix(in oklab, var(--canvas) 90%, var(--hue-blue));
+  --grid-minor: color-mix(in oklab, var(--hue-blue) 12%, transparent);
+  --grid-major: color-mix(in oklab, var(--hue-blue) 24%, transparent);
+  --canvas-notebook: var(--card);
+  --notebook-line: color-mix(in oklab, var(--hue-blue) 16%, transparent);
+  --notebook-margin: color-mix(in oklab, var(--hue-red) 35%, transparent);
+}
+
+/* Derived tokens shared by the four new themes, dark (design 4.2). */
+.dark[data-color-theme]:not([data-color-theme="default"]),
+.dark [data-color-theme]:not([data-color-theme="default"]) {
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --input: var(--border);
+  --destructive-foreground: #ffffff;
+
+  --surface-gray: color-mix(in oklab, var(--card) 80%, var(--hue-gray));
+  --surface-red: color-mix(in oklab, var(--card) 80%, var(--hue-red));
+  --surface-orange: color-mix(in oklab, var(--card) 80%, var(--hue-orange));
+  --surface-yellow: color-mix(in oklab, var(--card) 80%, var(--hue-yellow));
+  --surface-green: color-mix(in oklab, var(--card) 80%, var(--hue-green));
+  --surface-teal: color-mix(in oklab, var(--card) 80%, var(--hue-teal));
+  --surface-blue: color-mix(in oklab, var(--card) 80%, var(--hue-blue));
+  --surface-purple: color-mix(in oklab, var(--card) 80%, var(--hue-purple));
+  --surface-gray-soft: color-mix(in oklab, var(--surface-gray) 55%, transparent);
+  --surface-red-soft: color-mix(in oklab, var(--surface-red) 55%, transparent);
+  --surface-orange-soft: color-mix(in oklab, var(--surface-orange) 55%, transparent);
+  --surface-yellow-soft: color-mix(in oklab, var(--surface-yellow) 55%, transparent);
+  --surface-green-soft: color-mix(in oklab, var(--surface-green) 55%, transparent);
+  --surface-teal-soft: color-mix(in oklab, var(--surface-teal) 55%, transparent);
+  --surface-blue-soft: color-mix(in oklab, var(--surface-blue) 55%, transparent);
+  --surface-purple-soft: color-mix(in oklab, var(--surface-purple) 55%, transparent);
+
+  --swatch-gray: var(--hue-gray);
+  --swatch-red: var(--hue-red);
+  --swatch-orange: var(--hue-orange);
+  --swatch-yellow: var(--hue-yellow);
+  --swatch-green: var(--hue-green);
+  --swatch-teal: var(--hue-teal);
+  --swatch-blue: var(--hue-blue);
+  --swatch-purple: var(--hue-purple);
+
+  --canvas-blueprint: color-mix(in oklab, var(--canvas) 90%, var(--hue-blue));
+  --grid-minor: color-mix(in oklab, var(--hue-blue) 10%, transparent);
+  --grid-major: color-mix(in oklab, var(--hue-blue) 20%, transparent);
+  --canvas-notebook: var(--card);
+  --notebook-line: color-mix(in oklab, var(--hue-blue) 12%, transparent);
+  --notebook-margin: color-mix(in oklab, var(--hue-red) 25%, transparent);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-canvas: var(--canvas);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-input: var(--input);
+  --radius: 0.5rem;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", monospace;
+}
+
+/* Agent drag of the Herdr sidebar (use-agent-drag.ts): no text selection, and the grabbing cursor also
+ * over the elements that set their own cursor (canvas, cards, buttons). */
+body.agent-drag,
+body.agent-drag * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+/* Last guard: the page itself never scrolls (App.tsx clips its shell); only inner regions scroll. */
+html,
+body {
+  overflow: hidden;
+}
+
+body {
+  @apply bg-background text-foreground font-sans antialiased;
+}
+
+/* Desktop frame (platform/window.ts installWindowFrame): the window has no native decoration and is
+ * transparent, the body draws the rounded corners and a border in the theme color. A maximized or
+ * fullscreen window (immersive view mod) has square corners, no border and no resize handles. */
+html.window-frame {
+  background: transparent;
+}
+html.window-frame body {
+  clip-path: inset(0 round 12px);
+}
+html.window-frame body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  pointer-events: none;
+}
+html.window-frame.maximized body,
+html.window-frame.fullscreen body {
+  clip-path: none;
+}
+html.window-frame.maximized body::after,
+html.window-frame.maximized [data-resize],
+html.window-frame.fullscreen body::after,
+html.window-frame.fullscreen [data-resize] {
+  display: none;
+}
+/* Widget mode (platform/widget.ts): only the stone mark shows, the window is transparent, no frame. */
+html.widget,
+html.widget body {
+  background: transparent;
+}
+html.widget body {
+  clip-path: none;
+}
+html.widget body::after,
+html.widget [data-resize] {
+  display: none;
+}
+
+/* React Flow overrides */
+.react-flow__controls {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.react-flow__controls-button {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+
+.react-flow__controls-button svg {
+  fill: var(--muted-foreground);
+}
+
+.react-flow__controls-button:hover {
+  background: var(--accent);
+}
+
+.react-flow {
+  --xy-minimap-background-color-default: var(--card);
+  --xy-minimap-node-background-color-default: var(--border);
+  --xy-minimap-mask-background-color-default: var(--muted);
+}
+
+.react-flow__minimap {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.react-flow__minimap-mask {
+  fill: var(--muted);
+  fill-opacity: 0.7;
+}
+
+
+/* shadcn base: a bare "border" class uses the theme border token (Tailwind 4 defaults to currentColor, near black). */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+}
+
+/* Exit animations (tw-animate-css animate-out) keep their last frame until the element goes away. WebKitGTK ends
+ * the animation before the app removes the element: without it, a closing popover or menu shows again for a frame. */
+[data-state="closed"] {
+  --tw-animation-fill-mode: forwards;
+}
+
+/* Board scoped bot run in progress: a striped animated green ring on the answer card
+ * (change bot-plan). The mask keeps only the ring, the tiled gradient loops seamlessly. */
+@keyframes toko-run-stripes {
+  to {
+    background-position: 12px 0;
+  }
+}
+
+.card-run-stripes::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  background-image: linear-gradient(
+    45deg,
+    var(--color-emerald-400, #34d399) 25%,
+    transparent 25% 50%,
+    var(--color-emerald-400, #34d399) 50% 75%,
+    transparent 75%
+  );
+  background-size: 12px 12px;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: toko-run-stripes 0.6s linear infinite;
+}
+
+/* Due reminder with an unread notification: a red ring that breathes around the card
+ * (change card-reminder). ::before, because ::after draws the bot run stripes. */
+@keyframes toko-due-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-red-500, #ef4444) 45%, transparent);
+  }
+  50% {
+    opacity: 0.55;
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--color-red-500, #ef4444) 0%, transparent);
+  }
+}
+
+.card-due-ring::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--color-red-500, #ef4444);
+  border-radius: calc(var(--radius, 0.5rem) + 3px);
+  pointer-events: none;
+  /* 3 pulses to catch the eye, then a steady ring: an endless animation makes WebKitGTK draw the page at each frame. */
+  animation: toko-due-pulse 1.6s ease-in-out 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-due-ring::before {
+    animation: none;
+  }
+}
+
+/* The main window is not active (no focus, or hidden): the endless animations stop (App.tsx). Under WebKitGTK each
+ * running animation draws the page again at each frame, also while the user works in another window. */
+.toko-inactive :is([class*="animate-pulse"], [class*="animate-spin"], .toko-flame, .toko-spark),
+.toko-inactive .card-run-stripes::after,
+.toko-inactive .card-due-ring::before {
+  animation-play-state: paused;
+}
+
+/* Board highlight (change board-highlight): a plain color highlight, no animation. A solid
+ * ring plus a translucent wash over the matched card, in the lens color. The default color
+ * is yellow: the day block palette uses no yellow, so a highlight never reads as a
+ * scheduled block. A dedicated overlay element, because the card surface already uses
+ * ::before for the due ring and ::after for the bot run stripes.
+ *
+ * --hl-zoom is the canvas zoom, set by the canvas (HighlightZoomVar). The border divides by
+ * it, so the ring keeps the same width on screen from 10 % to 200 %. */
+.card-highlight-ring {
+  position: absolute;
+  inset: calc(-2px / var(--hl-zoom, 1));
+  border-radius: calc(var(--radius, 0.5rem) + 2px / var(--hl-zoom, 1));
+  pointer-events: none;
+  --hl: var(--swatch-yellow);
+  border: solid var(--hl);
+  border-width: calc(2px / var(--hl-zoom, 1));
+  background-color: color-mix(in oklab, var(--hl) 20%, transparent);
+}
+
+/* Far zoom: a card is a small bar and a ring is lost inside it. The fill floods the bar
+ * instead, and the fixed inset keeps the wash hugging the bar. */
+[data-zoom-level="far"] .card-highlight-ring {
+  inset: -2px;
+  border-radius: calc(var(--radius, 0.5rem) + 2px);
+  border-width: 0;
+  background-color: color-mix(in oklab, var(--hl) 55%, transparent);
+}
+
+.card-highlight-ring[data-color="gray"] {
+  --hl: var(--swatch-gray);
+}
+.card-highlight-ring[data-color="red"] {
+  --hl: var(--swatch-red);
+}
+.card-highlight-ring[data-color="orange"] {
+  --hl: var(--swatch-orange);
+}
+.card-highlight-ring[data-color="yellow"] {
+  --hl: var(--swatch-yellow);
+}
+.card-highlight-ring[data-color="green"] {
+  --hl: var(--swatch-green);
+}
+.card-highlight-ring[data-color="teal"] {
+  --hl: var(--swatch-teal);
+}
+.card-highlight-ring[data-color="blue"] {
+  --hl: var(--swatch-blue);
+}
+.card-highlight-ring[data-color="purple"] {
+  --hl: var(--swatch-purple);
+}
+
+/* Toko wordmark: the K and the last O swap places (TOKO reads TOOK). The two O become eyes:
+ * pupils show, the eyes blink, look left, blink, look right, then the letters come back.
+ * Timeline of 3.2 s: swap 0 to 15.6 %, blinks at 24.4 % and 50.9 %, look left 29.7 to 46.9 %,
+ * look right 56.3 to 76.6 %, swap back 84.4 to 100 %. Translations in wordmark units keep
+ * the letter gaps; the K passes below, the O above. Disabled for reduced motion. */
+@keyframes toko-swap-k {
+  0%, 100% { transform: translate(0, 0); }
+  7.8%, 92.2% { transform: translate(65px, 50px); }
+  15.6%, 84.4% { transform: translate(130px, 0); }
+}
+
+@keyframes toko-swap-o {
+  0%, 100% { transform: translate(0, 0) scaleY(1); }
+  7.8%, 92.2% { transform: translate(-57px, -50px) scaleY(1); }
+  15.6%, 21.9%, 26.9%, 48.4%, 53.4%, 84.4% { transform: translate(-114px, 0) scaleY(1); }
+  24.4%, 50.9% { transform: translate(-114px, 0) scaleY(0.1); }
+}
+
+@keyframes toko-blink {
+  0%, 21.9%, 26.9%, 48.4%, 53.4%, 100% { transform: scaleY(1); }
+  24.4%, 50.9% { transform: scaleY(0.1); }
+}
+
+@keyframes toko-pupil {
+  0%, 15.6% { opacity: 0; }
+  18.8%, 78.1% { opacity: 1; }
+  81.3%, 100% { opacity: 0; }
+  0%, 21.9%, 29.7% { transform: translateX(0) scaleY(1); }
+  24.4% { transform: translateX(0) scaleY(0.1); }
+  26.9% { transform: translateX(0) scaleY(1); }
+  34.4%, 48.4%, 53.4%, 56.3% { transform: translateX(-13px) scaleY(1); }
+  50.9% { transform: translateX(-13px) scaleY(0.1); }
+  60.9%, 76.6% { transform: translateX(13px) scaleY(1); }
+  79.7%, 100% { transform: translateX(0) scaleY(1); }
+}
+
+.toko-o,
+.toko-o1,
+.toko-pupil {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.toko-pupil {
+  opacity: 0;
+}
+
+.toko-swap .toko-k {
+  animation: toko-swap-k 3.2s ease-in-out;
+}
+
+.toko-swap .toko-o {
+  animation: toko-swap-o 3.2s ease-in-out;
+}
+
+.toko-swap .toko-o1 {
+  animation: toko-blink 3.2s ease-in-out;
+}
+
+.toko-swap .toko-pupil {
+  animation: toko-pupil 3.2s ease-in-out;
+}
+
+/* Hearth of the stone mark: an ember at rest. On hover (.toko-fire-lit) the fire grows in 0.8 s;
+ * after it (.toko-fire-dying) it goes down to the ember in 25 s (FIRE_DYING_MS in TokoLogo.tsx). The widget sets
+ * --toko-fire-dying to its own time (WidgetView.tsx). data-flames (TokoMark.tsx) hides flames: 1 keeps the center one.
+ * Transitions start from the current size, so a new hover regrows a dying fire without a jump.
+ * The heat layer (light on the stones, sparks) follows the fire. Independent of the letters. */
+@keyframes toko-flicker {
+  from { transform: scale(1, 1) skewX(0deg); }
+  to { transform: scale(0.92, 1.12) skewX(-4deg); }
+}
+
+@keyframes toko-spark {
+  0% { opacity: 0; transform: translate(0, 0) scale(1); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--toko-spark-dx), -34px) scale(0.4); }
+}
+
+.toko-fire,
+.toko-flame,
+.toko-spark {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.toko-fire {
+  opacity: 0;
+  transform: scale(0.3, 0);
+  transition:
+    transform var(--toko-fire-dying, 25s) cubic-bezier(0.5, 0, 1, 1),
+    opacity var(--toko-fire-dying, 25s) cubic-bezier(0.9, 0, 1, 1);
+}
+
+.toko-heat {
+  opacity: 0;
+  transition: opacity var(--toko-fire-dying, 25s) cubic-bezier(0.5, 0, 1, 1);
+}
+
+.toko-light {
+  mix-blend-mode: screen;
+}
+
+.toko-spark {
+  opacity: 0;
+}
+
+.toko-fire-lit .toko-fire {
+  opacity: 1;
+  transform: scale(1, 1);
+  transition:
+    transform 0.8s ease-out,
+    opacity 0.2s;
+}
+
+.toko-fire-lit .toko-heat {
+  opacity: 1;
+  transition: opacity 0.8s;
+}
+
+:is(.toko-fire-lit, .toko-fire-dying) .toko-flame {
+  animation: toko-flicker 0.4s ease-in-out infinite alternate;
+}
+
+/* Child 1 of .toko-fire is the glow: the flames are children 2 to 4. */
+:is(.toko-fire-lit, .toko-fire-dying) .toko-flame:nth-child(3) {
+  animation-duration: 0.33s;
+  animation-direction: alternate-reverse;
+}
+
+:is(.toko-fire-lit, .toko-fire-dying) .toko-flame:nth-child(4) {
+  animation-duration: 0.47s;
+}
+
+:is(.toko-fire-lit, .toko-fire-dying) .toko-spark {
+  animation: toko-spark 1.4s ease-out infinite;
+}
+
+/* Children 2 and 3 are the left and right small flames. */
+[data-flames="1"] .toko-fire > :is(:nth-child(2), :nth-child(3)),
+[data-flames="2"] .toko-fire > :nth-child(2) {
+  display: none;
+}
+
+.toko-spark:nth-of-type(1) { --toko-spark-dx: -5px; animation-delay: -0.2s; }
+.toko-spark:nth-of-type(2) { --toko-spark-dx: 3px; animation-delay: -0.7s; animation-duration: 1.7s; }
+.toko-spark:nth-of-type(3) { --toko-spark-dx: 7px; animation-delay: -1.1s; }
+.toko-spark:nth-of-type(4) { --toko-spark-dx: -2px; animation-delay: -0.45s; animation-duration: 1.2s; }
+.toko-spark:nth-of-type(5) { --toko-spark-dx: 4px; animation-delay: -0.95s; animation-duration: 1.6s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .toko-swap .toko-k,
+  .toko-swap .toko-o,
+  .toko-swap .toko-o1,
+  .toko-swap .toko-pupil,
+  .toko-flame,
+  .toko-spark {
+    animation: none !important;
+  }
+
+  .toko-fire,
+  .toko-heat {
+    transition: none !important;
+  }
+}
+
+/* Desktop widget (WidgetView.tsx, Woodpile.tsx): flare on a drop, burst of sparks on a reply, a log that rolls into
+ * the hearth, the pulse of the top log on low fuel, and the glow of the pile while a drag is over the widget.
+ * Times: FLARE_MS, BURST_MS, ROLL_MS of WidgetView.tsx. Reduced motion: no animation, a dotted outline on low fuel. */
+@keyframes toko-widget-flare {
+  0%, 100% { scale: 1; }
+  /* transform: an out fire (scale 0) shows too. */
+  30% { scale: 1.15; transform: scale(1, 1); opacity: 1; }
+}
+
+@keyframes toko-widget-burst {
+  0% { opacity: 0; transform: translate(0, 0) scale(1.4); }
+  10% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--toko-spark-dx) * 3), -48px) scale(0.5); }
+}
+
+/* From the log center in the pile (about 24 px from the widget left) to the hearth (about 125 px). */
+@keyframes toko-widget-roll {
+  to { opacity: 0; transform: translate(100px, var(--toko-roll-dy, 0)) rotate(240deg); }
+}
+
+@keyframes toko-widget-pulse {
+  50% { opacity: 0.4; }
+}
+
+.toko-widget-glow svg {
+  filter: drop-shadow(0 0 3px rgb(245 165 74 / 0.9));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toko-widget-flare .toko-fire {
+    animation: toko-widget-flare 0.8s ease-out;
+  }
+
+  .toko-widget-burst .toko-heat {
+    opacity: 1;
+    transition: none;
+  }
+
+  .toko-widget-burst .toko-spark {
+    animation: toko-widget-burst 1.2s ease-out both;
+  }
+
+  .toko-widget-roll {
+    transform-origin: 50% 50%;
+    animation: toko-widget-roll 0.6s ease-in forwards;
+  }
+
+  .toko-widget-low {
+    animation: toko-widget-pulse 2s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toko-widget-roll {
+    display: none;
+  }
+
+  .toko-widget-low {
+    outline: 1.5px dotted #d2b17c;
+    outline-offset: 1px;
+    border-radius: 2px;
+  }
+}
+
+/* Drag an agent onto a card (change herdr-integration, design 5.2): the target card gets a 2 px ring in the
+ * marker blue and a strip at its bottom with the text of the data-herdr-drop attribute. */
+[data-herdr-drop] {
+  --herdr-drop: hsl(221 83% 53%);
+}
+.dark [data-herdr-drop] {
+  --herdr-drop: hsl(217 91% 65%);
+}
+[data-herdr-drop]::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  z-index: 10;
+  border: 2px solid var(--herdr-drop);
+  border-radius: calc(var(--radius, 0.5rem) + 4px);
+  pointer-events: none;
+}
+[data-herdr-drop]::after {
+  content: attr(data-herdr-drop);
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 10;
+  height: 26px;
+  padding: 0 8px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--herdr-drop) 12%, var(--card));
+  color: var(--herdr-drop);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 26px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+/* Tag styles (change tag-styles, mockup docs/mockups/tag-styles.html, card-style.tsx).
+ * .fxc is the card root of a card with a styled tag: .fxc-near (medium and expanded) or .fxc-far.
+ * Each slot reads its own color: --c-sil, --c-ctr, --c-halo, --c-mark, --c-surf (set inline from the tag).
+ * --fx-base is the card color (inline), --fx-paper the card color with the surface tint.
+ * The .fx layers are absolute. z-index -1: over the card background, under the content (the root
+ * isolates). Positive z-index: over the content (stamp, sticker).
+ * No animation and no transition here: an animation in a card node blurs the canvas layer. The only
+ * exception is the stamp gesture (card-style.tsx, Web Animations on the stamp element only).
+ * Rules here are not in a layer: they win over the Tailwind utilities of the card (border, bg, p-3, shadow). */
+.fxc {
+  --sil: var(--c-sil, #a1a1aa);
+  --ctr: var(--c-ctr, #a1a1aa);
+  --halo: var(--c-halo, #a1a1aa);
+  --mk: var(--c-mark, #a1a1aa);
+  --sf: var(--c-surf, #a1a1aa);
+  /* Ink: the tag color pulled to the text color. Darker in light mode, lighter in dark mode. */
+  --sil-ink: color-mix(in oklab, var(--sil) 72%, var(--foreground));
+  --mk-ink: color-mix(in oklab, var(--mk) 72%, var(--foreground));
+  /* Border: width, style, color; the left side has its own values (rail, far status). */
+  --bw: 1px;
+  --bs: solid;
+  --bc: var(--border);
+  --bwl: var(--bw);
+  --bsl: var(--bs);
+  --bcl: var(--bc);
+  --pad-y: 12px;
+  --pad-l: 12px;
+  --pad-r: 12px;
+  --fx-base: var(--card);
+  --fx-paper: var(--fx-base);
+  position: relative;
+  isolation: isolate;
+  background-color: var(--fx-paper);
+}
+.fxc-near {
+  padding: var(--pad-y) var(--pad-r) var(--pad-y) var(--pad-l);
+}
+/* Far: the left border keeps the status color (Tailwind border-l-*), except with a rail. */
+.fxc-far {
+  --bwl: 1px;
+  --bsl: solid;
+  --bcl: var(--fx-status, var(--bc));
+}
+.fx {
+  position: absolute;
+  pointer-events: none;
+}
+.fx-bg,
+.fx-halo,
+.fx-sil {
+  z-index: -1;
+}
+.fx-bg {
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* 1. Silhouette */
+/* Note: square corners, folded corner, no shadow. The cut corner is transparent. */
+.fxc.sil-note {
+  border-radius: 2px;
+}
+.sil-note {
+  --tw-shadow: 0 0 #0000;
+}
+.sil-note > .fx-sil {
+  right: calc(-1 * var(--bw));
+  bottom: calc(-1 * var(--bw));
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(
+    to top left,
+    transparent calc(50% - 0.5px),
+    var(--bc) calc(50% - 0.5px) calc(50% + 0.6px),
+    color-mix(in oklab, var(--sil) 22%, var(--fx-paper)) calc(50% + 0.6px)
+  );
+  filter: drop-shadow(-1px -1px 1px rgb(0 0 0 / 0.06));
+}
+.sil-note > .fx-bg {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%);
+}
+.fxc-far.sil-note > .fx-sil {
+  width: 10px;
+  height: 10px;
+}
+.fxc-far.sil-note > .fx-bg {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+}
+
+/* Bubble: round corners, a tail under the card. Left: message received. Right: message sent. */
+.fxc-near.sil-bubble-left {
+  border-radius: 14px 14px 14px 4px;
+}
+.fxc-near.sil-bubble-right {
+  border-radius: 14px 14px 4px 14px;
+}
+.fxc-far.sil-bubble-left {
+  border-radius: 12px 12px 12px 3px;
+}
+.fxc-far.sil-bubble-right {
+  border-radius: 12px 12px 3px 12px;
+}
+.sil-bubble-left > .fx-sil,
+.sil-bubble-right > .fx-sil {
+  top: 100%;
+  width: 16px;
+  height: 12px;
+}
+.sil-bubble-left > .fx-sil {
+  left: 6px;
+}
+.sil-bubble-right > .fx-sil {
+  right: 6px;
+}
+.fxc-far.sil-bubble-left > .fx-sil,
+.fxc-far.sil-bubble-right > .fx-sil {
+  width: 10px;
+  height: 8px;
+}
+.sil-bubble-left > .fx-sil::before,
+.sil-bubble-left > .fx-sil::after,
+.sil-bubble-right > .fx-sil::before,
+.sil-bubble-right > .fx-sil::after {
+  content: "";
+  position: absolute;
+  top: 0;
+}
+/* ::before draws the outline, ::after the fill. The fill covers the border segment: the bubble opens into the tail. */
+.sil-bubble-left > .fx-sil::before,
+.sil-bubble-right > .fx-sil::before {
+  inset: 0;
+  background: var(--bc);
+}
+.sil-bubble-left > .fx-sil::after,
+.sil-bubble-right > .fx-sil::after {
+  width: calc(100% - 2.6px);
+  height: calc(100% - 2.1px);
+  background: var(--fx-paper);
+}
+.sil-bubble-left > .fx-sil::before,
+.sil-bubble-left > .fx-sil::after {
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.sil-bubble-left > .fx-sil::after {
+  left: 1px;
+}
+.sil-bubble-right > .fx-sil::before,
+.sil-bubble-right > .fx-sil::after {
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.sil-bubble-right > .fx-sil::after {
+  right: 1px;
+}
+
+/* Letter: a V flap in a thin line at the top. The card gets 12 px more top padding, the width stays. */
+.fxc.sil-letter {
+  border-radius: 4px;
+}
+.fxc-near.sil-letter {
+  padding-top: calc(var(--pad-y) + 12px);
+}
+.sil-letter > .fx-sil {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 18px;
+  border-radius: 3px 3px 0 0;
+  --flap-line: color-mix(in oklab, var(--sil) 55%, var(--bc));
+  --flap-fill: color-mix(in oklab, var(--sil) 7%, transparent);
+  background:
+    linear-gradient(
+        to top right,
+        transparent calc(50% - 0.6px),
+        var(--flap-line) calc(50% - 0.6px) calc(50% + 0.6px),
+        var(--flap-fill) calc(50% + 0.6px)
+      )
+      left / 50% 100% no-repeat,
+    linear-gradient(
+        to top left,
+        transparent calc(50% - 0.6px),
+        var(--flap-line) calc(50% - 0.6px) calc(50% + 0.6px),
+        var(--flap-fill) calc(50% + 0.6px)
+      )
+      right / 50% 100% no-repeat;
+}
+.fxc-far.sil-letter > .fx-sil {
+  height: 9px;
+}
+
+/* Ticket: two half-circle notches and a perforated line above the footer (the stub). The notches are
+ * holes in the frame layer (mask); --notch-y is set by card-style.tsx at near zoom. */
+.fxc-near.sil-ticket {
+  border-radius: 6px;
+}
+.fxc-far.sil-ticket {
+  border-radius: 4px;
+}
+.sil-ticket > .fx-bg {
+  --notch-r: 9px;
+  -webkit-mask:
+    radial-gradient(circle at 0 var(--notch-y, 50%), transparent var(--notch-r), #000 calc(var(--notch-r) + 0.5px)) left / 51%
+      100% no-repeat,
+    radial-gradient(circle at 100% var(--notch-y, 50%), transparent var(--notch-r), #000 calc(var(--notch-r) + 0.5px)) right /
+      51% 100% no-repeat;
+  mask:
+    radial-gradient(circle at 0 var(--notch-y, 50%), transparent var(--notch-r), #000 calc(var(--notch-r) + 0.5px)) left / 51%
+      100% no-repeat,
+    radial-gradient(circle at 100% var(--notch-y, 50%), transparent var(--notch-r), #000 calc(var(--notch-r) + 0.5px)) right /
+      51% 100% no-repeat;
+}
+.fxc-far.sil-ticket > .fx-bg {
+  --notch-r: 5px;
+}
+/* The edge of each notch, in the border color. */
+.sil-ticket > .fx-bg::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--bw));
+  left: calc(-1 * var(--bwl));
+  background:
+    radial-gradient(
+        circle at 0 var(--notch-y, 50%),
+        transparent var(--notch-r),
+        var(--bcl) var(--notch-r) calc(var(--notch-r) + 1px),
+        transparent calc(var(--notch-r) + 1px)
+      )
+      left / 51% 100% no-repeat,
+    radial-gradient(
+        circle at 100% var(--notch-y, 50%),
+        transparent var(--notch-r),
+        var(--bc) var(--notch-r) calc(var(--notch-r) + 1px),
+        transparent calc(var(--notch-r) + 1px)
+      )
+      right / 51% 100% no-repeat;
+}
+.fxc-near.sil-ticket > .card-foot {
+  position: relative;
+  margin: 12px calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
+  padding: 10px var(--pad-r) 0 var(--pad-l);
+}
+.fxc-near.sil-ticket > .card-foot::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 11px;
+  right: 11px;
+  height: 1px;
+  background: linear-gradient(to right, color-mix(in oklab, var(--muted-foreground) 45%, transparent) 50%, transparent 0) 0 0 /
+    6px 1px repeat-x;
+}
+
+/* Tab: a folder tab above the top edge, on the left, with the tag name. */
+.fxc.sil-tab {
+  border-top-left-radius: 0;
+}
+.sil-tab > .fx-sil {
+  left: calc(-1 * var(--bwl));
+  bottom: 100%;
+  max-width: 75%;
+  height: 18px;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: var(--bw) var(--bs) var(--bc);
+  border-left: var(--bwl) var(--bsl) var(--bcl);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: var(--fx-paper);
+  box-shadow: inset 0 2px 0 var(--sil);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 17px;
+  color: var(--sil-ink);
+}
+.fxc-far.sil-tab > .fx-sil {
+  height: 13px;
+  padding: 0 6px;
+  font-size: 9px;
+  line-height: 12px;
+}
+
+/* 2. Outline */
+.ctr-rail {
+  --bwl: 3px;
+  --bsl: solid;
+  --bcl: var(--ctr);
+  --pad-l: 10px;
+}
+.fxc.ctr-rail {
+  border-left: 3px solid var(--ctr);
+}
+.ctr-dashed {
+  --bs: dashed;
+  --bc: color-mix(in oklab, var(--ctr) 65%, var(--border));
+}
+.ctr-double {
+  --bw: 3px;
+  --bs: double;
+  --bc: color-mix(in oklab, var(--ctr) 60%, var(--border));
+  --pad-y: 10px;
+  --pad-l: 10px;
+  --pad-r: 10px;
+}
+.fxc.ctr-dashed,
+.fxc.ctr-double {
+  border-style: var(--bs);
+  border-width: var(--bw);
+  border-color: var(--bc);
+}
+.fxc-far:is(.ctr-dashed, .ctr-double) {
+  border-left: revert-layer;
+}
+/* Halo: a soft static glow in the tag color. */
+.fx-halo {
+  inset: calc(-1 * var(--bw));
+  left: calc(-1 * var(--bwl));
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--halo) 43%, transparent),
+    0 0 16px 3px color-mix(in oklab, var(--halo) 32%, transparent);
+}
+
+/* Cut silhouettes: the root draws no frame, the .fx-bg layer draws it with the cut. Last of the border
+ * rules, so it wins over the outline rules. */
+.fxc.fx-cut {
+  border-color: transparent;
+  background-color: transparent;
+}
+.fx-cut > .fx-bg {
+  inset: calc(-1 * var(--bw));
+  left: calc(-1 * var(--bwl));
+  border: var(--bw) var(--bs) var(--bc);
+  border-left: var(--bwl) var(--bsl) var(--bcl);
+  background-color: var(--fx-paper);
+}
+
+/* 3. Mark */
+.fx-mark svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.75;
+}
+.mark-bang {
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+}
+/* Stamp: rubber stamp, tilted, ink in the tag color. The text under it stays readable. */
+.mark-stamp > .fx-mark {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  max-width: 100%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  padding: 4px 11px 4px 9px;
+  border: 2.5px solid currentColor;
+  border-radius: 6px;
+  color: color-mix(in oklab, var(--mk) 78%, var(--foreground));
+  opacity: 0.6;
+  mix-blend-mode: multiply;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  -webkit-mask-image: linear-gradient(105deg, #000 0 35%, rgb(0 0 0 / 0.72) 52%, #000 70%, rgb(0 0 0 / 0.85) 100%);
+  mask-image: linear-gradient(105deg, #000 0 35%, rgb(0 0 0 / 0.72) 52%, #000 70%, rgb(0 0 0 / 0.85) 100%);
+}
+.dark .mark-stamp > .fx-mark {
+  mix-blend-mode: normal;
+  opacity: 0.66;
+}
+.mark-stamp > .fx-mark svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  stroke-width: 3;
+}
+.mark-stamp .stamp-word {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Far: a round seal with the icon only, at the end of the title bar. */
+.fxc-far.mark-stamp {
+  padding-right: 36px;
+}
+.fxc-far.mark-stamp > .fx-mark {
+  left: auto;
+  right: 5px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  transform: translateY(-50%) rotate(-8deg);
+}
+.fxc-far.mark-stamp > .fx-mark svg {
+  width: 15px;
+  height: 15px;
+}
+/* Watermark: a large pale icon behind the text. Near zoom only. */
+.mark-watermark > .fx-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  top: 10%;
+  bottom: 10%;
+  left: 50%;
+  aspect-ratio: 1;
+  max-width: 90%;
+  transform: translateX(-50%);
+  z-index: -1;
+  color: var(--mk-ink);
+  opacity: 0.09;
+}
+.dark .mark-watermark > .fx-mark {
+  opacity: 0.12;
+}
+.mark-watermark > .fx-mark svg {
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.5;
+}
+.mark-watermark > .fx-mark .mark-bang {
+  font-size: 72px;
+}
+/* Sticker: a round filled dot with a white icon, over the top right corner. It hides while the card
+ * is hovered or has the focus: the hover buttons take the corner. */
+.mark-sticker > .fx-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  top: -9px;
+  right: -9px;
+  z-index: 3;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: #fff;
+  background: color-mix(in oklab, var(--mk) 88%, #000);
+  border: 2px solid var(--fx-paper);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+}
+.mark-sticker > .fx-mark svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.75;
+}
+.fxc-far.mark-sticker > .fx-mark {
+  width: 26px;
+  height: 26px;
+  top: -12px;
+  right: -12px;
+}
+.fxc-far.mark-sticker > .fx-mark svg {
+  width: 14px;
+  height: 14px;
+}
+.fxc-far.mark-sticker .mark-bang {
+  font-size: 15px;
+}
+.react-flow__node:is(:hover, :focus-within) .mark-sticker > .fx-mark {
+  display: none;
+}
+/* Badge: a small icon in the footer, next to the counts. */
+.fx-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  color: var(--mk-ink);
+}
+.fx-badge svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.25;
+}
+.fxc-far .fx-badge {
+  margin-left: auto;
+  padding-left: 6px;
+}
+.fxc-far .fx-badge svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* 4. Surface. Tint and the striped background stay at far zoom, the textures (.fx-bg) show at near zoom only. */
+.surf-tint {
+  --fx-paper: color-mix(in oklab, var(--sf) 9%, var(--fx-base));
+}
+.dark .surf-tint {
+  --fx-paper: color-mix(in oklab, var(--sf) 14%, var(--fx-base));
+}
+.surf-striped {
+  --fx-paper: color-mix(in srgb, var(--muted) 60%, var(--fx-base));
+}
+/* Lined: one line under each text line (leading-relaxed of text-xs is 19.5 px). */
+.fxc-near.surf-lined > .fx-bg {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 18.5px,
+    color-mix(in oklab, var(--sf) 30%, transparent) 18.5px 19.5px
+  );
+  background-position: 0 -5px;
+}
+.surf-grid {
+  --grid-line: color-mix(in oklab, var(--sf) 13%, transparent);
+}
+.dark .surf-grid {
+  --grid-line: color-mix(in oklab, var(--sf) 9%, transparent);
+}
+.fxc-near.surf-grid > .fx-bg {
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 12px 12px;
+  background-position: -1px -1px;
+}
+.surf-hatched {
+  --hatch-line: color-mix(in oklab, var(--sf) 24%, transparent);
+}
+.dark .surf-hatched {
+  --hatch-line: color-mix(in oklab, var(--sf) 13%, transparent);
+}
+.fxc-near.surf-hatched > .fx-bg {
+  background-image: repeating-linear-gradient(45deg, var(--hatch-line) 0 1.5px, transparent 1.5px 8px);
+}
+/* Striped: the stripes of the template band (TEMPLATE_STRIPES in CardNode.tsx), on the whole card. */
+.fxc-near.surf-striped > .fx-bg {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--foreground) 7%, transparent) 0 1px,
+    transparent 1px 6px
+  );
+}
+
+/* 5. Presence */
+/* Faded: the content fades, the frame and the mark stay sharp. Archived cards fade as a whole (opacity-60). */
+.pres-faded > :not(.fx) {
+  opacity: 0.55;
+}
+.pres-struck .card-title {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in oklab, var(--foreground) 55%, transparent);
+}
+.pres-raised {
+  --tw-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.22), 0 2px 6px -1px rgb(0 0 0 / 0.08);
+}
+.dark .pres-raised {
+  --tw-shadow: 0 12px 28px -6px rgb(0 0 0 / 0.75), 0 2px 6px rgb(0 0 0 / 0.5);
+}
+.pres-flat {
+  --tw-shadow: 0 0 #0000;
+}

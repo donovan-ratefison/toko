@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko Shift : focus, un run à la fois</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)',
+      card: 'hsl(var(--card) / <alpha-value>)', canvas: 'hsl(var(--canvas) / <alpha-value>)', page: 'hsl(var(--page) / <alpha-value>)',
+      muted: { DEFAULT: 'hsl(var(--muted) / <alpha-value>)', foreground: 'hsl(var(--muted-foreground) / <alpha-value>)' },
+      accent: { DEFAULT: 'hsl(var(--accent) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)' },
+      primary: { DEFAULT: 'hsl(var(--primary) / <alpha-value>)', foreground: 'hsl(var(--primary-foreground) / <alpha-value>)' },
+      border: 'hsl(var(--border) / <alpha-value>)', ring: 'hsl(var(--ring) / <alpha-value>)',
+      ok: 'hsl(var(--ok) / <alpha-value>)', info: 'hsl(var(--info) / <alpha-value>)', warn: 'hsl(var(--warn) / <alpha-value>)', idle: 'hsl(var(--idle) / <alpha-value>)'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Focus un run à la fois : le run actif est un graphe de dépendances posé sur la nuit ; les autres runs attendent en onglets et en pile. */
+  :root {
+    --page: 240 6% 94%; --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --marker: 221 83% 53%;
+    --ok: 152 69% 31%; --info: 201 90% 40%; --warn: 30 92% 38%; --idle: 240 4% 62%;
+    --tip: 43 96% 56%;
+    --agent-claude: 20 80% 44%; --agent-pi: 262 56% 52%; --string: 0 72% 51%;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%; --tip: 43 96% 56%; color-scheme: dark;
+  } }
+  :root[data-theme="dark"] {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%; --tip: 43 96% 56%; color-scheme: dark;
+  }
+  body { background: hsl(var(--page)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    padding-block: 40px 56px; -webkit-font-smoothing: antialiased; }
+  .frame { overflow-x: auto; border-radius: 12px; border: 1px solid hsl(var(--border)); background: hsl(var(--background));
+    box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 12px 32px -12px rgb(0 0 0 / .12); }
+  .kicker { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: hsl(var(--muted-foreground)); }
+  .icon-btn { display: inline-flex; width: 26px; height: 26px; flex: none; align-items: center; justify-content: center;
+    border-radius: 7px; color: hsl(var(--muted-foreground)); }
+  .icon-btn:hover { background: hsl(var(--accent)); color: hsl(var(--foreground)); }
+  .dot { width: 7px; height: 7px; flex: none; border-radius: 999px; }
+  .agent-fill-claude { background: hsl(var(--agent-claude)); }
+  .agent-fill-pi { background: hsl(var(--agent-pi)); }
+  .agent-fill-codex { background: hsl(var(--idle)); }
+  .mk { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px;
+    background: hsl(var(--marker)); color: #fff; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+    flex-shrink: 0; box-shadow: 0 0 0 3px hsl(var(--marker) / .18); }
+  .mk-at { position: absolute; z-index: 40; }
+  /* Onglets de runs : l'actif en grand, les autres atténués. */
+  .tab { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 9px; border-radius: 8px;
+    font-size: 12px; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+  .tab:hover { background: hsl(var(--accent)); color: hsl(var(--foreground)); }
+  .tab.on { height: 34px; padding: 0 12px; font-size: 13px; font-weight: 600; color: hsl(var(--foreground));
+    background: hsl(var(--card)); border: 1px solid hsl(var(--border)); box-shadow: 0 1px 2px rgb(0 0 0 / .07); }
+  .seg { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid hsl(var(--border));
+    border-radius: 8px; background: hsl(var(--muted) / .5); }
+  .seg button { height: 22px; padding: 0 8px; border-radius: 6px; font-size: 11px; font-weight: 500; white-space: nowrap;
+    color: hsl(var(--muted-foreground)); }
+  .seg button:hover { color: hsl(var(--foreground)); }
+  .seg button[aria-pressed="true"] { background: hsl(var(--background)); color: hsl(var(--foreground));
+    box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+  .switch { position: relative; width: 30px; height: 17px; flex: none; border-radius: 999px; border: 1px solid hsl(var(--border));
+    background: hsl(var(--muted)); transition: background .15s ease; }
+  .switch::after { content: ""; position: absolute; top: 1px; left: 1px; width: 13px; height: 13px; border-radius: 999px;
+    background: hsl(var(--background)); border: 1px solid hsl(var(--border)); transition: left .15s ease; }
+  .switch[aria-pressed="true"] { background: hsl(var(--warn) / .75); border-color: transparent; }
+  .switch[aria-pressed="true"]::after { left: 14px; }
+  /* Blocs posés sur la timeline (étages du graphe). */
+  .blk { position: absolute; top: 10px; height: 30px; z-index: 10; display: flex; flex-direction: column;
+    justify-content: center; gap: 1px; padding: 0 7px; border-radius: 8px; overflow: hidden;
+    box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+  .blk .r1 { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 10.5px; font-weight: 600;
+    line-height: 12px; white-space: nowrap; }
+  .blk .r1 .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .blk.mid { padding: 0 6px; }
+  .blk.mid .r1 { white-space: normal; }
+  .blk.mid .r1 .nm { display: block; white-space: normal; }
+  .blk.sm .r1 { font-size: 9.5px; }
+  .blk.badgec .r1 { padding-right: 10px; }
+  .blk .badge { position: absolute; top: 2px; right: 3px; line-height: 0; z-index: 2; }
+  .blk .r2 { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 8.5px; line-height: 10px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
+  .blk-done { background: hsl(var(--ok) / .12); border: 1px solid hsl(var(--ok) / .45); color: hsl(var(--ok)); }
+  .blk-live, .blk-liveplan { background: hsl(var(--info) / .08); border: 1px solid hsl(var(--info) / .5); color: hsl(var(--info)); }
+  .blk-live .fill, .blk-liveplan .fill { position: absolute; inset: 0 auto 0 0; background: hsl(var(--info) / .18);
+    border-right: 1.5px solid hsl(var(--info)); }
+  .blk-plan { background: hsl(var(--card)); border: 1px solid hsl(var(--muted-foreground) / .35); color: hsl(var(--foreground)); }
+  .blk-hold { background: repeating-linear-gradient(-55deg, hsl(var(--muted-foreground) / .14) 0 5px, hsl(var(--muted) / .4) 5px 10px);
+    border: 1px solid hsl(var(--muted-foreground) / .4); color: hsl(var(--muted-foreground)); }
+  .blk-manual { background: hsl(var(--tip, 43 96% 56%) / .16); border: 1px solid hsl(var(--tip, 43 96% 56%) / .55); color: hsl(var(--foreground)); }
+  .blk.conflict { border-color: hsl(var(--string)); box-shadow: 0 0 0 2px hsl(var(--string) / .55), 0 0 0 5px hsl(var(--string) / .16); }
+  .blk-ghost { position: absolute; top: 46px; height: 11px; z-index: 10; border-radius: 4px;
+    border: 1px dashed hsl(var(--muted-foreground) / .55); background: hsl(var(--muted-foreground) / .05); }
+  .holdchip { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; flex: none;
+    border-radius: 4px; color: inherit; }
+  .holdchip:hover { background: hsl(var(--muted-foreground) / .18); }
+  .held-note { position: absolute; top: 43px; z-index: 10; display: flex; align-items: center; gap: 3px;
+    font-size: 9.5px; white-space: nowrap; color: hsl(var(--muted-foreground)); }
+  .picband { position: absolute; top: 34px; bottom: 0; z-index: 0;
+    background: repeating-linear-gradient(-55deg, hsl(var(--warn) / .13) 0 4px, transparent 4px 9px);
+    border-inline: 1px solid hsl(var(--warn) / .3); }
+  .past { position: absolute; top: 34px; bottom: 0; left: 0; z-index: 5; pointer-events: none;
+    background: hsl(var(--foreground) / .035); }
+  .nowline { position: absolute; top: 34px; bottom: 0; z-index: 25; width: 0; pointer-events: none;
+    border-left: 1.5px solid hsl(var(--foreground) / .65); }
+  .nowchip { position: absolute; top: 36px; z-index: 26; transform: translateX(-50%); padding: 0 5px; border-radius: 5px;
+    background: hsl(var(--foreground)); color: hsl(var(--background)); font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 8.5px; line-height: 13px; pointer-events: none; }
+  .pop { position: absolute; right: 0; top: 32px; z-index: 50; width: 248px; border-radius: 10px;
+    border: 1px solid hsl(var(--border)); background: hsl(var(--background)); padding: 10px; box-shadow: 0 12px 32px -8px rgb(0 0 0 / .18); }
+  .ministrip { position: relative; flex: 1; height: 20px; border-radius: 6px; background: hsl(var(--muted) / .45);
+    border: 1px solid hsl(var(--border) / .6); }
+  .mini { position: absolute; top: 6px; height: 8px; border-radius: 3px; }
+  .mini-done { background: hsl(var(--ok) / .55); } .mini-live { background: hsl(var(--info) / .65); }
+  .mini-plan { background: hsl(var(--muted-foreground) / .4); }
+  /* Légende */
+  .sw { display: inline-block; width: 22px; height: 12px; flex: none; border-radius: 4px; }
+  .sw-done { background: hsl(var(--ok) / .12); border: 1px solid hsl(var(--ok) / .45); }
+  .sw-live { background: linear-gradient(90deg, hsl(var(--info) / .3) 45%, hsl(var(--info) / .08) 45%); border: 1px solid hsl(var(--info) / .5); }
+  .sw-ghost { border: 1px dashed hsl(var(--muted-foreground) / .55); background: hsl(var(--muted-foreground) / .05); }
+  .sw-hold { background: repeating-linear-gradient(-55deg, hsl(var(--muted-foreground) / .18) 0 3px, hsl(var(--muted) / .5) 3px 6px); border: 1px solid hsl(var(--muted-foreground) / .4); }
+  .sw-pic { background: repeating-linear-gradient(-55deg, hsl(var(--warn) / .16) 0 3px, transparent 3px 6px); border: 1px solid hsl(var(--warn) / .35); }
+  .sw-dep { background: linear-gradient(90deg, hsl(var(--muted-foreground) / .7) 0 10px, transparent 10px 13px, hsl(var(--muted-foreground) / .7) 13px 17px, transparent 17px 20px); align-self: center; height: 2px; border-radius: 0; }
+  .mini-hold { background: repeating-linear-gradient(-55deg, hsl(var(--muted-foreground) / .4) 0 3px, transparent 3px 6px); }
+  .stackline { display: flex; align-items: center; gap: 10px; height: 24px; padding: 0 8px; border-radius: 7px;
+    border: 1px solid transparent; text-align: left; }
+  .stackline:hover { background: hsl(var(--accent) / .6); border-color: hsl(var(--border)); }
+  .spin { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .rise { animation: rise .22s ease; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+  @media (prefers-reduced-motion: reduce) { .spin, .rise { animation: none; } }
+</style>
+</head>
+<body>
+<div class="mx-auto flex max-w-[1240px] flex-col gap-6 px-4">
+  <div class="flex items-start justify-between gap-4">
+    <div>
+      <p class="kicker">Maquette d'exploration · Variante 3 · données d'exemple</p>
+      <h1 class="mt-1 text-[26px] font-semibold tracking-tight">Shift : focus, un run à la fois</h1>
+      <p class="mt-1 max-w-[72ch] text-[13px] leading-relaxed text-muted-foreground">Le run actif occupe l'écran, posé sur la nuit comme un graphe vivant ; les autres runs patientent en onglets et en pile.</p>
+    </div>
+    <button type="button" class="icon-btn mt-1 border border-border bg-background" onclick="toggleTheme()" title="Basculer clair ou sombre" aria-label="Basculer clair ou sombre"><i data-lucide="sun-moon" class="size-4"></i></button>
+  </div>
+
+  <div class="frame">
+    <div class="flex min-w-[1120px] flex-col">
+      <!-- Rangée 1 : onglets de runs -->
+      <div class="flex items-center gap-1 border-b border-border px-3 pb-2 pt-3">
+        <span class="kicker mr-2">Runs</span>
+        <div id="tabs" class="flex min-w-0 items-center gap-1"></div>
+        <span class="mk mk-sm ml-1" title="Un seul run à l'écran">1</span>
+        <span class="flex-1"></span>
+      </div>
+      <!-- Rangée 2 : outils -->
+      <div class="relative z-40 flex items-center gap-2 border-b border-border px-3 py-2">
+        <div class="seg" id="segMode" title="Rétrospection plan / réel">
+          <button data-mode="plan">Plan</button><button data-mode="real">Réel</button><button data-mode="both">Les deux</button>
+        </div>
+        <div class="seg" id="segScale" title="Échelle">
+          <button data-scale="heures">Heures</button><button data-scale="jour">Jour</button><button data-scale="semaine">Semaine</button>
+        </div>
+        <button type="button" class="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] font-medium text-muted-foreground hover:bg-accent" id="picsBtn" title="Calque des pics tarifaires">
+          <span class="switch" aria-pressed="true"></span>Pics
+        </button>
+        <div class="relative">
+          <button type="button" class="btn flex h-7 items-center gap-1.5 rounded-md border border-border bg-background px-2 text-[11px] font-medium hover:bg-accent" data-pop="popFiltres"><i data-lucide="filter" class="size-3.5"></i>Filtres</button>
+          <div class="pop hidden" id="popFiltres"></div>
+        </div>
+        <div class="relative">
+          <button type="button" class="btn flex h-7 items-center gap-1.5 rounded-md border border-border bg-background px-2 text-[11px] font-medium hover:bg-accent" data-pop="popRapport"><i data-lucide="file-text" class="size-3.5"></i>Rapport</button>
+          <div class="pop hidden" id="popRapport"></div>
+        </div>
+        <span class="flex-1"></span>
+        <div class="relative">
+          <button type="button" class="flex h-7 items-center gap-1.5 rounded-md bg-primary px-2.5 text-[11px] font-medium text-primary-foreground" data-pop="popNew"><i data-lucide="plus" class="size-3.5"></i>Nouvelle tâche</button>
+          <div class="pop hidden" id="popNew"></div>
+        </div>
+      </div>
+      <!-- Bandeau conseil : une alerte à la fois -->
+      <div id="banner" class="hidden"></div>
+      <!-- Graphe du run actif, posé sur la nuit -->
+      <div id="graph"></div>
+      <!-- Pile des autres runs -->
+      <div id="stack" class="flex items-center gap-3 border-t border-border px-3 py-2"></div>
+    </div>
+  </div>
+
+  <!-- Annotations + légende -->
+  <div class="grid gap-x-10 gap-y-4 md:grid-cols-2">
+    <ol class="flex max-w-[52ch] flex-col gap-1.5 text-xs leading-relaxed text-muted-foreground">
+      <li class="flex gap-2.5"><span class="mk">1</span><span>Un seul run occupe l'écran ; les autres restent empilés en bas, à un clic.</span></li>
+      <li class="flex gap-2.5"><span class="mk">2</span><span>Graphe posé sur la nuit, en étages amont → aval : flèche pleine = dure, pointillée = souple (double-clic pour basculer).</span></li>
+      <li class="flex gap-2.5"><span class="mk">3</span><span>Rétrospection « Les deux » : fantôme du plan sous le bloc réel ; l'envoi manuel n'a pas de fantôme.</span></li>
+      <li class="flex gap-2.5"><span class="mk">4</span><span>Hold en cascade : Refactoring ORM en pause, Bench « retenu par Refactoring ORM » (cliquer la pause pour lever).</span></li>
+    </ol>
+    <ol class="flex max-w-[52ch] flex-col gap-1.5 text-xs leading-relaxed text-muted-foreground">
+      <li class="flex gap-2.5"><span class="sw sw-done"></span><span>Répondu</span></li>
+      <li class="flex gap-2.5"><span class="sw sw-live"></span><span>En cours · rempli jusqu'à maintenant (21:50)</span></li>
+      <li class="flex gap-2.5"><span class="sw sw-ghost"></span><span>Plan prévu / fantôme du plan</span></li>
+      <li class="flex gap-2.5"><span class="sw sw-hold"></span><span>Hold hachuré + « retenu par … »</span></li>
+      <li class="flex gap-2.5"><span class="sw sw-pic"></span><span>Pic DeepSeek 06:00–10:00, calque activable</span></li>
+      <li class="flex gap-2.5"><span class="sw sw-dep"></span><span>Dépendance : pleine = dure · pointillée = souple</span></li>
+    </ol>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const t = (h, m) => h * 60 + m;
+const NOW = t(21, 50);
+const DAYS = ['dim. 25', 'lun. 26', 'mar. 27', 'mer. 28', 'jeu. 29', 'ven. 30', 'sam. 31'];
+const RUNS = [
+  { id: 'fact', name: 'Refonte facturation', tasks: [
+    { id: 'mig', name: 'Migrations SQL', agent: 'claude', stage: 0, status: 'done', plan: [t(20, 0), t(20, 30)], real: [t(20, 10), t(20, 40)] },
+    { id: 'imp', name: 'Import clients', agent: 'pi', stage: 1, status: 'done', plan: [t(20, 30), t(21, 15)], real: [t(20, 45), t(21, 30)], deps: [{ from: 'mig', type: 'dure' }] },
+    { id: 'fac', name: 'Refonte facturier', agent: 'claude', stage: 2, status: 'live', plan: [t(21, 40), t(22, 30)], deps: [{ from: 'imp', type: 'dure' }] }
+  ] },
+  { id: 'vitrine', name: 'Site vitrine', tasks: [
+    { id: 'scr', name: 'Scraping prix', agent: 'pi', stage: 0, status: 'live', plan: [t(20, 0), t(22, 0)] },
+    { id: 'dep', name: 'Déploiement', agent: 'codex', stage: 1, status: 'planned', plan: [t(30, 10), t(30, 40)], pic: true, deps: [{ from: 'scr', type: 'dure' }] }
+  ] },
+  { id: 'orm', name: 'Migration ORM', tasks: [
+    { id: 'ref', name: 'Refactoring ORM', agent: 'codex', stage: 0, status: 'hold', plan: [t(22, 0), t(23, 30)] },
+    { id: 'ben', name: 'Bench', agent: 'pi', stage: 1, status: 'held', plan: [t(23, 30), t(24, 30)], heldBy: 'Refactoring ORM', deps: [{ from: 'ref', type: 'dure' }] }
+  ] }
+];
+const EXTRA = [{ id: 'hot', name: 'Hotfix urgence', agent: 'claude', status: 'done', manual: true, real: [t(21, 0), t(21, 20)] }];
+const SCALES = {
+  heures: { a: t(20, 0), b: t(31, 0), pph: 96, tick: 60, minW: 64 },
+  jour: { a: t(12, 0), b: t(36, 0), pph: 44, tick: 180, minW: 20 },
+  semaine: { a: 0, b: 7 * 1440, pph: 1056 / 10080, tick: 720, minW: 8 }
+};
+const PAD = 14, CW = 1056, META_H = 34, AXIS_H = 38, STAGE_H = 64, LANE_H = 44;
+const state = { run: 0, mode: 'both', scale: 'heures', pics: true, agents: { claude: true, pi: true, codex: true }, hors: true, holdRef: true, moved: false, pending: null, notice: null, anim: false };
+
+const fmt = tm => String(Math.floor(tm % 1440 / 60)).padStart(2, '0') + ':' + String(Math.round(tm % 60)).padStart(2, '0');
+const fmtDur = min => min >= 60 ? (min % 60 ? Math.floor(min / 60) + ' h ' + (min % 60) : Math.round(min / 60) + ' h') : Math.round(min) + ' min';
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const eff = tk => tk.status === 'hold' ? (state.holdRef ? 'hold' : 'planned') : tk.status === 'held' ? (state.holdRef ? 'held' : 'planned') : tk.status;
+const mainSpan = tk => (state.mode !== 'plan' && tk.real) ? tk.real : tk.plan;
+const vis = tk => state.agents[tk.agent] !== false && (tk.manual ? state.hors : true);
+function kindOf(tk) {
+  const st = eff(tk);
+  if (st === 'hold' || st === 'held') return 'hold';
+  if (tk.status === 'live') return state.mode === 'plan' ? 'liveplan' : 'live';
+  if (state.mode === 'plan') return 'plan';
+  return tk.manual ? 'manual' : 'done';
+}
+function toggleTheme() {
+  const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme = dark ? 'light' : 'dark';
+}
+
+function renderTabs() {
+  $('#tabs').innerHTML = RUNS.map((r, i) => {
+    const on = i === state.run;
+    const st = r.tasks.some(tk => eff(tk) === 'live') ? 'bg-info' : r.tasks.some(tk => eff(tk) === 'hold' || eff(tk) === 'held') ? 'bg-idle' : 'bg-ok';
+    return `<button type="button" class="tab ${on ? 'on' : ''}" data-run="${i}">
+      <span class="dot ${st} ${on ? '' : 'opacity-70'}"></span>${r.name}
+      <span class="font-mono text-[9.5px] ${on ? 'text-muted-foreground' : 'opacity-60'}">${r.tasks.length}</span></button>`;
+  }).join('');
+  $('#tabs').querySelectorAll('[data-run]').forEach(b => b.addEventListener('click', () => {
+    if (state.run === +b.dataset.run) return;
+    state.run = +b.dataset.run; state.anim = true; closePops(); render();
+  }));
+}
+function renderSegs() {
+  $('#segMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === state.mode));
+  $('#segScale').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.scale === state.scale));
+  $('#picsBtn .switch').setAttribute('aria-pressed', state.pics);
+}
+function setNotice(type, text) {
+  state.notice = { type, text, at: Date.now() };
+  clearTimeout(setNotice._t);
+  setNotice._t = setTimeout(renderBanner, 4200);
+  renderBanner();
+}
+function renderBanner() {
+  const el = $('#banner');
+  const fresh = state.notice && Date.now() - state.notice.at < 4200;
+  const b = fresh ? state.notice : state.pending;
+  if (!b) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const ic = b.type === 'ok' ? 'check' : b.type === 'info' ? 'info' : 'triangle-alert';
+  const tone = b.type === 'ok' ? 'text-ok' : b.type === 'info' ? 'text-info' : 'text-warn';
+  const bg = b.type === 'ok' ? 'bg-ok/8 border-ok/30' : b.type === 'info' ? 'bg-info/8 border-info/30' : 'bg-warn/8 border-warn/30';
+  el.className = `flex items-center gap-2 border-b px-3 py-1.5 text-xs ${bg}`;
+  el.innerHTML = `<i data-lucide="${ic}" class="size-3.5 shrink-0 ${tone}"></i><span class="min-w-0 flex-1">${b.text}</span>
+    ${b.action ? `<button type="button" id="bannerAct" class="h-6 shrink-0 rounded-md border border-warn/50 bg-background px-2 text-[11px] font-medium text-warn hover:bg-warn/10">${b.action.label}</button>` : ''}
+    <button type="button" id="bannerX" class="icon-btn" aria-label="Fermer"><i data-lucide="x" class="size-3.5"></i></button>`;
+  if (b.action) $('#bannerAct').addEventListener('click', b.action.fn);
+  $('#bannerX').addEventListener('click', () => { if (fresh) state.notice = null; else state.pending = null; renderBanner(); });
+  lucide.createIcons();
+}
+function blockRows(tk, kind, a, b, bw) {
+  const wide = bw >= 96;
+  const dot = `<span class="dot agent-fill-${tk.agent}"></span>`;
+  let inline = '', badge = '';
+  const put = html => { if (wide) inline += html; else badge += html; };
+  if (tk.status === 'hold') put(`<button type="button" class="holdchip" data-hold="${tk.id}" title="${state.holdRef ? 'Lever le hold' : 'Remettre en hold'}"><i data-lucide="${state.holdRef ? 'pause' : 'play'}" class="size-3"></i></button>`);
+  if (tk.status === 'live') put(`<i data-lucide="loader-circle" class="size-3 shrink-0 spin"></i>`);
+  if (tk.manual) put(`<i data-lucide="zap" class="size-3 shrink-0"></i>`);
+  if (tk.pic && !state.moved) put(`<i data-lucide="triangle-alert" class="size-3 shrink-0 text-warn" title="Dans le pic 06:00–10:00"></i>`);
+  const r1 = dot + inline + `<span class="nm">${esc(tk.name)}</span>`;
+  let r2 = '';
+  if (bw >= 96) r2 = (bw >= 150 ? fmtDur(b - a) + ' · ' : '') + fmt(a) + '–' + fmt(b) + ' · ' + tk.agent;
+  const fill = tk.status === 'live' ? `<span class="fill" style="width:${Math.min(100, Math.max(0, (NOW - a) / (b - a) * 100))}%"></span>` : '';
+  return { r1, r2, fill, badge: badge ? `<span class="badge">${badge}</span>` : '', badgec: badge && !wide ? 'badgec' : '' };
+}
+function blockHTML(tk, y0) {
+  const W = SCALES[state.scale], kind = kindOf(tk), [a, b] = mainSpan(tk);
+  const bw = Math.max((b - a) / 60 * W.pph, W.minW);
+  const x = PAD + (a - W.a) / 60 * W.pph;
+  const { r1, r2, fill, badge, badgec } = blockRows(tk, kind, a, b, bw);
+  const conflict = (tk.deps || []).some(d => {
+    const up = RUNS[state.run].tasks.find(k => k.id === d.from);
+    return d.type === 'dure' && up && vis(up) && mainSpan(tk)[0] < mainSpan(up)[1];
+  });
+  let html = `<div class="blk blk-${kind} ${bw >= 66 && bw < 132 ? 'mid' : ''} ${bw < 78 ? 'sm' : ''} ${badgec} ${conflict ? 'conflict' : ''}" style="left:${x}px;width:${bw}px;top:${y0 + 10}px"
+    title="${esc(tk.name)} · ${tk.agent} · ${fmt(a)}–${fmt(b)} · ${eff(tk)}">
+    ${fill}<span class="r1">${r1}</span>${r2 ? `<span class="r2">${r2}</span>` : ''}${badge}</div>`;
+  if (state.mode === 'both' && tk.real && !tk.manual) {
+    const gx = PAD + (tk.plan[0] - W.a) / 60 * W.pph, gw = Math.max((tk.plan[1] - tk.plan[0]) / 60 * W.pph, W.minW);
+    html += `<div class="blk-ghost" style="left:${gx}px;width:${gw}px;top:${y0 + 46}px" title="Plan : ${fmt(tk.plan[0])}–${fmt(tk.plan[1])}"></div>`;
+  }
+  if (eff(tk) === 'held' && state.holdRef && tk.heldBy)
+    html += `<div class="held-note" style="left:${x + 2}px;top:${y0 + 43}px"><i data-lucide="pause" class="size-2.5"></i>retenu par ${esc(tk.heldBy)}</div>`;
+  return html;
+}
+function wireHTML(tasks) {
+  const W = SCALES[state.scale], st = RUNS[state.run];
+  const X = tm => PAD + (tm - W.a) / 60 * W.pph;
+  let paths = '', defs = `<defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="hsl(var(--muted-foreground))"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="hsl(var(--string))"/></marker></defs>`;
+  for (const tk of tasks) for (const d of tk.deps || []) {
+    const up = st.tasks.find(k => k.id === d.from);
+    if (!up || !vis(up) || !vis(tk)) continue;
+    const x1 = X(mainSpan(up)[1]), y1 = up.stage * STAGE_H + 25, x2 = X(mainSpan(tk)[0]), y2 = tk.stage * STAGE_H + 25;
+    const dx = Math.max(22, (x2 - x1) / 3);
+    const dd = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+    const bad = d.type === 'dure' && mainSpan(tk)[0] < mainSpan(up)[1];
+    const col = bad ? 'hsl(var(--string))' : 'hsl(var(--muted-foreground))';
+    const dash = d.type === 'souple' ? 'stroke-dasharray="0.5 6.5" stroke-linecap="round"' : '';
+    const mx = (x1 + 3 * (x1 + dx) + 3 * (x2 - dx) + x2) / 8, my = (y1 + 3 * y1 + 3 * y2 + y2) / 8;
+    paths += `<path d="${dd}" fill="none" stroke="${col}" stroke-opacity=".7" stroke-width="2.25" ${dash} marker-end="url(#${bad ? 'ahr' : 'ah'})"/>
+      <text x="${mx}" y="${my + 12}" text-anchor="middle" font-size="8.5" fill="${col}" style="paint-order:stroke;stroke:hsl(var(--background));stroke-width:3px">${d.type}${bad ? ' · conflit' : ''}</text>
+      <path class="hit" data-d="${tk.id}|${d.from}" d="${dd}" fill="none" stroke="transparent" stroke-width="18">
+        <title>Dépendance ${d.type} — double-clic pour ${d.type === 'dure' ? 'rendre souple' : 'rendre dure'}</title></path>`;
+  }
+  return `<svg width="${CW + PAD * 2}" height="${stagesH()}" class="absolute left-0 top-0 z-20" style="pointer-events:none">
+    ${defs}${paths}</svg>`;
+}
+const stagesH = () => Math.max(...RUNS[state.run].tasks.map(k => k.stage)) + 1 << 6;
+function renderGraph() {
+  const W = SCALES[state.scale], run = RUNS[state.run];
+  const X = tm => PAD + (tm - W.a) / 60 * W.pph;
+  const SH = stagesH(), totalH = META_H + AXIS_H + SH + LANE_H + 14;
+  // axe : jours + heures
+  let axis = '';
+  for (let ds = Math.floor(W.a / 1440) * 1440; ds < W.b; ds += 1440) {
+    const x0 = X(Math.max(ds, W.a)), x1 = X(Math.min(ds + 1440, W.b));
+    axis += `<div class="absolute top-0 h-[18px] border-b border-border/70 text-[9.5px] leading-[18px] text-muted-foreground" style="left:${x0}px;width:${x1 - x0}px">${DAYS[ds / 1440] || ''}</div>`;
+  }
+  for (let tm = Math.ceil(W.a / W.tick) * W.tick; tm < W.b; tm += W.tick)
+    axis += `<div class="absolute bottom-0 top-[18px] border-l border-border/60" style="left:${X(tm)}px"></div>
+      <div class="absolute top-[20px] font-mono text-[9px] text-muted-foreground" style="left:${X(tm) + 3}px">${fmt(tm)}</div>`;
+  // calques : pic, passé, maintenant
+  let layers = '';
+  if (state.pics) {
+    const p0 = X(Math.max(t(30, 0), W.a)), p1 = X(Math.min(t(40, 0), W.b));
+    if (p1 > p0) layers += `<div class="picband" style="left:${p0}px;width:${p1 - p0}px" title="Pic DeepSeek 06:00–10:00">
+      ${p1 - p0 > 150 ? `<span class="absolute left-1 top-[3px] whitespace-nowrap font-mono text-[8.5px] text-warn">Pic DeepSeek 06:00–10:00</span>` : p1 - p0 > 55 ? `<span class="absolute left-1 top-[3px] whitespace-nowrap font-mono text-[8.5px] text-warn">Pic DeepSeek</span>` : ''}</div>`;
+  }
+  if (NOW > W.a && NOW < W.b) {
+    layers += `<div class="past" style="width:${X(NOW)}px"></div>
+      <div class="nowline" style="left:${X(NOW)}px"></div><span class="nowchip" style="left:${X(NOW)}px">21:50</span>`;
+  }
+  // méta + étages
+  const c = { done: 0, live: 0, wait: 0 };
+  run.tasks.forEach(tk => { const s = eff(tk); if (s === 'done') c.done++; else if (s === 'live') c.live++; else c.wait++; });
+  const meta = `<div class="absolute left-[14px] top-0 flex h-[34px] items-center gap-2">
+    <span class="text-[14px] font-semibold">${run.name}</span>
+    <span class="font-mono text-[10px] text-muted-foreground">${c.done} répondues · ${c.live} en cours${c.wait ? ' · ' + c.wait + ' en attente' : ''}</span>
+    <span class="mk mk-sm">2</span></div>`;
+  const shown = run.tasks.filter(vis);
+  let stages = `<div class="absolute inset-x-0" style="top:${META_H + AXIS_H}px;height:${SH}px">`;
+  for (let s = 0; s < SH; s++)
+    stages += `<div class="absolute inset-x-0 border-t border-border/50" style="top:${s * STAGE_H}px;height:${STAGE_H}px"></div>`;
+  stages += shown.map(tk => blockHTML(tk, tk.stage * STAGE_H)).join('') + '</div>';
+  // hors run (envois manuels, réels uniquement)
+  const showExtra = state.mode !== 'plan' && state.hors && state.agents[EXTRA[0].agent] !== false;
+  const laneTop = META_H + AXIS_H + SH;
+  const lane = showExtra
+    ? `<div class="absolute inset-x-0 border-t border-border" style="top:${laneTop}px;height:${LANE_H}px">
+        <span class="absolute left-[14px] top-[3px] text-[9px] uppercase tracking-wider text-muted-foreground">Hors run</span>
+        ${blockHTML(EXTRA[0], 0)}</div>`
+    : '';
+  // annotations ancrées (positions calculées)
+  let mks = '';
+  if (state.run === 0 && state.mode === 'both') {
+    const mig = run.tasks[0];
+    mks += `<span class="mk mk-at" style="left:${X(mig.plan[0]) - 2}px;top:${META_H + AXIS_H + 40}px" title="Fantôme du plan">3</span>`;
+  }
+  if (state.run === 2) {
+    const ben = run.tasks[1];
+    mks += `<span class="mk mk-at" style="left:${X(ben.plan[0]) - 2}px;top:${META_H + AXIS_H + STAGE_H + 2}px" title="Retenu par le hold amont">4</span>`;
+  }
+  $('#graph').innerHTML = `<div class="relative ${state.anim ? 'rise' : ''}" style="height:${totalH}px;width:${CW + PAD * 2}px">
+    ${layers}<div class="absolute inset-x-0" style="top:${META_H}px;height:${AXIS_H}px">${axis}</div>
+    ${meta}${stages}${wireHTML(shown)}${lane}${mks}</div>`;
+  bindGraph();
+}
+function bindGraph() {
+  document.querySelectorAll('#graph .hit').forEach(p => p.addEventListener('dblclick', () => {
+    const [tid, fid] = p.dataset.d.split('|');
+    const tk = RUNS[state.run].tasks.find(k => k.id === tid);
+    const d = tk.deps.find(x => x.from === fid);
+    d.type = d.type === 'dure' ? 'souple' : 'dure';
+    setNotice('info', `Dépendance ${fid} → ${tk.name} : ${d.type === 'dure' ? 'dure (l\'aval attend la réponse)' : 'souple'}`);
+    render();
+  }));
+  document.querySelectorAll('#graph [data-hold]').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation();
+    state.holdRef = !state.holdRef;
+    setNotice(state.holdRef ? 'warn' : 'ok',
+      state.holdRef ? 'Refactoring ORM en pause — Bench retenu' : 'Hold levé — Bench débloqué');
+    render();
+  }));
+}
+function renderStack() {
+  const W = SCALES[state.scale];
+  const others = RUNS.map((r, i) => ({ r, i })).filter(o => o.i !== state.run);
+  const rows = others.map(({ r, i }, n) => {
+    const minis = r.tasks.filter(vis).map(tk => {
+      const [a, b] = mainSpan(tk);
+      const st = eff(tk), cls = st === 'done' ? 'mini-done' : st === 'live' ? 'mini-live' : (st === 'hold' || st === 'held') ? 'mini-hold' : 'mini-plan';
+      return `<span class="mini ${cls}" style="left:${(a - W.a) / 60 * W.pph}px;width:${Math.max((b - a) / 60 * W.pph, 3)}px"></span>`;
+    }).join('');
+    return `<button type="button" class="stackline ${n ? 'ml-4' : ''}" data-run="${i}" title="Afficher ${r.name}">
+      <span class="w-[104px] shrink-0 truncate text-[10.5px] text-muted-foreground">${r.name}</span>
+      <span class="ministrip">${minis}</span></button>`;
+  }).join('');
+  $('#stack').innerHTML = `<span class="shrink-0 text-[11px] text-muted-foreground">${others.length} autre${others.length > 1 ? 's' : ''} run${others.length > 1 ? 's' : ''}</span>
+    <div class="flex min-w-0 flex-1 flex-col gap-0.5">${rows}</div>`;
+  $('#stack').querySelectorAll('[data-run]').forEach(b => b.addEventListener('click', () => {
+    state.run = +b.dataset.run; state.anim = true; render();
+  }));
+}
+function renderPops() {
+  $('#popFiltres').innerHTML = ['claude', 'pi', 'codex'].map(a =>
+    `<label class="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-[12px] hover:bg-accent">
+      <input type="checkbox" data-agent="${a}" ${state.agents[a] ? 'checked' : ''} class="accent-primary">
+      <span class="dot agent-fill-${a}"></span>${a}</label>`).join('') +
+    `<label class="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-[12px] hover:bg-accent">
+      <input type="checkbox" data-hors ${state.hors ? 'checked' : ''} class="accent-primary"><i data-lucide="zap" class="size-3 text-muted-foreground"></i>Envois manuels</label>`;
+  $('#popFiltres').querySelectorAll('[data-agent]').forEach(c => c.addEventListener('change', () => { state.agents[c.dataset.agent] = c.checked; render(); }));
+  $('#popFiltres').querySelectorAll('[data-hors]').forEach(c => c.addEventListener('change', () => { state.hors = c.checked; render(); }));
+  const tot = {};
+  [...RUNS[state.run].tasks.filter(vis), ...(state.mode !== 'plan' && state.hors ? EXTRA : [])].forEach(tk => {
+    const [a, b] = mainSpan(tk);
+    tot[tk.agent] = (tot[tk.agent] || 0) + (b - a);
+  });
+  $('#popRapport').innerHTML = `<p class="kicker px-1 pb-1.5">Rapport · ${RUNS[state.run].name}</p>` +
+    Object.entries(tot).map(([a, m]) => `<div class="flex h-7 items-center gap-2 px-1 text-[12px]">
+      <span class="dot agent-fill-${a}"></span><span class="flex-1">${a}</span>
+      <span class="font-mono text-[10.5px] text-muted-foreground">${fmtDur(m)}</span></div>`).join('');
+  $('#popNew').innerHTML = `<p class="kicker px-1 pb-1.5">Nouvelle tâche · ${RUNS[state.run].name}</p>
+    <input id="newName" type="text" placeholder="Nom de la tâche" class="h-8 w-full rounded-md border border-border bg-background px-2 text-[12px] outline-none focus:ring-2 focus:ring-ring">
+    <div class="mt-2 flex items-center gap-1" id="newAgent">${['claude', 'pi', 'codex'].map((a, i) =>
+      `<button type="button" data-a="${a}" class="flex h-6 items-center gap-1 rounded-md border px-1.5 text-[10.5px] ${i === 0 ? 'border-foreground/40 bg-accent font-medium' : 'border-border text-muted-foreground'}">
+        <span class="dot agent-fill-${a}"></span>${a}</button>`).join('')}</div>
+    <label class="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">Début (optionnel)
+      <input id="newTime" type="time" class="h-7 rounded-md border border-border bg-background px-1.5 font-mono text-[11px] outline-none focus:ring-2 focus:ring-ring"></label>
+    <div class="mt-2.5 flex justify-end gap-1.5">
+      <button type="button" data-close class="h-7 rounded-md px-2 text-[11px] text-muted-foreground hover:bg-accent">Annuler</button>
+      <button type="button" id="newAdd" class="h-7 rounded-md bg-primary px-2.5 text-[11px] font-medium text-primary-foreground">Ajouter</button></div>`;
+  let agent = 'claude';
+  $('#newAgent').querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => {
+    agent = b.dataset.a;
+    $('#newAgent').querySelectorAll('[data-a]').forEach(x => x.className = `flex h-6 items-center gap-1 rounded-md border px-1.5 text-[10.5px] ${x === b ? 'border-foreground/40 bg-accent font-medium' : 'border-border text-muted-foreground'}`);
+  }));
+  $('#newAdd').addEventListener('click', () => {
+    const name = $('#newName').value.trim();
+    if (!name) { $('#newName').focus(); return; }
+    let start = NOW + 15;
+    if ($('#newTime').value) {
+      const [h, m] = $('#newTime').value.split(':').map(Number);
+      start = t(h, m) + (h * 60 + m < t(20, 0) ? 1440 : 0);
+    }
+    const run = RUNS[state.run], stage = Math.max(...run.tasks.map(k => k.stage)) + 1;
+    run.tasks.push({ id: 'u' + Date.now(), name, agent, stage, status: 'planned', plan: [start, start + 45] });
+    closePops();
+    setNotice('ok', `« ${esc(name)} » ajoutée à ${run.name}`);
+    state.anim = true; render();
+  });
+  $('#popNew').querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closePops));
+}
+let openPop = null;
+function closePops() { document.querySelectorAll('.pop').forEach(p => p.classList.add('hidden')); openPop = null; }
+function render() {
+  renderTabs(); renderSegs(); renderBanner(); renderGraph(); renderStack(); renderPops();
+  if (openPop) document.getElementById(openPop)?.classList.remove('hidden');
+  state.anim = false;
+  lucide.createIcons();
+}
+// Outils
+$('#segMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.mode = b.dataset.mode; state.anim = true; render(); } });
+$('#segScale').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.scale = b.dataset.scale; state.anim = true; render(); } });
+$('#picsBtn').addEventListener('click', () => { state.pics = !state.pics; render(); });
+document.addEventListener('click', e => {
+  const tbtn = e.target.closest('[data-pop]');
+  if (tbtn) {
+    const pop = document.getElementById(tbtn.dataset.pop), wasHidden = pop.classList.contains('hidden');
+    closePops();
+    if (wasHidden) { pop.classList.remove('hidden'); openPop = tbtn.dataset.pop; }
+  } else if (!e.target.closest('.pop')) closePops();
+});
+state.pending = { type: 'warn', text: 'Déploiement est dans le pic de 06:00 à 10:00', action: { label: 'Déplacer hors pic', fn: () => {
+  const dep = RUNS[1].tasks.find(k => k.id === 'dep');
+  dep.plan = [t(29, 20), t(29, 50)]; dep.pic = false; state.moved = true;
+  state.pending = { type: 'ok', text: 'Déploiement déplacé à 05:20–05:50, hors pic' };
+  state.notice = null; state.anim = true; render();
+} } };
+render();
+</script>
+</body>
+</html>

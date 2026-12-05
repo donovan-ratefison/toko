@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko vue Shift : gantt épuré multi-machines</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)',
+      card: 'hsl(var(--card) / <alpha-value>)', canvas: 'hsl(var(--canvas) / <alpha-value>)', page: 'hsl(var(--page) / <alpha-value>)',
+      muted: { DEFAULT: 'hsl(var(--muted) / <alpha-value>)', foreground: 'hsl(var(--muted-foreground) / <alpha-value>)' },
+      accent: { DEFAULT: 'hsl(var(--accent) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)' },
+      primary: { DEFAULT: 'hsl(var(--primary) / <alpha-value>)', foreground: 'hsl(var(--primary-foreground) / <alpha-value>)' },
+      border: 'hsl(var(--border) / <alpha-value>)', ring: 'hsl(var(--ring) / <alpha-value>)',
+      ok: 'hsl(var(--ok) / <alpha-value>)', info: 'hsl(var(--info) / <alpha-value>)', warn: 'hsl(var(--warn) / <alpha-value>)', idle: 'hsl(var(--idle) / <alpha-value>)',
+      tpl: 'hsl(var(--tpl) / <alpha-value>)'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Toko shadcn tokens, semantic state colors, one marker hue. Bars are colored by state,
+     agents keep their fixed hues in the lane headers, projects take the tpl hue. */
+  :root {
+    --page: 240 6% 94%; --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --marker: 221 83% 53%;
+    --ok: 152 69% 31%; --info: 201 90% 40%; --warn: 30 92% 38%; --idle: 240 4% 62%;
+    --tpl: 228 32% 52%;
+    --agent-claude: 20 80% 44%; --agent-pi: 262 56% 52%;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%;
+    --tpl: 228 45% 70%; color-scheme: dark;
+  } }
+  :root[data-theme="dark"] {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%;
+    --tpl: 228 45% 70%; color-scheme: dark;
+  }
+  body { background: hsl(var(--page)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 56px;
+    -webkit-font-smoothing: antialiased; }
+  .mk { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; background: hsl(var(--marker)); color: #fff; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0; box-shadow: 0 0 0 3px hsl(var(--marker) / .18); }
+  .mk-at { position: absolute; z-index: 30; }
+
+  /* Gantt pieces. 96 px per hour, chart is 1056 px wide for 22:00 -> 09:00. */
+  .gbar { position: absolute; height: 22px; border-radius: 999px; display: flex; align-items: center;
+    padding: 0 11px; font-size: 11px; font-weight: 500; white-space: nowrap; overflow: hidden;
+    box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
+  .gbar:hover { box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 0 0 3px hsl(var(--foreground) / .07); }
+  .gb-ok  { background: hsl(var(--ok) / .15);  border: 1px solid hsl(var(--ok) / .5); }
+  .gb-run { background: hsl(var(--info) / .13); border: 1px solid hsl(var(--info) / .55); }
+  .gb-park { border: 1px dashed hsl(var(--warn) / .6); background:
+    repeating-linear-gradient(-45deg, hsl(var(--warn) / .28) 0 3px, hsl(var(--warn) / .05) 3px 8px); }
+  .gb-retry { border: 1.5px solid hsl(var(--warn) / .85); background: transparent; }
+  .gb-proj::before { content: ''; position: absolute; left: 3px; top: 5px; bottom: 5px; width: 3px; border-radius: 2px; background: hsl(var(--tpl)); }
+  .hatch { background: repeating-linear-gradient(-45deg, hsl(var(--warn) / .32) 0 2px, hsl(var(--warn) / .06) 2px 5px); }
+  .hatch-neutral { background: repeating-linear-gradient(-45deg, hsl(var(--muted-foreground) / .22) 0 2px, transparent 2px 5px); }
+
+  #tip { position: fixed; z-index: 50; pointer-events: none; opacity: 0; transition: opacity .12s ease; }
+</style>
+<style type="text/tailwindcss">
+@layer components {
+  .frame { @apply overflow-x-auto rounded-xl border border-border bg-background shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-12px_rgb(0_0_0/0.12)]; }
+  .kicker { @apply text-[11px] font-medium uppercase tracking-wider text-muted-foreground; }
+  .lead { @apply max-w-[72ch] text-[13px] leading-relaxed text-muted-foreground; }
+  .legend { @apply grid gap-x-6 gap-y-2 text-xs leading-relaxed text-muted-foreground md:grid-cols-2; }
+  .legend > li { @apply flex gap-2.5; }
+  .legend > li > span:last-child { @apply min-w-0 pt-px; }
+  .icon-btn { @apply inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring; }
+  .sw { @apply inline-block h-3.5 w-7 shrink-0 rounded-full; }
+  .note-item { @apply flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground; }
+}
+</style>
+</head>
+<body>
+<div class="mx-auto flex max-w-[1360px] flex-col gap-10">
+
+  <header class="flex flex-col gap-4">
+    <div class="flex items-start gap-3">
+      <p class="kicker min-w-0 flex-1">Maquette d'exploration · Vue Shift · nuit du 24 au 25 · données d'exemple</p>
+      <button type="button" class="icon-btn border border-border bg-background" onclick="toggleTheme()" title="Basculer clair ou sombre" aria-label="Basculer clair ou sombre"><i data-lucide="sun-moon" class="size-4"></i></button>
+    </div>
+    <h1 class="text-[26px] font-semibold tracking-tight">Shift : la nuit entière sur un seul écran</h1>
+    <p class="lead">Trois machines, une timeline. Chaque barre est une tâche : la couleur dit l'état, la bande du haut dit le prix, les fils fins relient les dépendances. Rien à ouvrir pour comprendre la nuit.</p>
+  </header>
+
+  <section class="flex flex-col gap-4">
+    <div class="frame">
+      <div class="relative min-w-[1272px] p-6">
+
+        <!-- Screen header -->
+        <div class="flex h-5 items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="moon" class="size-3.5 text-muted-foreground"></i>
+            <span class="text-[13px] font-semibold">Nuit du 24 au 25 octobre</span>
+          </div>
+          <span class="text-[11px] text-muted-foreground">3 machines · 6 tâches</span>
+        </div>
+
+        <!-- Tariff band : peak vs off-peak, no words -->
+        <div class="relative ml-[168px] mt-4 h-2.5 w-[1056px] rounded-full bg-muted">
+          <div class="hatch absolute inset-y-0 rounded-full" style="left:288px; width:288px"></div>
+          <div class="hatch absolute inset-y-0 rounded-full" style="left:768px; width:288px"></div>
+        </div>
+
+        <!-- Hour axis -->
+        <div class="relative ml-[168px] mt-2 h-4 font-mono text-[10px] tabular-nums text-muted-foreground">
+          <span class="absolute -translate-x-1/2" style="left:0">22:00</span>
+          <span class="absolute -translate-x-1/2" style="left:96px">23:00</span>
+          <span class="absolute -translate-x-1/2" style="left:192px">00:00</span>
+          <span class="absolute -translate-x-1/2" style="left:288px">01:00</span>
+          <span class="absolute -translate-x-1/2" style="left:384px">02:00</span>
+          <span class="absolute -translate-x-1/2" style="left:480px">03:00</span>
+          <span class="absolute -translate-x-1/2" style="left:576px">04:00</span>
+          <span class="absolute -translate-x-1/2" style="left:672px">05:00</span>
+          <span class="absolute -translate-x-1/2" style="left:768px">06:00</span>
+          <span class="absolute -translate-x-1/2" style="left:864px">07:00</span>
+          <span class="absolute -translate-x-1/2" style="left:960px">08:00</span>
+          <span class="absolute -translate-x-1/2" style="left:1056px">09:00</span>
+        </div>
+
+        <!-- Chart -->
+        <div class="relative ml-[168px] mt-2 h-[198px] w-[1056px]">
+          <svg class="pointer-events-none absolute left-0 top-0" width="1056" height="198" aria-hidden="true">
+            <defs><marker id="arrg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="hsl(var(--muted-foreground))"></path></marker></defs>
+            <g stroke="hsl(var(--border))" stroke-width="1">
+              <line x1="96" y1="0" x2="96" y2="198"></line><line x1="288" y1="0" x2="288" y2="198"></line>
+              <line x1="384" y1="0" x2="384" y2="198"></line><line x1="480" y1="0" x2="480" y2="198"></line>
+              <line x1="576" y1="0" x2="576" y2="198"></line><line x1="672" y1="0" x2="672" y2="198"></line>
+              <line x1="768" y1="0" x2="768" y2="198"></line><line x1="864" y1="0" x2="864" y2="198"></line>
+              <line x1="960" y1="0" x2="960" y2="198"></line>
+            </g>
+            <line x1="192" y1="0" x2="192" y2="198" stroke="hsl(var(--muted-foreground))" stroke-opacity=".28" stroke-width="1"></line>
+            <line x1="0" y1="66" x2="1056" y2="66" stroke="hsl(var(--border))"></line>
+            <line x1="0" y1="132" x2="1056" y2="132" stroke="hsl(var(--border))"></line>
+            <g stroke="hsl(var(--muted-foreground))" stroke-opacity=".55" stroke-width="1.25" fill="none">
+              <path d="M144 44 C 230 62, 500 62, 584 44" marker-end="url(#arrg)"></path>
+              <path d="M72 176 C 94 192, 122 192, 144 176" marker-end="url(#arrg)"></path>
+              <path d="M768 44 C 804 62, 828 76, 828 100 C 828 124, 816 140, 792 151" marker-end="url(#arrg)"></path>
+            </g>
+          </svg>
+
+          <!-- Lane headers -->
+          <div class="absolute flex flex-col justify-center" style="left:-168px; top:0; height:66px; width:150px">
+            <span class="text-xs font-medium">local</span>
+            <span class="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full" style="background:hsl(var(--agent-claude))"></span>claude</span>
+          </div>
+          <div class="absolute flex flex-col justify-center" style="left:-168px; top:66px; height:66px; width:150px">
+            <span class="text-xs font-medium">nuc-salon</span>
+            <span class="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-idle"></span>codex</span>
+          </div>
+          <div class="absolute flex flex-col justify-center" style="left:-168px; top:132px; height:66px; width:150px">
+            <span class="text-xs font-medium">nuc-bureau</span>
+            <span class="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full" style="background:hsl(var(--agent-pi))"></span>pi</span>
+          </div>
+
+          <!-- local · claude -->
+          <div class="gbar gb-ok gb-proj" style="left:0; top:22px; width:144px"
+               data-tip data-name="Migrations SQL" data-time="22:00 – 23:30" data-state="Répondu" data-c="hsl(var(--ok))">
+            <span class="relative z-10 truncate">Migrations SQL</span>
+          </div>
+          <div class="gbar gb-run gb-proj group" style="left:584px; top:22px; width:184px"
+               data-tip data-name="Refonte facturier" data-time="04:05 – 06:00" data-state="En cours" data-c="hsl(var(--info))">
+            <span class="absolute inset-y-[3px] rounded-full" style="left:8px; width:57%; background:hsl(var(--info) / .22)"></span>
+            <i data-lucide="loader-circle" class="relative z-10 size-3 shrink-0 animate-spin motion-reduce:animate-none" style="color:hsl(var(--info))"></i>
+            <span class="relative z-10 truncate">Refonte facturier</span>
+            <span class="absolute right-0.5 top-1/2 z-10 -translate-y-1/2 text-info opacity-50 transition group-hover:opacity-100" title="Glisser pour décaler la fin"><i data-lucide="grip-vertical" class="size-3.5"></i></span>
+          </div>
+
+          <!-- nuc-salon · codex : one task, three phases -->
+          <div class="gbar gb-ok" style="left:48px; top:88px; width:176px; border-top-right-radius:0; border-bottom-right-radius:0"
+               data-tip data-name="Scraping prix" data-time="22:30 – 00:20" data-state="Répondu" data-c="hsl(var(--ok))">
+            <span class="relative z-10 truncate">Scraping prix</span>
+          </div>
+          <div class="gbar gb-park" style="left:224px; top:88px; width:352px; border-radius:0"
+               data-tip data-name="Scraping prix" data-time="00:20 – 04:00" data-state="Parqué : quota, reset 04:00" data-c="hsl(var(--warn))">
+            <i data-lucide="pause" class="relative z-10 size-3 shrink-0" style="color:hsl(var(--warn))"></i>
+            <span class="relative z-10 truncate text-muted-foreground">Scraping prix</span>
+          </div>
+          <div class="gbar gb-ok" style="left:576px; top:88px; width:240px; border-top-left-radius:0; border-bottom-left-radius:0"
+               data-tip data-name="Scraping prix" data-time="04:00 – 06:30" data-state="Repris · répondu" data-c="hsl(var(--ok))">
+            <span class="relative z-10 truncate">Scraping prix</span>
+          </div>
+
+          <!-- nuc-bureau · pi -->
+          <div class="gbar gb-ok" style="left:0; top:154px; width:72px"
+               data-tip data-name="Fixtures" data-time="22:00 – 22:45" data-state="Répondu" data-c="hsl(var(--ok))">
+            <span class="relative z-10 truncate">Fixtures</span>
+          </div>
+          <div class="gbar gb-ok gb-proj" style="left:144px; top:154px; width:336px"
+               data-tip data-name="Import clients" data-time="23:30 – 03:00" data-state="Répondu" data-c="hsl(var(--ok))">
+            <span class="relative z-10 truncate">Import clients</span>
+          </div>
+          <div class="gbar gb-retry" style="left:672px; top:154px; width:56px"
+               data-tip data-name="Refactoring CLI, 2ᵉ essai" data-time="05:00 – 05:35" data-state="2ᵉ essai" data-c="hsl(var(--warn))"></div>
+          <span class="absolute text-[10px] font-medium" style="left:668px; top:181px; width:64px; text-align:center; color:hsl(var(--warn))">2ᵉ essai</span>
+          <div class="gbar gb-ok" style="left:784px; top:154px; width:256px"
+               data-tip data-name="Refactoring CLI" data-time="06:10 – 08:50" data-state="Répondu" data-c="hsl(var(--ok))">
+            <span class="relative z-10 truncate">Refactoring CLI</span>
+          </div>
+
+          <span class="mk mk-at" style="left:296px; top:-62px">1</span>
+          <span class="mk mk-at" style="left:400px; top:66px">2</span>
+          <span class="mk mk-at" style="left:548px; top:-2px">3</span>
+          <span class="mk mk-at" style="left:838px; top:90px">4</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid gap-8 md:grid-cols-2">
+      <ul class="legend">
+        <li><span class="sw" style="background:hsl(var(--ok) / .15); border:1px solid hsl(var(--ok) / .5)"></span><span>Répondu</span></li>
+        <li><span class="sw" style="background:hsl(var(--info) / .13); border:1px solid hsl(var(--info) / .55)"></span><span>En cours, avec progression</span></li>
+        <li><span class="sw hatch" style="border:1px dashed hsl(var(--warn) / .6)"></span><span>Parqué : quota, reset à 04:00</span></li>
+        <li><span class="sw" style="border:1.5px solid hsl(var(--warn) / .85)"></span><span>2ᵉ essai</span></li>
+        <li><span class="sw hatch" style="height:10px; border-radius:999px"></span><span>Pic tarifaire (bande du haut), 1–4 h et 6–9 h</span></li>
+      </ul>
+      <ol class="flex flex-col gap-2.5">
+        <li class="note-item"><span class="mk">1</span><span>Le prix se lit sur une seule bande : hachures = pic, le reste est hors pic.</span></li>
+        <li class="note-item"><span class="mk">2</span><span>Scraping prix se parque seul à 00:20 et repart au reset de 04:00.</span></li>
+        <li class="note-item"><span class="mk">3</span><span>Le liseré bleu marque le projet « Refonte facturation » : trois tâches, deux machines.</span></li>
+        <li class="note-item"><span class="mk">4</span><span>Flèches fines = dépendances. Glisser la barre en cours décale toute la chaîne.</span></li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<div id="tip" class="rounded-lg border border-border bg-background px-3 py-2 shadow-lg">
+  <div class="text-xs font-medium" data-tt="name"></div>
+  <div class="mt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground" data-tt="time"></div>
+  <div class="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full" data-tt="c"></span><span data-tt="state"></span></div>
+</div>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+}
+
+// Sober tooltip: name, time range, state.
+const tip = document.querySelector('#tip');
+const tt = (k) => tip.querySelector(`[data-tt="${k}"]`);
+document.querySelectorAll('[data-tip]').forEach((el) => {
+  el.addEventListener('mouseenter', () => {
+    tt('name').textContent = el.dataset.name;
+    tt('time').textContent = el.dataset.time;
+    tt('state').textContent = el.dataset.state;
+    tt('c').style.background = el.dataset.c;
+    tip.style.opacity = 1;
+  });
+  el.addEventListener('mousemove', (e) => {
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - w - 10) + 'px';
+    tip.style.top = Math.max(e.clientY - h - 12, 8) + 'px';
+  });
+  el.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
+});
+
+lucide.createIcons();
+</script>
+</body>
+</html>

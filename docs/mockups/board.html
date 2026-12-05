@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko: Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',
+      card: 'hsl(var(--card))', canvas: 'hsl(var(--canvas))',
+      muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
+      accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--foreground))' },
+      primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
+      border: 'hsl(var(--border))', ring: 'hsl(var(--ring))'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root { --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%; }
+  .dark { --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%; }
+  body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+  .dot-grid { background-color: hsl(var(--canvas)); background-image: radial-gradient(hsl(var(--border)) 1px, transparent 1px); background-size: 20px 20px; }
+  kbd { display: inline-block; border-radius: 4px; border: 1px solid hsl(var(--border)); background: hsl(var(--muted)); padding: 0 6px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; line-height: 18px; color: hsl(var(--muted-foreground)); }
+</style>
+</head>
+<body class="h-screen overflow-hidden bg-background text-foreground antialiased">
+<div class="flex h-full flex-col">
+
+  <!-- Top bar -->
+  <header class="flex h-11 shrink-0 items-center gap-1 border-b border-border bg-background px-3">
+    <button class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" title="Collapse sidebar">
+      <i data-lucide="panel-left" class="size-4"></i>
+    </button>
+    <div class="flex items-center gap-1.5 px-1">
+      <i data-lucide="layers" class="size-4"></i>
+      <span class="text-[13px] font-semibold">Toko</span>
+    </div>
+    <button class="ml-1 flex items-center gap-1 rounded-md px-2 py-1 text-[13px] font-medium hover:bg-accent">
+      api-refactor
+      <i data-lucide="chevron-down" class="size-3.5 text-muted-foreground"></i>
+    </button>
+    <div class="flex min-w-0 flex-1 justify-center px-4">
+      <div class="flex h-7 w-[360px] items-center gap-2 rounded-md border border-border bg-muted/40 px-2.5 text-[13px] text-muted-foreground">
+        <i data-lucide="search" class="size-3.5 shrink-0"></i>
+        <span class="truncate">Search prompts...</span>
+        <span class="ml-auto flex shrink-0 items-center gap-1"><kbd>Ctrl</kbd><kbd>K</kbd></span>
+      </div>
+    </div>
+    <div class="flex shrink-0 items-center gap-1">
+      <span class="mr-1 flex items-center gap-1 text-xs text-muted-foreground"><i data-lucide="check" class="size-3.5"></i>Saved</span>
+      <button onclick="toggleTheme()" class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" title="Toggle theme">
+        <i data-lucide="sun-moon" class="size-4"></i>
+      </button>
+      <button class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" title="Settings">
+        <i data-lucide="settings" class="size-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <div class="flex min-h-0 flex-1">
+
+    <!-- Left sidebar -->
+    <aside class="flex w-[232px] shrink-0 flex-col border-r border-border bg-background px-3 py-3">
+      <button class="flex h-8 w-full items-center gap-2 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90">
+        <i data-lucide="plus" class="size-4"></i>
+        New card
+        <kbd class="ml-auto border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground">N</kbd>
+      </button>
+
+      <p class="px-2 pb-1 pt-4 text-[11px] font-medium text-muted-foreground">Boards</p>
+      <nav class="flex flex-col gap-0.5">
+        <a href="#" class="flex h-7 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-accent">
+          <i data-lucide="inbox" class="size-3.5 text-muted-foreground"></i>
+          Inbox
+          <span class="ml-auto text-xs text-muted-foreground">4</span>
+        </a>
+        <a href="#" class="flex h-7 items-center gap-2 rounded-md bg-accent px-2 text-[13px] font-medium">
+          <i data-lucide="folder" class="size-3.5 text-muted-foreground"></i>
+          api-refactor
+          <span class="ml-auto text-xs text-muted-foreground">12</span>
+        </a>
+        <a href="#" class="flex h-7 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-accent">
+          <i data-lucide="folder" class="size-3.5 text-muted-foreground"></i>
+          billing-ui
+          <span class="ml-auto text-xs text-muted-foreground">7</span>
+        </a>
+        <a href="#" class="flex h-7 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-accent">
+          <i data-lucide="folder" class="size-3.5 text-muted-foreground"></i>
+          herdr-notes
+          <span class="ml-auto text-xs text-muted-foreground">3</span>
+        </a>
+        <a href="#" class="mt-1 flex h-7 items-center rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">Archived boards</a>
+      </nav>
+
+      <p class="px-2 pb-1 pt-4 text-[11px] font-medium text-muted-foreground">Tags</p>
+      <nav class="flex flex-col gap-0.5">
+        <a href="#" class="flex h-7 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-accent">
+          <span class="size-1.5 rounded-full bg-orange-500"></span>backend
+          <span class="ml-auto text-xs text-muted-foreground">9</span>
+        </a>
+        <a href="#" class="flex h-7 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-accent">
+          <span class="size-1.5 rounded-full bg-violet-500"></span>frontend
+          <span class="ml-auto text-xs text-muted-foreground">6</span>
+        </a>
+        <a href="#" class="flex h-7 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-accent">
+          <span class="size-1.5 rounded-full bg-amber-500"></span>refactor
+          <span class="ml-auto text-xs text-muted-foreground">5</span>
+        </a>
+        <a href="#" class="flex h-7 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-accent">
+          <span class="size-1.5 rounded-full bg-teal-500"></span>e2e
+          <span class="ml-auto text-xs text-muted-foreground">3</span>
+        </a>
+        <a href="#" class="flex h-7 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-accent">
+          <span class="size-1.5 rounded-full bg-blue-500"></span>docs
+          <span class="ml-auto text-xs text-muted-foreground">4</span>
+        </a>
+        <a href="#" class="flex h-7 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-accent">
+          <span class="size-1.5 rounded-full bg-rose-500"></span>review
+          <span class="ml-auto text-xs text-muted-foreground">2</span>
+        </a>
+      </nav>
+
+      <div class="mt-auto border-t border-border pt-2">
+        <a href="#" class="flex h-7 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-accent">
+          <i data-lucide="library" class="size-3.5 text-muted-foreground"></i>
+          Library
+          <span class="ml-auto flex items-center gap-1"><kbd>Ctrl</kbd><kbd>L</kbd></span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Canvas -->
+    <main class="dot-grid relative min-w-0 flex-1 overflow-hidden">
+
+      <div class="pointer-events-none absolute left-5 top-4 flex items-center gap-1.5 text-xs text-muted-foreground/70">
+        <i data-lucide="mouse-pointer-click" class="size-3.5"></i>
+        Double-click to create a card
+      </div>
+
+      <!-- Card 1: selected, ready -->
+      <div class="absolute w-60 rounded-lg border border-border bg-card p-3 shadow-sm ring-2 ring-ring ring-offset-2 ring-offset-canvas" style="left:36px; top:56px">
+        <div class="flex items-center gap-2">
+          <span class="size-2 shrink-0 rounded-full bg-emerald-500" title="Ready"></span>
+          <p class="truncate text-[13px] font-medium">Refactor invoice service</p>
+          <span class="ml-auto flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground"><i data-lucide="message-square" class="size-3"></i>2</span>
+        </div>
+        <p class="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">Refactor <code class="font-mono text-[11px]">InvoiceService</code> in the Spring Boot backend. Split PDF generation from persistence. Keep the public REST API unchanged.</p>
+        <div class="mt-2 flex flex-wrap gap-1">
+          <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-orange-500"></span>backend</span>
+          <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-amber-500"></span>refactor</span>
+        </div>
+      </div>
+
+      <!-- Card 2: sent -->
+      <div class="absolute w-60 rounded-lg border border-border bg-card p-3 shadow-sm" style="left:300px; top:40px">
+        <div class="flex items-center gap-2">
+          <span class="size-2 shrink-0 rounded-full bg-sky-500" title="Sent"></span>
+          <p class="truncate text-[13px] font-medium">Fix N+1 query on customer list</p>
+        </div>
+        <p class="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">The endpoint <code class="font-mono text-[11px]">GET /api/customers</code> runs one query per customer to load contracts. Find the cause in <code class="font-mono text-[11px]">CustomerRepository</code>. Use a fetch join or an entity graph.</p>
+        <div class="mt-2 flex flex-wrap gap-1">
+          <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-orange-500"></span>backend</span>
+        </div>
+      </div>
+
+      <!-- Card 3: ready -->
+      <div class="absolute w-60 rounded-lg border border-border bg-card p-3 shadow-sm" style="left:544px; top:64px">
+        <div class="flex items-center gap-2">
+          <span class="size-2 shrink-0 rounded-full bg-emerald-500" title="Ready"></span>
+          <p class="truncate text-[13px] font-medium">Review checklist for pull requests</p>
+          <span class="ml-auto flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground"><i data-lucide="message-square" class="size-3"></i>1</span>
+        </div>
+        <p class="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">Review the diff for correctness first. Then check error handling at boundaries, tests for each new branch, and migrations. List findings by severity with file:line references.</p>
+        <div class="mt-2 flex flex-wrap gap-1">
+          <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-rose-500"></span>review</span>
+        </div>
+      </div>
+
+      <!-- Card 4: draft -->
+      <div class="absolute w-60 rounded-lg border border-border bg-card p-3 shadow-sm" style="left:48px; top:236px">
+        <div class="flex items-center gap-2">
+          <span class="size-2 shrink-0 rounded-full bg-zinc-400" title="Draft"></span>
+          <p class="truncate text-[13px] font-medium">Add e2e test for login</p>
+        </div>
+        <p class="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">Write a Playwright spec for the login flow: valid credentials, wrong password, locked account. Use the existing fixtures in <code class="font-mono text-[11px]">e2e/fixtures</code>. Do not run the tests.</p>
+        <div class="mt-2 flex flex-wrap gap-1">
+          <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-teal-500"></span>e2e</span>
+          <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-violet-500"></span>frontend</span>
+        </div>
+      </div>
+
+      <!-- Card 5: draft -->
+      <div class="absolute w-60 rounded-lg border border-border bg-card p-3 shadow-sm" style="left:296px; top:258px">
+        <div class="flex items-center gap-2">
+          <span class="size-2 shrink-0 rounded-full bg-zinc-400" title="Draft"></span>
+          <p class="truncate text-[13px] font-medium">Zod validation for invoice form</p>
+        </div>
+        <p class="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">Add zod validation to the invoice form in Next.js. Amount must be positive. Due date must be after issue date. Show errors under each field.</p>
+        <div class="mt-2 flex flex-wrap gap-1">
+          <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-violet-500"></span>frontend</span>
+        </div>
+      </div>
+
+      <!-- Card 10: archived -->
+      <div class="absolute w-60 rounded-lg border border-border bg-card p-3 opacity-60 shadow-sm" style="left:566px; top:208px">
+        <div class="flex items-center gap-2">
+          <span class="size-2 shrink-0 rounded-full bg-zinc-300 dark:bg-zinc-600" title="Archived"></span>
+          <p class="truncate text-[13px] font-medium">Old logging prompt</p>
+        </div>
+        <p class="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">Replace all <code class="font-mono text-[11px]">System.out</code> calls with SLF4J loggers.</p>
+        <div class="mt-2 flex flex-wrap gap-1">
+          <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-orange-500"></span>backend</span>
+        </div>
+      </div>
+
+      <!-- Card 6: ready -->
+      <div class="absolute w-60 rounded-lg border border-border bg-card p-3 shadow-sm" style="left:36px; top:404px">
+        <div class="flex items-center gap-2">
+          <span class="size-2 shrink-0 rounded-full bg-emerald-500" title="Ready"></span>
+          <p class="truncate text-[13px] font-medium">Help page for invoice export</p>
+        </div>
+        <p class="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">Update the in-app help for the invoice export. Explain the CSV and PDF formats. Add one mermaid diagram for the export flow.</p>
+        <div class="mt-2 flex flex-wrap gap-1">
+          <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-blue-500"></span>docs</span>
+        </div>
+      </div>
+
+      <!-- Frame: Plan billing refactor -->
+      <div class="absolute rounded-lg border border-dashed border-border bg-muted/40 p-3" style="left:16px; top:576px; width:768px">
+        <div class="flex items-center gap-2">
+          <p class="text-xs font-medium">Plan: billing refactor</p>
+          <span class="text-[11px] text-muted-foreground">3 cards</span>
+          <div class="ml-auto flex items-center gap-0.5">
+            <button class="flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground">
+              <i data-lucide="arrow-down-up" class="size-3"></i>
+              Manual order
+            </button>
+            <button class="flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+              <i data-lucide="chevron-down" class="size-3.5"></i>
+            </button>
+          </div>
+        </div>
+        <div class="mt-2 flex gap-3">
+          <div class="relative w-60 shrink-0 rounded-lg border border-border bg-card p-3 shadow-sm">
+            <span class="absolute -left-2 -top-2 flex size-5 items-center justify-center rounded-full border border-border bg-card text-[10px] font-medium shadow-sm">1</span>
+            <div class="flex items-center gap-2">
+              <span class="size-2 shrink-0 rounded-full bg-emerald-500" title="Ready"></span>
+              <p class="truncate text-[13px] font-medium">Explore the billing module</p>
+            </div>
+            <p class="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">Explore the billing module in read-only mode. List the main classes, their dependencies and the tests. Give file:line references.</p>
+            <div class="mt-2 flex flex-wrap gap-1">
+              <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-orange-500"></span>backend</span>
+            </div>
+          </div>
+          <div class="relative w-60 shrink-0 rounded-lg border border-border bg-card p-3 shadow-sm">
+            <span class="absolute -left-2 -top-2 flex size-5 items-center justify-center rounded-full border border-border bg-card text-[10px] font-medium shadow-sm">2</span>
+            <div class="flex items-center gap-2">
+              <span class="size-2 shrink-0 rounded-full bg-zinc-400" title="Draft"></span>
+              <p class="truncate text-[13px] font-medium">Propose a refactor plan</p>
+              <span class="ml-auto flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground"><i data-lucide="message-square" class="size-3"></i>1</span>
+            </div>
+            <p class="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">From the exploration report, propose a plan in 3 to 5 lots. Each lot has a scope, acceptance criteria and a test command.</p>
+            <div class="mt-2 flex flex-wrap gap-1">
+              <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-amber-500"></span>refactor</span>
+            </div>
+          </div>
+          <div class="relative w-60 shrink-0 rounded-lg border border-border bg-card p-3 shadow-sm">
+            <span class="absolute -left-2 -top-2 flex size-5 items-center justify-center rounded-full border border-border bg-card text-[10px] font-medium shadow-sm">3</span>
+            <div class="flex items-center gap-2">
+              <span class="size-2 shrink-0 rounded-full bg-zinc-400" title="Draft"></span>
+              <p class="truncate text-[13px] font-medium">Implement lot 1</p>
+            </div>
+            <p class="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">Implement lot 1 of the plan. Stay in the given scope. End with a report: files changed, tests run, open points.</p>
+            <div class="mt-2 flex flex-wrap gap-1">
+              <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-orange-500"></span>backend</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Context menu next to card 5 -->
+      <div class="absolute z-20 w-[272px] rounded-md border border-border bg-card p-1 shadow-lg" style="left:530px; top:330px">
+        <button class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-[13px] hover:bg-accent">
+          Edit
+          <kbd class="ml-auto">Enter</kbd>
+        </button>
+        <button class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-[13px] hover:bg-accent">
+          Duplicate
+          <span class="ml-auto flex items-center gap-1"><kbd>Ctrl</kbd><kbd>D</kbd></span>
+        </button>
+        <button class="flex w-full items-center gap-2 whitespace-nowrap rounded-sm px-2 py-1.5 text-left text-[13px] hover:bg-accent">
+          Copy as Markdown
+          <span class="ml-auto flex items-center gap-1"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>C</kbd></span>
+        </button>
+        <button class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-[13px] hover:bg-accent">
+          Set status
+          <i data-lucide="chevron-right" class="ml-auto size-3.5 text-muted-foreground"></i>
+        </button>
+        <button class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-[13px] hover:bg-accent">
+          Add tag
+          <i data-lucide="chevron-right" class="ml-auto size-3.5 text-muted-foreground"></i>
+        </button>
+        <button class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-[13px] hover:bg-accent">
+          Add to frame
+          <kbd class="ml-auto">G</kbd>
+        </button>
+        <button class="pointer-events-none flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-[13px] opacity-50">
+          Merge
+          <kbd class="ml-auto">M</kbd>
+        </button>
+        <div class="mx-1 my-1 h-px bg-border"></div>
+        <button class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-[13px] text-red-600 hover:bg-accent dark:text-red-400">
+          Archive
+          <kbd class="ml-auto">Delete</kbd>
+        </button>
+      </div>
+
+      <!-- Bottom-left toolbar -->
+      <div class="absolute bottom-4 left-4 z-10 flex h-8 items-center gap-0.5 rounded-md border border-border bg-card p-1 shadow-sm">
+        <button class="flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground" title="Undo (Ctrl Z)">
+          <i data-lucide="undo-2" class="size-3.5"></i>
+        </button>
+        <button class="flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground" title="Redo (Ctrl Shift Z)">
+          <i data-lucide="redo-2" class="size-3.5"></i>
+        </button>
+        <div class="mx-0.5 h-4 w-px bg-border"></div>
+        <button class="flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground" title="Zoom out">
+          <i data-lucide="zoom-out" class="size-3.5"></i>
+        </button>
+        <span class="w-9 text-center text-xs tabular-nums text-muted-foreground">75%</span>
+        <button class="flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground" title="Zoom in">
+          <i data-lucide="zoom-in" class="size-3.5"></i>
+        </button>
+        <button class="flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground" title="Fit to selection">
+          <i data-lucide="maximize" class="size-3.5"></i>
+        </button>
+      </div>
+
+      <!-- Minimap -->
+      <div class="absolute bottom-4 right-4 z-10 h-[120px] w-[180px] rounded-md border border-border bg-card shadow-sm">
+        <div class="absolute inset-1.5 rounded-sm">
+          <div class="absolute inset-0 rounded-sm border border-foreground/30 bg-foreground/5"></div>
+          <div class="absolute h-4 w-[50px] rounded-[2px] bg-muted-foreground/25" style="left:62px; top:5px"></div>
+          <div class="absolute h-4 w-[50px] rounded-[2px] bg-muted-foreground/25" style="left:113px; top:8px"></div>
+          <div class="absolute h-3 w-[50px] rounded-[2px] bg-muted-foreground/25" style="left:118px; top:26px"></div>
+          <div class="absolute h-4 w-[50px] rounded-[2px] bg-muted-foreground/25" style="left:10px; top:30px"></div>
+          <div class="absolute h-4 w-[50px] rounded-[2px] bg-muted-foreground/25" style="left:62px; top:33px"></div>
+          <div class="absolute h-4 w-[50px] rounded-[2px] bg-muted-foreground/25" style="left:7px; top:51px"></div>
+          <div class="absolute rounded-[2px] border border-dashed border-muted-foreground/40" style="left:3px; top:73px; width:160px; height:24px"></div>
+          <div class="absolute h-4 w-[50px] rounded-[2px] bg-muted-foreground/25" style="left:6px; top:78px"></div>
+          <div class="absolute h-4 w-[50px] rounded-[2px] bg-muted-foreground/25" style="left:58px; top:78px"></div>
+          <div class="absolute h-4 w-[50px] rounded-[2px] bg-muted-foreground/25" style="left:111px; top:78px"></div>
+          <div class="absolute h-4 w-[50px] rounded-[2px] bg-foreground/50" style="left:7px; top:7px"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Inspector -->
+    <aside class="flex w-[400px] shrink-0 flex-col border-l border-border bg-background">
+      <div class="flex items-center gap-1 px-4 pt-3">
+        <button class="mr-auto flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs font-medium hover:bg-accent">
+          <span class="size-2 rounded-full bg-emerald-500"></span>
+          Ready
+          <i data-lucide="chevron-down" class="size-3.5 text-muted-foreground"></i>
+        </button>
+        <button class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" title="Copy body">
+          <i data-lucide="copy" class="size-4"></i>
+        </button>
+        <button class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" title="Focus mode F">
+          <i data-lucide="maximize-2" class="size-4"></i>
+        </button>
+        <button class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" title="More">
+          <i data-lucide="more-horizontal" class="size-4"></i>
+        </button>
+        <button class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" title="Close">
+          <i data-lucide="x" class="size-4"></i>
+        </button>
+      </div>
+
+      <div class="px-4 pb-3 pt-3">
+        <h2 class="text-base font-medium leading-snug">Refactor invoice service</h2>
+        <p class="mt-1 text-xs text-muted-foreground">api-refactor, updated today 09:42</p>
+      </div>
+
+      <div class="flex items-center gap-4 border-b border-border px-4">
+        <button data-tab="editor" onclick="showTab('editor', this)" class="-mb-px border-b-2 border-foreground pb-2 pt-2 text-[13px] font-medium text-foreground">Editor</button>
+        <button data-tab="comments" onclick="showTab('comments', this)" class="-mb-px border-b-2 border-transparent pb-2 pt-2 text-[13px] text-muted-foreground hover:text-foreground">Comments <span class="rounded bg-muted px-1 py-0.5 text-[11px]">2</span></button>
+        <button data-tab="history" onclick="showTab('history', this)" class="-mb-px border-b-2 border-transparent pb-2 pt-2 text-[13px] text-muted-foreground hover:text-foreground">History</button>
+      </div>
+
+      <div class="flex min-h-0 flex-1 flex-col">
+        <!-- Editor panel -->
+        <div data-panel="editor" class="flex-1 overflow-y-auto px-4 py-4">
+          <h3 class="text-sm font-semibold">Goal</h3>
+          <p class="mt-1.5 text-[13px] leading-relaxed">Refactor <code class="rounded bg-muted px-1 py-0.5 font-mono text-xs">InvoiceService</code> in the Spring Boot backend. Split PDF generation from
+            <span class="relative inline-block"><span class="rounded-[2px] bg-sky-200/70 dark:bg-sky-400/30">persistence</span><span class="absolute bottom-full left-1/2 z-10 mb-1.5 flex -translate-x-1/2 items-center gap-0.5 rounded-md border border-border bg-card p-0.5 shadow-lg"><button class="flex size-6 items-center justify-center rounded-sm hover:bg-accent" title="Bold"><i data-lucide="bold" class="size-3.5"></i></button><button class="flex size-6 items-center justify-center rounded-sm hover:bg-accent" title="Italic"><i data-lucide="italic" class="size-3.5"></i></button><button class="flex size-6 items-center justify-center rounded-sm hover:bg-accent" title="Code"><i data-lucide="code" class="size-3.5"></i></button><button class="flex size-6 items-center justify-center rounded-sm hover:bg-accent" title="Link"><i data-lucide="link" class="size-3.5"></i></button><button class="flex size-6 items-center justify-center rounded-sm hover:bg-accent" title="Heading"><i data-lucide="heading" class="size-3.5"></i></button><button class="flex size-6 items-center justify-center rounded-sm hover:bg-accent" title="List"><i data-lucide="list" class="size-3.5"></i></button></span></span>.
+            Keep the public REST API unchanged.</p>
+          <h3 class="mt-5 text-sm font-semibold">Constraints</h3>
+          <ul class="mt-1.5 list-disc space-y-1 pl-5 text-[13px] leading-relaxed">
+            <li>Keep the public REST API unchanged</li>
+            <li>Do not change the database schema</li>
+            <li>Add unit tests for each new class</li>
+          </ul>
+          <h3 class="mt-5 text-sm font-semibold">Check</h3>
+          <pre class="mt-1.5 overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs leading-relaxed"><code>./mvnw test</code></pre>
+          <div class="mt-6 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+            <span class="text-xs text-muted-foreground">Tags</span>
+            <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-orange-500"></span>backend</span>
+            <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-amber-500"></span>refactor</span>
+            <button class="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-accent"><i data-lucide="plus" class="size-3"></i>Add tag</button>
+          </div>
+        </div>
+
+        <!-- Comments panel -->
+        <div data-panel="comments" class="hidden flex-1 overflow-y-auto px-4 py-4">
+          <div class="flex gap-2.5">
+            <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-medium">Y</span>
+            <div>
+              <p class="text-xs"><span class="font-medium">You</span> <span class="text-muted-foreground">today 09:44</span></p>
+              <p class="mt-0.5 text-[13px] leading-relaxed">Split by module first, then by layer. That order worked well on the catalog service.</p>
+            </div>
+          </div>
+          <div class="mt-4 flex gap-2.5">
+            <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-medium">Y</span>
+            <div>
+              <p class="text-xs"><span class="font-medium">You</span> <span class="text-muted-foreground">today 09:51</span></p>
+              <p class="mt-0.5 text-[13px] leading-relaxed">Remember: schema changes are frozen until the 2.4 release.</p>
+            </div>
+          </div>
+          <div class="mt-4 rounded-md border border-border px-3 py-2 text-[13px] text-muted-foreground">Add a comment...</div>
+        </div>
+
+        <!-- History panel -->
+        <div data-panel="history" class="hidden flex-1 overflow-y-auto px-4 py-2">
+          <div class="flex items-center gap-3 border-b border-border py-2.5">
+            <div>
+              <p class="text-[13px]">Manual edit</p>
+              <p class="text-[11px] text-muted-foreground">today 10:02</p>
+            </div>
+            <span class="ml-auto text-xs text-muted-foreground">84 words</span>
+            <span class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">Current</span>
+          </div>
+          <div class="flex items-center gap-3 border-b border-border py-2.5">
+            <div>
+              <p class="text-[13px]">Manual edit</p>
+              <p class="text-[11px] text-muted-foreground">today 09:42</p>
+            </div>
+            <span class="ml-auto text-xs text-muted-foreground">81 words</span>
+            <button class="rounded-md border border-border px-2 py-1 text-xs hover:bg-accent">Restore</button>
+          </div>
+          <div class="flex items-center gap-3 border-b border-border py-2.5">
+            <div>
+              <p class="text-[13px]">Manual edit</p>
+              <p class="text-[11px] text-muted-foreground">yesterday 17:20</p>
+            </div>
+            <span class="ml-auto text-xs text-muted-foreground">64 words</span>
+            <button class="rounded-md border border-border px-2 py-1 text-xs hover:bg-accent">Restore</button>
+          </div>
+          <div class="flex items-center gap-3 py-2.5">
+            <div>
+              <p class="text-[13px]">Manual edit</p>
+              <p class="text-[11px] text-muted-foreground">Sep 12 16:05</p>
+            </div>
+            <span class="ml-auto text-xs text-muted-foreground">31 words</span>
+            <button class="rounded-md border border-border px-2 py-1 text-xs hover:bg-accent">Restore</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 border-t border-border px-4 py-2.5">
+        <span class="text-xs text-muted-foreground">84 words</span>
+        <button class="ml-auto flex items-center gap-2 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-accent">
+          <i data-lucide="clipboard" class="size-3.5"></i>
+          Copy as Markdown
+          <span class="flex items-center gap-1"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>C</kbd></span>
+        </button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  function showTab(name, btn) {
+    document.querySelectorAll('[data-panel]').forEach(function (p) {
+      p.classList.toggle('hidden', p.getAttribute('data-panel') !== name);
+    });
+    document.querySelectorAll('[data-tab]').forEach(function (b) {
+      var active = b === btn;
+      b.classList.toggle('border-foreground', active);
+      b.classList.toggle('border-transparent', !active);
+      b.classList.toggle('text-foreground', active);
+      b.classList.toggle('font-medium', active);
+      b.classList.toggle('text-muted-foreground', !active);
+    });
+  }
+</script>
+<script>
+  try { if (localStorage.getItem('pf-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+  function toggleTheme() {
+    const dark = document.documentElement.classList.toggle('dark');
+    try { localStorage.setItem('pf-theme', dark ? 'dark' : 'light'); } catch (e) {}
+  }
+  lucide.createIcons();
+</script>
+</body>
+</html>

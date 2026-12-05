@@ -1,0 +1,8 @@
+{
+  "name": "Neon",
+  "version": "0.1.0",
+  "kind": "skin",
+  "entry": "style.css",
+  "description": "A neon look for the dark mode: deep blue background, cyan and pink lights.",
+  "permissions": []
+}

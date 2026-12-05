@@ -1,0 +1,33 @@
+/* Styles of the Agent view. /_sdk/ui.css gives the font, the colors of the theme and the .tk-* classes. */
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 0; }
+h1 { margin: 0; font-size: 16px; }
+h2 { margin: 20px 0 8px; font-size: 12px; font-weight: 600; color: var(--toko-muted-foreground, #71717a); }
+main { padding: 4px 20px 20px; }
+.setting { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.muted { color: var(--toko-muted-foreground, #71717a); }
+
+/* CHANGE HERE: the size of the cards. */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+
+.agent {
+  display: flex; flex-direction: column; gap: 6px; padding: 12px; min-width: 0; box-sizing: border-box;
+  font: inherit; text-align: left; color: inherit; cursor: pointer;
+  background: var(--toko-card, #fff); border: 1px solid var(--toko-border, #e4e4e7); border-radius: 10px;
+}
+.agent:hover { border-color: var(--toko-muted-foreground, #71717a); }
+.agent:focus-visible { outline: none; box-shadow: var(--tk-ring); }
+.agent .top { display: flex; align-items: center; gap: 8px; }
+.agent .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.agent .name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent .meta { color: var(--toko-muted-foreground, #71717a); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The state label. CHANGE HERE: the look of each state. */
+.state {
+  align-self: flex-start; padding: 0 8px; font-size: 11.5px; border-radius: 999px;
+  color: var(--toko-muted-foreground, #71717a); background: var(--toko-muted, #f4f4f5);
+}
+.agent.working .state { color: var(--toko-primary-foreground, #fafafa); background: var(--toko-primary, #18181b); }
+.agent.blocked { border-color: var(--toko-destructive, #dc2626); }
+.agent.blocked .state { color: #fff; background: var(--toko-destructive, #dc2626); }
+.agent.done .state { color: var(--toko-foreground, #09090b); background: transparent; box-shadow: inset 0 0 0 1px var(--toko-border, #e4e4e7); }
+.agent.idle, .agent.unknown { opacity: 0.85; }

@@ -1,0 +1,7 @@
+{
+  "name": "Aquarium",
+  "version": "0.1.0",
+  "kind": "view",
+  "description": "Each agent is a fish. Working fish swim fast, idle fish rest near the bottom, blocked fish glow red.",
+  "permissions": ["read"]
+}

@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Toko</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #1b1d24;
+        animation: fade-in 200ms ease-out;
+      }
+      svg {
+        width: 480px;
+        height: auto;
+      }
+      /* A halo keeps the logo readable on any wallpaper. SVG filters: WebKitGTK ignores CSS
+         filter functions on inner SVG elements. */
+      .word {
+        filter: url(#halo-light);
+      }
+      .stones {
+        filter: url(#shadow);
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          color: #f4f4f5;
+        }
+        .word {
+          filter: url(#halo-dark);
+        }
+        .stones {
+          filter: url(#glow);
+        }
+      }
+      /* The splash opens on TOOK: the K and the last O sit swapped and the two O have pupils.
+         The eyes look at the fire, the right O winks, then the letters go to their places (TOKO).
+         Run of 2 s: look at the fire 10 to 40 %, wink 45 to 65 % (closed 50 to 60 %), pupils off
+         65 to 70 %, swap 70 to 85 %. Same swap path and look offset as toko-swap in src/styles.css. */
+      .o,
+      .pupil {
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+      .pupil {
+        opacity: 0;
+      }
+      .k {
+        animation: swap-k 2s ease-in-out;
+      }
+      .o {
+        animation: swap-o 2s ease-in-out;
+      }
+      .pupil {
+        animation: pupil 2s ease-in-out;
+      }
+      .pupil.right {
+        animation-name: pupil-wink;
+      }
+      /* The fire grows from the ember while the eyes look at it and stays lit until the splash closes.
+         Same flames, light and sparks as the logo (toko-fire in src/styles.css). */
+      .toko-fire,
+      .toko-flame,
+      .toko-spark {
+        transform-box: fill-box;
+        transform-origin: 50% 100%;
+      }
+      .toko-fire {
+        opacity: 0;
+        animation: fire 0.6s ease-out 0.2s forwards;
+      }
+      .toko-heat {
+        opacity: 0;
+        animation: heat 0.6s ease-out 0.2s forwards;
+      }
+      .toko-light {
+        mix-blend-mode: screen;
+      }
+      .toko-flame {
+        animation: flicker 0.4s ease-in-out infinite alternate;
+      }
+      /* Child 1 of .toko-fire is the glow: the flames are children 2 to 4. */
+      .toko-flame:nth-child(3) {
+        animation-duration: 0.33s;
+        animation-direction: alternate-reverse;
+      }
+      .toko-flame:nth-child(4) {
+        animation-duration: 0.47s;
+      }
+      .toko-spark {
+        opacity: 0;
+        animation: spark 1.4s ease-out infinite;
+      }
+      .toko-spark:nth-of-type(1) { --dx: -5px; animation-delay: 0.3s; }
+      .toko-spark:nth-of-type(2) { --dx: 3px; animation-delay: 0.6s; animation-duration: 1.7s; }
+      .toko-spark:nth-of-type(3) { --dx: 7px; animation-delay: 0.9s; }
+      .toko-spark:nth-of-type(4) { --dx: -2px; animation-delay: 0.45s; animation-duration: 1.2s; }
+      .toko-spark:nth-of-type(5) { --dx: 4px; animation-delay: 0.75s; animation-duration: 1.6s; }
+      @keyframes fire {
+        from { opacity: 0; transform: scale(0.3, 0); }
+        20% { opacity: 1; }
+        to { opacity: 1; transform: scale(1, 1); }
+      }
+      @keyframes heat {
+        to { opacity: 1; }
+      }
+      @keyframes flicker {
+        from { transform: scale(1, 1) skewX(0deg); }
+        to { transform: scale(0.92, 1.12) skewX(-4deg); }
+      }
+      @keyframes spark {
+        0% { opacity: 0; transform: translate(0, 0) scale(1); }
+        15% { opacity: 1; }
+        100% { opacity: 0; transform: translate(var(--dx), -34px) scale(0.4); }
+      }
+      @keyframes swap-k {
+        0%, 70% { transform: translate(130px, 0); }
+        77.5% { transform: translate(65px, 50px); }
+        85%, 100% { transform: translate(0, 0); }
+      }
+      @keyframes swap-o {
+        0%, 45%, 65%, 70% { transform: translate(-114px, 0) scaleY(1); }
+        50%, 60% { transform: translate(-114px, 0) scaleY(0.1); }
+        77.5% { transform: translate(-57px, -50px) scaleY(1); }
+        85%, 100% { transform: translate(0, 0) scaleY(1); }
+      }
+      @keyframes pupil {
+        0%, 65% { opacity: 1; }
+        70%, 100% { opacity: 0; }
+        0%, 10%, 45%, 100% { transform: translateX(0); }
+        17.5%, 40% { transform: translateX(-13px); }
+      }
+      @keyframes pupil-wink {
+        0%, 65% { opacity: 1; }
+        70%, 100% { opacity: 0; }
+        0%, 10%, 45%, 65%, 100% { transform: translateX(0) scaleY(1); }
+        17.5%, 40% { transform: translateX(-13px) scaleY(1); }
+        50%, 60% { transform: translateX(0) scaleY(0.1); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .k,
+        .o,
+        .pupil,
+        .toko-flame,
+        .toko-spark {
+          animation: none;
+        }
+        /* The fire shows lit at once, without growth. */
+        .toko-fire,
+        .toko-heat {
+          animation-duration: 1ms;
+          animation-delay: 0s;
+        }
+      }
+      @keyframes fade-in {
+        from {
+          opacity: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 360" role="img" aria-label="Toko">
+      <defs>
+        <radialGradient id="toko-glow">
+          <stop offset="0" stop-color="#f5a54a" stop-opacity="0.55"/>
+          <stop offset="0.6" stop-color="#f5a54a" stop-opacity="0.18"/>
+          <stop offset="1" stop-color="#f5a54a" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="halo-light" x="-20%" y="-40%" width="140%" height="180%">
+          <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#ffffff" flood-opacity="0.85" />
+        </filter>
+        <filter id="halo-dark" x="-20%" y="-40%" width="140%" height="180%">
+          <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#000000" flood-opacity="0.85" />
+        </filter>
+        <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+          <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000000" flood-opacity="0.25" />
+        </filter>
+        <filter id="glow" x="-20%" y="-20%" width="140%" height="150%">
+          <feDropShadow dx="0" dy="0" stdDeviation="10" flood-color="#ffffff" flood-opacity="0.35" />
+        </filter>
+      </defs>
+      <g class="stones" transform="translate(185,180) scale(2.4) translate(-64.44,-31.17)">
+        <path fill="#494331" opacity="0.1" d="m60.544,33.611c-11.046,0-23.194,6.974-23.194,8.189c0,0.581,1.44,3.029,4.152,5.424c-15.164,0.686-40.072,3.1-39.072,7.188c0.341,1.395,9.625,7.923,21.499,7.923c11.874,0,33.816-3.367,35.228-3.629c3.337-0.618,5.953-0.129,7.949-0.777c7.116,0.94,14.612,1.671,19.094,1.671c5.535,0,29.326-0.259,30.599-0.578c1.522-0.382,7.777-9.799,12.089-13.725c-3.1-3.671-10.955-8.639-10.955-8.639c-16.687-1.578-24.612-0.489-32.864-0.712c-1.215-0.033-13.479-2.333-24.525-2.333z"/>
+        <g transform="translate(-36.867118,-81.151589)">
+          <g stroke-linejoin="round" stroke-linecap="round" transform="matrix(0.25524501,0,0,0.14420528,-46.151121,74.229734)">
+            <path d="m 510,55 70,-7 45,47 9,105 -12,95 -57,35 -70,-4 -23,-56 -6,-140 z" fill="#8e8471"/>
+            <polygon points="495,326 472,270 480,215 525,250" fill="#7e7562"/>
+            <polygon points="565,330 495,326 505,300 540,302" fill="#494331"/>
+            <path d="M 625,95 547.09775,163.59355 484.95205,98.304021 510,55 580,48 Z" fill="#a49a83"/>
+            <polygon points="592,142 555,140 580,48 625,95" fill="#b0a58d"/>
+            <path transform="translate(0.06859075,-0.16297938)" d="M 545,165 571.4622,142.83682 625,95 l 9,105 -12,95 -57,35 z" fill="#5b5341"/>
+          </g>
+          <!-- Hearth between the back stone and the two front stones: an ember, and the fire with its glow. Mark units. -->
+          <g transform="translate(36.867118,81.151589)">
+            <polygon points="50,51 53,47.5 57,46.5 61,48 63,51" fill="#a5432a"/>
+            <polygon points="54,51 56,48.5 59,49 60,51" fill="#d9793a"/>
+            <g class="toko-fire">
+              <ellipse class="toko-glow" cx="56" cy="34" rx="26" ry="20" fill="url(#toko-glow)"/>
+              <g class="toko-flame">
+                <polygon points="46,50 46,42 48,34 51,42 51,50" fill="#b8502b"/>
+              </g>
+              <g class="toko-flame">
+                <polygon points="61,50 62,40 66,30 67,42 66,50" fill="#c4602f"/>
+                <polygon points="61,50 62,40 66,30 64,50" fill="#df8a3e"/>
+              </g>
+              <g class="toko-flame">
+                <polygon points="48,50 49,38 53,26 56,12 59,24 63,34 65,50" fill="#c4602f"/>
+                <polygon points="48,50 49,38 53,26 56,12 56,50" fill="#df8a3e"/>
+                <polygon points="52,50 53,40 56,30 58,40 60,50" fill="#f0c06a"/>
+                <polygon points="53,50 54,42 56,34 56,50" fill="#f7dc9a"/>
+              </g>
+            </g>
+          </g>
+          <g stroke-linejoin="round" stroke-linecap="round" transform="matrix(0.26458333,0,0,0.1454831,17.023369,92.396165)">
+            <path d="m 110,60 80,-15 40,45 10,190 -40,50 -80,2 L 85,295 75,140 Z" fill="#8e8471"/>
+            <polygon points="135,240 120,332 85,295 90,210" fill="#7e7562"/>
+            <polygon points="110,60 190,45 230,90 170,130 105,105" fill="#a49a83"/>
+            <polygon points="230,90 196,140 170,130 190,45" fill="#b0a58d"/>
+            <path d="M 200,330 196.03809,140.25074 230,90 240,280 Z" fill="#5b5341"/>
+            <path d="M 106.73015,103.96057 170,130 l 26,10" fill="none" stroke="#b3a88f" stroke-width="2.5"/>
+          </g>
+          <g stroke-linejoin="round" stroke-linecap="round" transform="matrix(0.24520931,0,0,0.1461602,35.787098,88.616602)">
+            <path d="m 330,68 62,-18 36,38 8,92 -8,120 -58,32 -65,-4 -23,-58 -6,-120 z" fill="#8e8471"/>
+            <polygon points="288,210 330,245 305,328 282,270" fill="#7e7562"/>
+            <path d="M 428,88 368,128 307.46808,102.61587 330,68 392,50 Z" fill="#a49a83"/>
+            <polygon points="392,50 428,88 398,138 368,128" fill="#b0a58d"/>
+            <path transform="matrix(0.90644596,0,0,0.9402087,30.023651,8.7693901)" d="m 358.48963,163.17993 -84.74125,-15.98306 30.77096,-45.68119 79.13213,32.77977 z" fill="#a49a83"/>
+            <polygon transform="translate(0.3917371,0.24304237)" points="428,88 436,180 428,300 370,332 350,165" fill="#5b5341"/>
+          </g>
+          <!-- Heat in front of the stones: a soft light on their faces and sparks that fly up. -->
+          <g transform="translate(36.867118,81.151589)" class="toko-heat">
+            <ellipse class="toko-light" cx="56" cy="36" rx="36" ry="26" fill="url(#toko-glow)" opacity="0.6"/>
+            <polygon class="toko-spark" points="50.5,22 52,20 53.5,22 52,24" fill="#f7c66a"/>
+            <polygon class="toko-spark" points="53.5,16 55,14 56.5,16 55,18" fill="#f29a45"/>
+            <polygon class="toko-spark" points="56.5,21 58,19 59.5,21 58,23" fill="#f7c66a"/>
+            <polygon class="toko-spark" points="52.5,25 54,23 55.5,25 54,27" fill="#f29a45"/>
+            <polygon class="toko-spark" points="55.5,19 57,17 58.5,19 57,21" fill="#f7c66a"/>
+          </g>
+        </g>
+      </g>
+
+      <g class="word" transform="translate(672,180) scale(1.2) translate(-232,-51)"
+         fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M0,12 H90"/>
+        <path d="M45,12 V88"/>
+        <circle cx="182" cy="52" r="38"/>
+        <g class="k">
+          <path d="M274,12 V88"/>
+          <path d="M326,12 L274,64"/>
+          <path d="M298,40 L334,88"/>
+        </g>
+        <circle class="o" cx="426" cy="52" r="38"/>
+        <!-- Pupils of the two O once they sit side by side (x 182 and 426 - 114). -->
+        <circle class="pupil" cx="182" cy="52" r="11" fill="currentColor" stroke="none"/>
+        <circle class="pupil right" cx="312" cy="52" r="11" fill="currentColor" stroke="none"/>
+      </g>
+    </svg>
+  </body>
+</html>

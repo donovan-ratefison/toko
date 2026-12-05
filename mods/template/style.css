@@ -1,0 +1,74 @@
+/* Styles of the mod page.
+ *
+ * A skin mod is only this file: set "kind": "skin" in mod.json, delete index.html and main.js,
+ * and write rules for the Toko window here (for example the variables --background, --foreground,
+ * --card, --primary, --border on :root and .dark). Read AGENTS.md, section "Skin".
+ *
+ * In a page mod, the SDK sets the Toko colors as variables: --toko-background, --toko-foreground,
+ * --toko-card, --toko-primary, --toko-primary-foreground, --toko-muted, --toko-muted-foreground,
+ * --toko-border, --toko-accent, --toko-destructive. They follow the light and dark mode of Toko.
+ */
+:root {
+  font: 14px/1.5 system-ui, sans-serif;
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  background: var(--toko-background, Canvas);
+  color: var(--toko-foreground, CanvasText);
+}
+
+main {
+  max-width: 640px;
+  margin: 32px auto;
+  padding: 0 16px;
+}
+
+h1 {
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--toko-border, #8884);
+  border-radius: 8px;
+  background: var(--toko-card, transparent);
+}
+
+li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--toko-border, #8884);
+}
+
+li:first-child {
+  border-top: none;
+}
+
+.muted {
+  color: var(--toko-muted-foreground, GrayText);
+}
+
+.state {
+  font-size: 12px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--toko-muted, #8882);
+  color: var(--toko-muted-foreground, inherit);
+}
+
+.state.working {
+  background: var(--toko-primary, #888);
+  color: var(--toko-primary-foreground, #fff);
+}
+
+.state.blocked {
+  background: var(--toko-destructive, #d33);
+  color: #fff;
+}

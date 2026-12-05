@@ -1,0 +1,8 @@
+{
+  "name": "Chart",
+  "version": "0.1.0",
+  "kind": "card",
+  "cardTag": "chart",
+  "description": "A bar chart in each card with the tag chart, from the lines \"label: number\" of the card.",
+  "permissions": ["read"]
+}

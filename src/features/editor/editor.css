@@ -1,0 +1,276 @@
+/* Styles for the editor content (.toko-prose) only.
+   Variables come from src/styles.css (design section 7.2). */
+
+.toko-prose {
+  min-height: 240px;
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.toko-prose:focus {
+  outline: none;
+}
+
+.toko-prose h1 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.toko-prose h2 {
+  margin-top: 20px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.toko-prose h3 {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.toko-prose p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.toko-prose ul {
+  list-style: disc;
+  padding-left: 20px;
+}
+
+.toko-prose ol {
+  list-style: decimal;
+  padding-left: 20px;
+}
+
+.toko-prose code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.toko-prose pre {
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.toko-prose blockquote {
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+
+.toko-prose hr {
+  border-top: 1px solid var(--border);
+}
+
+.toko-prose a {
+  text-decoration: underline;
+}
+
+/* Placeholder (Placeholder extension, design 9.1): shown on the first
+   paragraph when the whole document is empty. */
+.toko-prose p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--muted-foreground);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Focus variant (design 9.3): 16px text, h1 24px. */
+.toko-prose-focus {
+  font-size: 16px;
+}
+
+.toko-prose-focus p {
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.toko-prose-focus h1 {
+  font-size: 24px;
+}
+
+/* Read-only markdown of an expanded card on the board (UI feedback): the .toko-prose
+   rules at the card text size, without the editor min-height. */
+.toko-prose-card {
+  color: var(--foreground);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.toko-prose-card h1,
+.toko-prose-card h2,
+.toko-prose-card h3 {
+  margin-top: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.toko-prose-card p + p,
+.toko-prose-card ul,
+.toko-prose-card ol,
+.toko-prose-card pre,
+.toko-prose-card blockquote,
+.toko-prose-card hr,
+.toko-prose-card img {
+  margin-top: 6px;
+}
+
+.toko-prose-card ul {
+  list-style: disc;
+  padding-left: 16px;
+}
+
+.toko-prose-card ol {
+  list-style: decimal;
+  padding-left: 16px;
+}
+
+.toko-prose-card li + li {
+  margin-top: 2px;
+}
+
+.toko-prose-card code {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.toko-prose-card pre {
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  /* Long lines wrap inside the card: a code block must not push past the card edge. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.toko-prose-card pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.toko-prose-card blockquote {
+  padding-left: 8px;
+  border-left: 2px solid var(--border);
+  color: var(--muted-foreground);
+}
+
+.toko-prose-card hr {
+  border-top: 1px solid var(--border);
+}
+
+.toko-prose-card a {
+  text-decoration: underline;
+}
+
+/* A card link opens the card in a floating editor. */
+.toko-prose a[href^="#card-"],
+.toko-prose-card a[href^="#card-"] {
+  cursor: pointer;
+}
+
+.toko-prose-card img {
+  max-width: 100%;
+  border-radius: 4px;
+}
+
+.toko-prose-card > :first-child {
+  margin-top: 0;
+}
+
+/* Task list (TaskList, TaskItem): a checkbox in front of each item, no bullet.
+   A checked item is struck through. On the board card the checkbox is read-only. */
+.toko-prose ul[data-type="taskList"],
+.toko-prose-card ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.toko-prose ul[data-type="taskList"] li,
+.toko-prose-card ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.toko-prose ul[data-type="taskList"] li > label,
+.toko-prose-card ul[data-type="taskList"] li > label {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 1.6em;
+}
+
+.toko-prose ul[data-type="taskList"] li > div,
+.toko-prose-card ul[data-type="taskList"] li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.toko-prose ul[data-type="taskList"] input[type="checkbox"],
+.toko-prose-card ul[data-type="taskList"] input[type="checkbox"] {
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.toko-prose-card ul[data-type="taskList"] input[type="checkbox"] {
+  pointer-events: none;
+}
+
+.toko-prose ul[data-type="taskList"] li[data-checked="true"] > div,
+.toko-prose-card ul[data-type="taskList"] li[data-checked="true"] > div {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+/* Table (TableKit): agent replies often hold one. A wide table scrolls inside the editor or the card. */
+.toko-prose table,
+.toko-prose-card table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.toko-prose-card table {
+  margin-top: 6px;
+}
+
+.toko-prose th,
+.toko-prose td,
+.toko-prose-card th,
+.toko-prose-card td {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.toko-prose-card th,
+.toko-prose-card td {
+  padding: 2px 6px;
+}
+
+.toko-prose th,
+.toko-prose-card th {
+  background: var(--muted);
+  font-weight: 600;
+}
+
+.toko-prose td p,
+.toko-prose th p {
+  font-size: inherit;
+}

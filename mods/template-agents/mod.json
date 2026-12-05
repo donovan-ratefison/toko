@@ -1,0 +1,7 @@
+{
+  "name": "Agent view",
+  "version": "0.1.0",
+  "kind": "view",
+  "description": "A card for each agent, with its state and its unread conversations. Click a card to open the chat.",
+  "permissions": ["read", "write"]
+}

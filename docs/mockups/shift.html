@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko vue Shift : cinq directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',
+      card: 'hsl(var(--card))', canvas: 'hsl(var(--canvas))',
+      muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
+      accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--foreground))' },
+      primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
+      border: 'hsl(var(--border))', ring: 'hsl(var(--ring))'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root { --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%; }
+  .dark { --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%; }
+  body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+</style>
+</head>
+<body class="bg-background text-foreground">
+<main class="mx-auto max-w-[960px] px-6 py-12">
+
+  <header class="flex items-start justify-between">
+    <div>
+      <h1 class="text-xl font-semibold">Vue Shift : cinq directions</h1>
+      <p class="mt-1 text-[13px] text-muted-foreground">Exploration, 2026-10-25. La timeline globale des runs de nuit : plusieurs agents, plusieurs machines, dépendances, quotas, heures hors pic. Mêmes données d'exemple partout ; choisis une direction UI/UX. La direction E est le planificateur en mode édition, validé à part avec ses propres données.</p>
+    </div>
+    <button class="rounded-md border border-border p-2 hover:bg-accent" onclick="toggleTheme()" title="Changer de thème"><i data-lucide="sun-moon" class="size-4"></i></button>
+  </header>
+
+  <div class="mt-8 grid grid-cols-2 gap-4">
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="shift-a-gantt.html">
+      <p class="text-[14px] font-medium">A · Gantt épuré multi-machines</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Toute la nuit tient d'un coup d'œil : trois machines sur une seule timeline, où le prix, les quotas et les dépendances se lisent en couleur et en hachures avant même de survoler une barre.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">shift-a-gantt.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="shift-b-run.html">
+      <p class="text-[14px] font-medium">B · Vue projet / run</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">On ne surveille pas des machines, on suit un projet : l'arbre du run à gauche raconte les enchaînements, la nuit à droite les exécute, et la machine ne reste qu'une puce sur la barre.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">shift-b-run.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="shift-c-nuit.html">
+      <p class="text-[14px] font-medium">C · Agenda de la nuit</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">La nuit comme un agenda qu'on feuillette : les heures en marge, les pics tarifaires en filigrane, une colonne par machine, et trois lignes de récit racontent toute la page.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">shift-c-nuit.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="shift-d-focus.html">
+      <p class="text-[14px] font-medium">D · Focus, une chose à la fois</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">La nuit entière d'un coup d'œil, et une seule tâche en grand quand on en veut une : un clic ouvre le panneau, le reste s'estompe. Rien d'autre à lire, jamais.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">shift-d-focus.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="shift-e-planner.html">
+      <p class="text-[14px] font-medium">E · Planificateur (mode édition)</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Préparer des chips « carte · agent » dans la pile, les poser au drag sur les lignes d'agents, hold en cascade, et lire d'un coup d'œil l'écart entre le plan fantôme et le réel, envois manuels compris.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">shift-e-planner.html</p>
+    </a>
+  </div>
+
+  <p class="mt-6 text-[13px] text-muted-foreground">Le contexte complet de l'exploration (tarifs hors pic, quotas, DAG, phasage) est dans <span class="font-mono text-xs">docs/runs-de-nuit.md</span>. <a class="underline hover:text-foreground" href="index.html">Retour aux mockups</a>.</p>
+
+</main>
+<script>
+  try { if (localStorage.getItem('pf-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+  function toggleTheme() {
+    const dark = document.documentElement.classList.toggle('dark');
+    try { localStorage.setItem('pf-theme', dark ? 'dark' : 'light'); } catch (e) {}
+  }
+  lucide.createIcons();
+</script>
+</body>
+</html>

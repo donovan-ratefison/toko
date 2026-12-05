@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko Shift : vue projet / run</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)',
+      card: 'hsl(var(--card) / <alpha-value>)', canvas: 'hsl(var(--canvas) / <alpha-value>)', page: 'hsl(var(--page) / <alpha-value>)',
+      muted: { DEFAULT: 'hsl(var(--muted) / <alpha-value>)', foreground: 'hsl(var(--muted-foreground) / <alpha-value>)' },
+      accent: { DEFAULT: 'hsl(var(--accent) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)' },
+      primary: { DEFAULT: 'hsl(var(--primary) / <alpha-value>)', foreground: 'hsl(var(--primary-foreground) / <alpha-value>)' },
+      border: 'hsl(var(--border) / <alpha-value>)', ring: 'hsl(var(--ring) / <alpha-value>)',
+      ok: 'hsl(var(--ok) / <alpha-value>)', info: 'hsl(var(--info) / <alpha-value>)', warn: 'hsl(var(--warn) / <alpha-value>)', idle: 'hsl(var(--idle) / <alpha-value>)'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Vue projet / run : à gauche l'arbre du run, à droite la nuit. La machine est une puce sur la barre. */
+  :root {
+    --page: 240 6% 94%; --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --marker: 221 83% 53%;
+    --ok: 152 69% 31%; --info: 201 90% 40%; --warn: 30 92% 38%; --idle: 240 4% 62%;
+    --agent-claude: 20 80% 44%; --agent-pi: 262 56% 52%;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%; color-scheme: dark;
+  } }
+  :root[data-theme="dark"] {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%; color-scheme: dark;
+  }
+  body { background: hsl(var(--page)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    padding-block: 40px 56px; -webkit-font-smoothing: antialiased; }
+
+  .frame { overflow-x: auto; border-radius: 12px; border: 1px solid hsl(var(--border)); background: hsl(var(--background));
+    box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 12px 32px -12px rgb(0 0 0 / .12); }
+  .kicker { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: hsl(var(--muted-foreground)); }
+  .icon-btn { display: inline-flex; width: 24px; height: 24px; flex: none; align-items: center; justify-content: center;
+    border-radius: 6px; color: hsl(var(--muted-foreground)); }
+  .icon-btn:hover { background: hsl(var(--accent)); color: hsl(var(--foreground)); }
+  .dot { width: 7px; height: 7px; flex: none; border-radius: 999px; }
+  .agent-fill-claude { background: hsl(var(--agent-claude)); }
+  .agent-fill-pi { background: hsl(var(--agent-pi)); }
+  .agent-fill-codex { background: hsl(var(--idle)); }
+
+  /* Pastilles d'annotation. */
+  .mk { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px;
+    background: hsl(var(--marker)); color: #fff; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+    flex-shrink: 0; box-shadow: 0 0 0 3px hsl(var(--marker) / .18); }
+  .mk-at { position: absolute; z-index: 30; }
+
+  /* Arbre du run. */
+  .tcard { position: relative; display: block; width: 100%; text-align: left; padding: 7px 10px;
+    border-radius: 9px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); box-shadow: 0 1px 2px rgb(0 0 0 / .04); }
+  .tcard:hover { border-color: hsl(var(--muted-foreground) / .4); }
+  .tcard.sel { border-color: hsl(var(--foreground) / .45); box-shadow: 0 0 0 3px hsl(var(--foreground) / .07); }
+  .tcard.ghost { background: transparent; border-style: dashed; opacity: .55; box-shadow: none; }
+  .twig { position: relative; margin-left: 22px; }
+  .twig::before { content: ""; position: absolute; left: -12px; top: -10px; width: 1px; height: 33px; background: hsl(var(--border)); }
+  .twig::after { content: ""; position: absolute; left: -12px; top: 23px; width: 12px; height: 1px; background: hsl(var(--border)); }
+
+  /* Timeline : une rangée par tâche, barres en absolu dans le couloir. */
+  .trow { position: relative; display: flex; align-items: center; height: 46px; padding-right: 4px;
+    border-radius: 8px; cursor: pointer; transition: opacity .15s ease, background .15s ease; }
+  .trow:hover { background: hsl(var(--accent) / .55); }
+  .trow.lit { background: hsl(var(--accent)); }
+  .trow.dim { opacity: .22; }
+  .trow.ghosted .tlabel, .trow.ghosted .lane { opacity: .55; }
+  .trow.ghosted.lit .tlabel, .trow.ghosted.lit .lane { opacity: 1; }
+  .lane { position: relative; flex: 1; height: 100%; }
+  .bar { position: absolute; top: 50%; transform: translateY(-50%); height: 24px; display: flex; align-items: center;
+    gap: 6px; padding: 0 8px; border-radius: 6px; white-space: nowrap;
+    font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .bar-ok { background: hsl(var(--ok) / .13); border: 1px solid hsl(var(--ok) / .45); color: hsl(var(--ok)); }
+  .bar-info { background: hsl(var(--info) / .12); border: 1px solid hsl(var(--info) / .5); color: hsl(var(--info)); }
+  .bar-parked { background: repeating-linear-gradient(-55deg, hsl(var(--warn) / .16) 0 5px, hsl(var(--warn) / .04) 5px 10px);
+    border: 1px solid hsl(var(--warn) / .55); color: hsl(var(--warn)); }
+  .bar-retry { background: hsl(var(--warn) / .05); border: 1px dashed hsl(var(--warn) / .6); color: hsl(var(--warn)); }
+  .mchip { position: absolute; top: 50%; transform: translateY(-50%); border-radius: 4px; padding: 1px 5px;
+    background: hsl(var(--muted)); color: hsl(var(--muted-foreground));
+    font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9px; font-weight: 500; white-space: nowrap; }
+  .mchip-in { position: static; top: auto; transform: none; }
+  .tlabel { display: flex; width: 132px; flex: none; align-items: center; gap: 6px; padding-right: 12px; }
+  .band { position: absolute; top: 0; bottom: 0;
+    background: repeating-linear-gradient(-55deg, hsl(var(--warn) / .07) 0 4px, transparent 4px 9px);
+    border-left: 1px solid hsl(var(--warn) / .22); }
+  .grid-v { position: absolute; top: 0; bottom: 0; width: 1px; background: hsl(var(--border)); opacity: .6; }
+
+  .spin-slow { animation: spin 2.4s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin-slow { animation: none; } }
+
+  /* Pastilles de la légende. */
+  .sw { display: inline-block; width: 26px; height: 13px; flex: none; border-radius: 4px; margin-top: 2px; }
+  .sw-ok { background: hsl(var(--ok) / .13); border: 1px solid hsl(var(--ok) / .45); }
+  .sw-info { background: hsl(var(--info) / .12); border: 1px solid hsl(var(--info) / .5); }
+  .sw-parked { background: repeating-linear-gradient(-55deg, hsl(var(--warn) / .16) 0 5px, hsl(var(--warn) / .04) 5px 10px); border: 1px solid hsl(var(--warn) / .55); }
+  .sw-retry { background: hsl(var(--warn) / .05); border: 1px dashed hsl(var(--warn) / .6); }
+  .sw-pic { background: repeating-linear-gradient(-55deg, hsl(var(--warn) / .07) 0 4px, transparent 4px 9px); border: 1px solid hsl(var(--warn) / .22); }
+</style>
+</head>
+<body>
+<div class="mx-auto flex max-w-[1240px] flex-col gap-8 px-4">
+
+  <!-- Intro -->
+  <header class="flex flex-col gap-3">
+    <div class="flex items-start gap-3">
+      <p class="kicker min-w-0 flex-1">Maquette d'exploration · Vue Shift · B, projet / run · données d'exemple</p>
+      <button type="button" class="icon-btn border border-border bg-background" onclick="toggleTheme()" title="Basculer clair ou sombre" aria-label="Basculer clair ou sombre"><i data-lucide="sun-moon" class="size-4"></i></button>
+    </div>
+    <h1 class="text-[26px] font-semibold tracking-tight">Shift : suivre un run, pas des machines</h1>
+    <p class="max-w-[72ch] text-[13px] leading-relaxed text-muted-foreground">La nuit, plusieurs agents enchaînent des tâches liées sur plusieurs machines. Ici, on suit un projet : à gauche le run et son arbre de dépendances, à droite la nuit qui se déroule. La machine tient dans une puce sur la barre.</p>
+  </header>
+
+  <!-- Écran -->
+  <div class="frame">
+    <div class="flex min-w-[1128px] flex-col">
+      <div class="flex h-11 shrink-0 items-center gap-2.5 border-b border-border px-4">
+        <i data-lucide="moon" class="size-3.5 shrink-0 text-muted-foreground"></i>
+        <span class="text-[13px] font-medium">Nuit du sam. 24 au dim. 25</span>
+        <span class="mx-1 h-4 w-px bg-border"></span>
+        <button type="button" class="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md border border-border bg-background px-2 text-[11px] font-medium hover:bg-accent">
+          <i data-lucide="folder-kanban" class="size-3 text-muted-foreground"></i>Refonte facturation<i data-lucide="chevron-down" class="size-3 opacity-50"></i>
+        </button>
+      </div>
+
+      <div class="flex items-start gap-5 p-4">
+        <!-- Colonne gauche : le run -->
+        <aside class="w-[240px] shrink-0">
+          <div class="ml-6">
+            <p class="kicker relative" style="margin-left:-30px; padding-left:30px"><span class="mk mk-at" style="left:0; top:-1px">1</span>Run</p>
+            <h2 class="mt-0.5 text-[15px] font-semibold tracking-tight">Refonte facturation</h2>
+          </div>
+          <div class="mt-3 ml-6 flex flex-col gap-[10px]">
+            <button type="button" class="tcard" data-task="migrations" title="claude · local · 22:00–23:30 · répondu">
+              <span class="mk mk-at" style="left:-30px; top:13px">2</span>
+              <span class="flex items-center gap-1.5">
+                <span class="dot agent-fill-claude"></span>
+                <span class="min-w-0 flex-1 truncate text-[12.5px] font-medium">Migrations SQL</span>
+                <i data-lucide="check" class="size-3.5 shrink-0 text-ok"></i>
+              </span>
+              <span class="mt-0.5 block pl-[13px] text-[10.5px] text-muted-foreground">Répondu · <span class="font-mono tabular-nums">22:00–23:30</span></span>
+            </button>
+            <div class="twig">
+              <button type="button" class="tcard" data-task="facturier" title="claude · local · 04:05–06:00 · en cours · dépend de Migrations SQL">
+                <span class="flex items-center gap-1.5">
+                  <span class="dot agent-fill-claude"></span>
+                  <span class="min-w-0 flex-1 truncate text-[12.5px] font-medium">Refonte facturier</span>
+                  <i data-lucide="loader-circle" class="size-3.5 shrink-0 spin-slow text-info"></i>
+                </span>
+                <span class="mt-0.5 block pl-[13px] text-[10.5px] text-muted-foreground">En cours · <span class="font-mono tabular-nums">04:05–06:00</span></span>
+              </button>
+              <div class="twig mt-[10px]">
+                <button type="button" class="tcard ghost" data-task="cli" title="pi · nuc-bureau · 2e essai 05:00–05:35 · 06:10–08:50 · répondu · dépend de Refonte facturier">
+                  <span class="flex items-center gap-1.5">
+                    <span class="dot agent-fill-pi"></span>
+                    <span class="min-w-0 flex-1 truncate text-[12.5px] font-medium">Refactoring CLI</span>
+                    <i data-lucide="check" class="size-3.5 shrink-0 text-ok"></i>
+                    <i data-lucide="rotate-cw" class="size-3 shrink-0 text-warn"></i>
+                  </span>
+                  <span class="mt-0.5 block pl-[13px] text-[10.5px] text-muted-foreground">Répondu · 2<sup>e</sup> essai · <span class="font-mono tabular-nums">06:10–08:50</span></span>
+                </button>
+              </div>
+            </div>
+            <button type="button" class="tcard ghost" data-task="fixtures" title="pi · nuc-bureau · 22:00–22:45 · répondu">
+              <span class="flex items-center gap-1.5">
+                <span class="dot agent-fill-pi"></span>
+                <span class="min-w-0 flex-1 truncate text-[12.5px] font-medium">Fixtures</span>
+                <i data-lucide="check" class="size-3.5 shrink-0 text-ok"></i>
+              </span>
+              <span class="mt-0.5 block pl-[13px] text-[10.5px] text-muted-foreground">Répondu · <span class="font-mono tabular-nums">22:00–22:45</span></span>
+            </button>
+            <div class="twig">
+              <button type="button" class="tcard" data-task="import" title="pi · nuc-bureau · 23:30–03:00 · répondu · dépend de Fixtures">
+                <span class="flex items-center gap-1.5">
+                  <span class="dot agent-fill-pi"></span>
+                  <span class="min-w-0 flex-1 truncate text-[12.5px] font-medium">Import clients</span>
+                  <i data-lucide="check" class="size-3.5 shrink-0 text-ok"></i>
+                </span>
+                <span class="mt-0.5 block pl-[13px] text-[10.5px] text-muted-foreground">Répondu · <span class="font-mono tabular-nums">23:30–03:00</span></span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Colonne droite : la nuit -->
+        <div class="min-w-0 flex-1">
+          <div class="relative">
+            <!-- Fond : heures + plages plein tarif -->
+            <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+              <div class="grid-v" style="left:9.091%"></div><div class="grid-v" style="left:18.182%"></div>
+              <div class="grid-v" style="left:27.273%"></div><div class="grid-v" style="left:36.364%"></div>
+              <div class="grid-v" style="left:45.455%"></div><div class="grid-v" style="left:54.545%"></div>
+              <div class="grid-v" style="left:63.636%"></div><div class="grid-v" style="left:72.727%"></div>
+              <div class="grid-v" style="left:81.818%"></div><div class="grid-v" style="left:90.909%"></div>
+              <div class="band" style="left:27.273%; width:27.273%"><span class="absolute left-1.5 top-[21px] text-[8.5px] font-medium uppercase tracking-[0.14em]" style="color:hsl(var(--warn)/.65)">pic</span></div>
+              <div class="band" style="left:72.727%; width:27.273%"><span class="absolute left-1.5 top-[21px] text-[8.5px] font-medium uppercase tracking-[0.14em]" style="color:hsl(var(--warn)/.65)">pic</span></div>
+            </div>
+
+            <div class="relative">
+              <!-- Règle -->
+              <div class="relative h-[18px] font-mono text-[10px] tabular-nums text-muted-foreground" aria-hidden="true">
+                <span class="absolute top-0" style="left:0">22:00</span>
+                <span class="absolute top-0 -translate-x-1/2" style="left:18.182%">00:00</span>
+                <span class="absolute top-0 -translate-x-1/2" style="left:36.364%">02:00</span>
+                <span class="absolute top-0 -translate-x-1/2" style="left:54.545%">04:00</span>
+                <span class="absolute top-0 -translate-x-1/2" style="left:72.727%">06:00</span>
+                <span class="absolute top-0 -translate-x-1/2" style="left:90.909%">08:00</span>
+                <span class="absolute top-0 -translate-x-full" style="left:100%">09:00</span>
+              </div>
+
+              <!-- Une rangée par tâche, la machine en puce -->
+              <div class="trow ghosted" data-task="fixtures" title="Fixtures · pi · nuc-bureau · 22:00–22:45 · répondu">
+                <span class="tlabel"><span class="dot agent-fill-pi"></span><span class="min-w-0 truncate text-[11.5px]">Fixtures</span></span>
+                <span class="lane">
+                  <span class="bar bar-ok" style="left:0%; width:6.818%"></span>
+                  <span class="mchip" style="left:calc(6.818% + 6px)">nuc-bureau</span>
+                </span>
+              </div>
+              <div class="trow" data-task="migrations" title="Migrations SQL · claude · local · 22:00–23:30 · répondu">
+                <span class="tlabel"><span class="dot agent-fill-claude"></span><span class="min-w-0 truncate text-[11.5px] font-medium">Migrations SQL</span></span>
+                <span class="lane">
+                  <span class="bar bar-ok" style="left:0%; width:13.636%">22:00–23:30</span>
+                  <span class="mchip" style="left:calc(13.636% + 6px)">local</span>
+                </span>
+              </div>
+              <div class="trow ghosted" data-task="scraping" title="Scraping prix · codex · nuc-salon · 22:30–00:20 répondu · parqué quota 00:20–04:00 · reprise 04:00–06:30 répondu">
+                <span class="tlabel"><span class="dot agent-fill-codex"></span><span class="min-w-0 truncate text-[11.5px]">Scraping prix</span></span>
+                <span class="lane">
+                  <span class="bar bar-ok" style="left:4.545%; width:16.667%">22:30–00:20</span>
+                  <span class="bar bar-parked" style="left:21.212%; width:33.333%">
+                    <i data-lucide="pause" class="size-3 shrink-0"></i>00:20–04:00<span class="mchip mchip-in ml-auto">nuc-salon</span>
+                  </span>
+                  <span class="bar bar-ok" style="left:54.545%; width:22.727%"><i data-lucide="rotate-cw" class="size-3 shrink-0"></i>04:00–06:30</span>
+                </span>
+                <span class="mk mk-at" style="left:calc(132px + (100% - 132px) * 0.80); top:13px">3</span>
+              </div>
+              <div class="trow" data-task="import" title="Import clients · pi · nuc-bureau · 23:30–03:00 · répondu · dépend de Fixtures">
+                <span class="tlabel"><span class="dot agent-fill-pi"></span><span class="min-w-0 truncate text-[11.5px] font-medium">Import clients</span></span>
+                <span class="lane">
+                  <span class="bar bar-ok" style="left:13.636%; width:31.818%">23:30–03:00<span class="mchip mchip-in ml-auto">nuc-bureau</span></span>
+                  <span class="mk mk-at" style="left:calc(45.455% + 6px); top:13px">4</span>
+                </span>
+              </div>
+              <div class="trow" data-task="facturier" title="Refonte facturier · claude · local · 04:05–06:00 · en cours · dépend de Migrations SQL">
+                <span class="tlabel"><span class="dot agent-fill-claude"></span><span class="min-w-0 truncate text-[11.5px] font-medium">Refonte facturier</span></span>
+                <span class="lane">
+                  <span class="bar bar-info" style="left:55.303%; width:17.424%"><i data-lucide="loader-circle" class="size-3 shrink-0 spin-slow"></i>04:05–06:00</span>
+                  <span class="mchip" style="left:calc(72.727% + 6px)">local</span>
+                </span>
+              </div>
+              <div class="trow ghosted" data-task="cli" title="Refactoring CLI · pi · nuc-bureau · 2e essai 05:00–05:35 · 06:10–08:50 répondu · dépend de Refonte facturier">
+                <span class="tlabel"><span class="dot agent-fill-pi"></span><span class="min-w-0 truncate text-[11.5px]">Refactoring CLI</span></span>
+                <span class="lane">
+                  <span class="bar bar-retry" style="left:63.636%; width:5.303%"><i data-lucide="rotate-cw" class="size-3 shrink-0"></i></span>
+                  <span class="bar bar-ok" style="left:74.242%; width:24.242%">06:10–08:50<span class="mchip mchip-in ml-auto">nuc-bureau</span></span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Annotations + légende -->
+  <div class="grid gap-x-10 gap-y-4 md:grid-cols-2">
+    <ol class="flex max-w-[52ch] flex-col gap-1.5 text-xs leading-relaxed text-muted-foreground">
+      <li class="flex gap-2.5"><span class="mk">1</span><span>Le run regroupe les tâches du projet et leurs dépendances, pas les machines.</span></li>
+      <li class="flex gap-2.5"><span class="mk">2</span><span>Cliquez une carte : elle se surligne dans la nuit, le reste s'estompe.</span></li>
+      <li class="flex gap-2.5"><span class="mk">3</span><span>Quota atteint : la tâche se parque jusqu'au reset de 04:00.</span></li>
+      <li class="flex gap-2.5"><span class="mk">4</span><span>Hors projet : atténué, pas masqué. La machine tient dans la puce de la barre.</span></li>
+    </ol>
+    <ol class="flex max-w-[52ch] flex-col gap-1.5 text-xs leading-relaxed text-muted-foreground">
+      <li class="flex gap-2.5"><span class="sw sw-ok"></span><span>Répondu</span></li>
+      <li class="flex gap-2.5"><span class="sw sw-info"></span><span>En cours</span></li>
+      <li class="flex gap-2.5"><span class="sw sw-parked"></span><span>Parqué quota · reset 04:00</span></li>
+      <li class="flex gap-2.5"><span class="sw sw-retry"></span><span>2<sup>e</sup> essai</span></li>
+      <li class="flex gap-2.5"><span class="sw sw-pic"></span><span>Plein tarif 01:00–04:00 · 06:00–09:00, hors pic moins cher</span></li>
+    </ol>
+  </div>
+</div>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+}
+
+// Clic sur une carte de l'arbre ou une rangée de la nuit : la tâche se surligne, le reste s'estompe.
+let current = null;
+function applyFocus() {
+  document.querySelectorAll('.trow').forEach((r) => {
+    r.classList.toggle('lit', !!current && r.dataset.task === current);
+    r.classList.toggle('dim', !!current && r.dataset.task !== current);
+  });
+  document.querySelectorAll('.tcard').forEach((c) => {
+    c.classList.toggle('sel', !!current && c.dataset.task === current);
+  });
+}
+document.querySelectorAll('[data-task]').forEach((el) => {
+  el.addEventListener('click', () => {
+    const id = el.dataset.task;
+    current = current === id && el.classList.contains('tcard') ? null : id;
+    applyFocus();
+  });
+});
+
+lucide.createIcons();
+</script>
+</body>
+</html>

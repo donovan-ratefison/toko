@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Hello</title>
+    <style>
+      :root { color-scheme: light dark; font: 14px/1.5 system-ui, sans-serif; }
+      body { background: var(--toko-background, Canvas); color: var(--toko-foreground, CanvasText); max-width: 640px; margin: 32px auto; padding: 0 16px; }
+      h1 { font-size: 20px; margin: 0 0 16px; }
+      h2 { font-size: 15px; margin: 24px 0 8px; }
+      ul { padding: 0; list-style: none; border: 1px solid #8884; border-radius: 6px; }
+      li { display: flex; justify-content: space-between; padding: 6px 12px; border-top: 1px solid #8884; }
+      li:first-child { border-top: none; }
+      li span { opacity: 0.6; }
+      label { display: block; margin: 8px 0 4px; }
+      textarea, select { width: 100%; box-sizing: border-box; font: inherit; padding: 6px 8px; border: 1px solid #8886; border-radius: 6px; background: transparent; color: inherit; }
+      textarea { min-height: 96px; resize: vertical; }
+      button { margin-top: 8px; font: inherit; padding: 6px 14px; border: 1px solid #8886; border-radius: 6px; background: #8882; color: inherit; cursor: pointer; }
+      #status { min-height: 1.5em; }
+      .error { color: var(--toko-destructive, #d33); }
+    </style>
+  </head>
+  <body>
+    <h1>Hello from a view mod</h1>
+
+    <h2>Boards</h2>
+    <ul id="boards"><li>Loading...</li></ul>
+    <button type="button" id="refresh">Refresh</button>
+
+    <h2>Capture a card</h2>
+    <label for="board">Board</label>
+    <select id="board"></select>
+    <label for="text">Text</label>
+    <textarea id="text" placeholder="Write a card. Ctrl+Enter creates it."></textarea>
+    <button type="button" id="capture">Create card</button>
+    <p id="status" role="status"></p>
+
+    <script src="/_sdk/toko.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>

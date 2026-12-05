@@ -1,0 +1,34 @@
+{
+  "agents": [
+    { "hostId": "local", "paneId": "w1:p1", "name": "api-server", "hostLabel": "This computer", "place": "shop / main",
+      "kind": "claude", "status": "working", "color": "blue", "colorHex": "#6fa8e8", "queued": 0,
+      "cwd": "/home/me/dev/shop", "project": "shop" },
+    { "hostId": "local", "paneId": "w1:p2", "name": "web-client", "hostLabel": "This computer", "place": "shop / main",
+      "kind": "codex", "status": "blocked", "color": "orange", "colorHex": "#f4a259", "queued": 1,
+      "cwd": "/home/me/dev/shop", "project": "shop" },
+    { "hostId": "local", "paneId": "w2:p1", "name": "docs-writer", "hostLabel": "This computer", "place": "website / docs",
+      "kind": "pi", "status": "done", "color": "teal", "colorHex": "#4fc9b8", "queued": 0,
+      "cwd": "/home/me/dev/website", "project": "website" },
+    { "hostId": "tower", "paneId": "w1:p1", "name": "test-runner", "hostLabel": "tower", "place": "ci / main",
+      "kind": "claude", "status": "idle", "color": null, "colorHex": "#a993e6", "queued": 0,
+      "cwd": null, "project": null }
+  ],
+  "threads": [
+    { "rootCardId": "t1-1", "leafCardId": "t1-2", "title": "Add the payment endpoint", "lastText": "The endpoint is ready. I added 4 tests.",
+      "lastRole": "api-server", "agentLabel": "api-server", "status": "replied", "updatedAt": "2026-11-14T09:30:00.000Z",
+      "messageCount": 2, "boardId": "board-1", "boardName": "Inbox", "agentStatus": "working", "archived": false,
+      "agent": { "hostId": "local", "paneId": "w1:p1" }, "unread": true },
+    { "rootCardId": "t2-1", "leafCardId": "t2-2", "title": "Fix the cart page", "lastText": "Can I delete the old cart component?",
+      "lastRole": "web-client", "agentLabel": "web-client", "status": "replied", "updatedAt": "2026-11-14T09:20:00.000Z",
+      "messageCount": 2, "boardId": "board-1", "boardName": "Inbox", "agentStatus": "blocked", "archived": false,
+      "agent": { "hostId": "local", "paneId": "w1:p2" }, "unread": true },
+    { "rootCardId": "t3-1", "leafCardId": "t3-2", "title": "Style the cart page", "lastText": "The new styles are in cart.css.",
+      "lastRole": "web-client", "agentLabel": "web-client", "status": "replied", "updatedAt": "2026-11-14T08:50:00.000Z",
+      "messageCount": 2, "boardId": "board-1", "boardName": "Inbox", "agentStatus": "blocked", "archived": false,
+      "agent": { "hostId": "local", "paneId": "w1:p2" }, "unread": true },
+    { "rootCardId": "t4-1", "leafCardId": "t4-2", "title": "Rewrite the install guide", "lastText": "The guide is done.",
+      "lastRole": "docs-writer", "agentLabel": "docs-writer", "status": "replied", "updatedAt": "2026-11-14T08:00:00.000Z",
+      "messageCount": 2, "boardId": "board-1", "boardName": "Inbox", "agentStatus": "done", "archived": false,
+      "agent": { "hostId": "local", "paneId": "w2:p1" }, "unread": false }
+  ]
+}

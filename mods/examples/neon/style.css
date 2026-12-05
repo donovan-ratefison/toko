@@ -1,0 +1,54 @@
+/* Neon: a skin. Toko loads this file in its window, after its own styles.
+ *
+ * It changes the Toko color variables (src/styles.css). The root element <html> has the class
+ * "dark" in dark mode and the attribute data-color-theme. The color themes set the same variables
+ * with stronger selectors, so each value here has !important.
+ *
+ * Dark mode: the full neon look. Light mode: only the accent colors change, for readability.
+ */
+
+:root.dark {
+  --background: #0a0a16 !important;
+  --foreground: #e6edff !important;
+  --card: #10101f !important;
+  --card-foreground: #e6edff !important;
+  --canvas: #06060f !important;
+  --popover: #10101f !important;
+  --popover-foreground: #e6edff !important;
+  --muted: #1a1a30 !important;
+  --muted-foreground: #a3acd1 !important;
+  --secondary: #1a1a30 !important;
+  --secondary-foreground: #e6edff !important;
+  --accent: #1d1838 !important;
+  --accent-foreground: #f5d0fe !important;
+  --primary: #22d3ee !important;
+  --primary-foreground: #04131a !important;
+  --ring: #f472b6 !important;
+  --border: #2b2650 !important;
+  --input: #2b2650 !important;
+  --destructive: #ff4d6d !important;
+  --destructive-foreground: #ffffff !important;
+
+  /* Board backgrounds: cyan grid, pink notebook margin. */
+  --canvas-blueprint: #070b1a !important;
+  --grid-minor: rgb(34 211 238 / 10%) !important;
+  --grid-major: rgb(34 211 238 / 22%) !important;
+  --canvas-notebook: #0c0c1a !important;
+  --notebook-line: rgb(34 211 238 / 12%) !important;
+  --notebook-margin: rgb(244 114 182 / 35%) !important;
+}
+
+:root:not(.dark) {
+  --primary: #c026d3 !important;
+  --primary-foreground: #ffffff !important;
+  --ring: #0891b2 !important;
+}
+
+/* A soft glow on the primary buttons. A filter, not a box-shadow: the focus rings stay visible. */
+:root.dark .bg-primary {
+  filter: drop-shadow(0 0 6px rgb(34 211 238 / 55%));
+}
+
+::selection {
+  background: rgb(244 114 182 / 40%);
+}

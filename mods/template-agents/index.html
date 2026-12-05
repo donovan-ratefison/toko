@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Agent view</title>
+    <!-- The SDK styles (.tk-* classes) first, then the styles of this mod. -->
+    <link rel="stylesheet" href="/_sdk/ui.css">
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <header>
+      <h1>Agents</h1>
+      <label class="setting">
+        <input type="checkbox" id="group" disabled>
+        Group by project
+      </label>
+    </header>
+    <main id="agents"><p class="muted">Loading...</p></main>
+    <!-- The SDK first (window.toko), then the UI kit (toko.ui), then the script of the mod. -->
+    <script src="/_sdk/toko.js"></script>
+    <script src="/_sdk/ui.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko piles : replier une conversation d'agents</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)',
+      card: 'hsl(var(--card) / <alpha-value>)', canvas: 'hsl(var(--canvas) / <alpha-value>)', page: 'hsl(var(--page) / <alpha-value>)',
+      muted: { DEFAULT: 'hsl(var(--muted) / <alpha-value>)', foreground: 'hsl(var(--muted-foreground) / <alpha-value>)' },
+      accent: { DEFAULT: 'hsl(var(--accent) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)' },
+      primary: { DEFAULT: 'hsl(var(--primary) / <alpha-value>)', foreground: 'hsl(var(--primary-foreground) / <alpha-value>)' },
+      border: 'hsl(var(--border) / <alpha-value>)', ring: 'hsl(var(--ring) / <alpha-value>)',
+      marker: 'hsl(var(--marker) / <alpha-value>)', term: 'hsl(var(--term) / <alpha-value>)',
+      ok: 'hsl(var(--ok) / <alpha-value>)', info: 'hsl(var(--info) / <alpha-value>)', warn: 'hsl(var(--warn) / <alpha-value>)', idle: 'hsl(var(--idle) / <alpha-value>)',
+      tip: { DEFAULT: 'hsl(var(--tip) / <alpha-value>)', foreground: 'hsl(var(--tip-foreground) / <alpha-value>)' },
+      tpl: 'hsl(var(--tpl) / <alpha-value>)'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Layout: annotated app screens on a quiet page. Toko shadcn tokens, semantic state colors, one marker hue for annotations.
+     Agent colors (--agent-*) and the red string are the only fixed colors. */
+  :root {
+    --page: 240 6% 94%; --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --marker: 221 83% 53%; --term: 240 6% 97.5%;
+    --ok: 152 69% 31%; --info: 201 90% 40%; --warn: 30 92% 38%; --idle: 240 4% 62%;
+    --tip: 43 96% 56%; --tip-foreground: 240 6% 10%; --tpl: 228 32% 52%;
+    --agent-claude: 20 80% 44%; --agent-pi: 262 56% 52%; --string: 0 72% 51%;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%; --term: 240 8% 6%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%;
+    --tip: 43 96% 56%; --tip-foreground: 240 6% 10%; --tpl: 228 45% 70%; color-scheme: dark;
+  } }
+  :root[data-theme="dark"] {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%; --term: 240 8% 6%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%;
+    --tip: 43 96% 56%; --tip-foreground: 240 6% 10%; --tpl: 228 45% 70%; color-scheme: dark;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: hsl(var(--page)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 56px;
+    -webkit-font-smoothing: antialiased; }
+  h1, h2 { text-wrap: balance; }
+  .dot-grid { background-color: hsl(var(--canvas)); background-image: radial-gradient(hsl(var(--border)) 1px, transparent 1px); background-size: 20px 20px; }
+  kbd { display: inline-block; border-radius: 4px; border: 1px solid hsl(var(--border)); background: hsl(var(--muted)); padding: 0 5px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; line-height: 16px; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+  .mk { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; background: hsl(var(--marker)); color: #fff; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0; box-shadow: 0 0 0 3px hsl(var(--marker) / .18); }
+  .mk-sm { width: 16px; height: 16px; font-size: 9px; }
+  .mk-at { position: absolute; z-index: 30; }
+  .pulse { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } html { scroll-behavior: auto; } }
+  .agent-fill-claude { background: hsl(var(--agent-claude)); }
+  .agent-fill-pi { background: hsl(var(--agent-pi)); }
+  /* Agent reply cards: the card surface takes the agent color. */
+  .surf-claude { background: hsl(var(--agent-claude) / .07); border-color: hsl(var(--agent-claude) / .35); }
+  .surf-pi { background: hsl(var(--agent-pi) / .07); border-color: hsl(var(--agent-pi) / .35); }
+  /* Stack: two sheets behind the face, shifted to the bottom right. */
+  .sheet { position: absolute; inset: 0; border-radius: 8px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+  .sheet-2 { transform: translate(8px, 8px); }
+  .sheet-1 { transform: translate(4px, 4px); }
+</style>
+<style type="text/tailwindcss">
+@layer components {
+  .frame { @apply overflow-x-auto rounded-xl border border-border bg-background shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-12px_rgb(0_0_0/0.12)]; }
+  .screen-title { @apply flex items-center gap-2 text-[15px] font-semibold; }
+  .lead { @apply max-w-[72ch] text-[13px] leading-relaxed text-muted-foreground; }
+  .notes { @apply flex max-w-[64ch] list-disc flex-col gap-1 pl-5 text-xs leading-relaxed text-muted-foreground; }
+  .legend { @apply grid gap-x-6 gap-y-2 text-xs leading-relaxed text-muted-foreground md:grid-cols-2; }
+  .legend > li { @apply flex gap-2.5; }
+  .legend > li > span:last-child { @apply min-w-0 pt-px; }
+  .btn { @apply inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-accent; }
+  .btn-primary { @apply inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground; }
+  .btn-lg { @apply h-8 px-3 text-[13px]; }
+  .btn-ghost { @apply inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11px] font-medium text-foreground hover:bg-accent; }
+  .icon-btn { @apply inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring; }
+  .chip { @apply inline-flex h-[18px] shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11px] font-medium; }
+  .chip-idle { @apply bg-muted text-muted-foreground; }
+  .qbadge { @apply inline-flex h-[18px] shrink-0 items-center gap-1 whitespace-nowrap rounded border border-border bg-background px-1 text-[11px] font-medium tabular-nums text-muted-foreground; }
+  .dot { @apply size-2 shrink-0 rounded-full; }
+  .menu { @apply rounded-lg border border-border bg-background p-1 text-[13px] shadow-lg; }
+  .menu-item { @apply flex h-8 items-center gap-2 whitespace-nowrap rounded-md px-2; }
+  .menu-label { @apply flex items-center gap-1.5 whitespace-nowrap px-2 pb-1 pt-2 text-[11px] font-medium text-muted-foreground; }
+  .menu-sep { @apply my-1 h-px bg-border; }
+  .card { @apply rounded-lg border border-border bg-card p-3 shadow-sm; }
+  .card-title { @apply min-w-0 truncate text-[13px] font-medium; }
+  .card-body { @apply mt-1.5 text-xs leading-relaxed text-muted-foreground; }
+  .strip { @apply mt-2.5 flex h-[26px] min-w-0 items-center gap-1 whitespace-nowrap rounded-md bg-muted px-2 text-[11px] text-muted-foreground; }
+  .tagc { @apply inline-flex items-center gap-1 whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground; }
+  .dialog { @apply rounded-xl border border-border bg-background p-5 shadow-xl; }
+  .dialog-title { @apply text-[15px] font-semibold; }
+  .field { @apply flex min-w-0 flex-col gap-1.5; }
+  .field-label { @apply text-xs font-medium; }
+  .cb { @apply inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-primary bg-primary text-primary-foreground; }
+  .kicker { @apply text-[11px] font-medium uppercase tracking-wider text-muted-foreground; }
+  .arrow-label { @apply absolute -translate-x-1/2 whitespace-nowrap rounded bg-canvas px-1 text-[11px] text-muted-foreground; }
+  .srow { @apply flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-xs; }
+  .srow-n { @apply flex w-4 shrink-0 justify-end tabular-nums text-muted-foreground; }
+  .srow-who { @apply flex w-[52px] shrink-0 items-center gap-1.5 text-muted-foreground; }
+  .srow-time { @apply shrink-0 text-[11px] tabular-nums text-muted-foreground; }
+}
+</style>
+</head>
+<body>
+<!-- Shared arrow head, used by every SVG of the page. -->
+<svg width="0" height="0" class="absolute" aria-hidden="true">
+  <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="hsl(var(--muted-foreground))"></path></marker></defs>
+</svg>
+
+<div class="mx-auto flex max-w-[1360px] flex-col gap-14">
+
+  <!-- Intro -->
+  <header class="flex flex-col gap-4">
+    <div class="flex items-start gap-3">
+      <p class="kicker min-w-0 flex-1">Maquette d'exploration · Piles · 2026-10-23 · données d'exemple</p>
+      <button type="button" class="icon-btn border border-border bg-background" onclick="toggleTheme()" title="Basculer clair ou sombre" aria-label="Basculer clair ou sombre"><i data-lucide="sun-moon" class="size-4"></i></button>
+    </div>
+    <h1 class="text-[26px] font-semibold tracking-tight">Piles : replier une conversation d'agents</h1>
+    <p class="lead">Une conversation avec des agents forme une chaîne de cartes reliées par des flèches : prompt, réponse, carte Reply, Hand off. La chaîne encombre le board. Une pile (UI : « stack ») replie la chaîne en un seul objet. La dernière carte reste visible et éditable à côté de la pile.</p>
+    <nav aria-label="Sommaire" class="flex flex-wrap gap-2 text-xs">
+      <a href="#s1" class="btn">1. La chaîne</a>
+      <a href="#s2" class="btn">2. Pile repliée</a>
+      <a href="#s3" class="btn">3. Variantes</a>
+      <a href="#s4" class="btn">4. Liste de la pile</a>
+      <a href="#s5" class="btn">5. Menu de la pile</a>
+      <a href="#s6" class="btn">6. Croissance</a>
+      <a href="#s7" class="btn">7. Modale d'envoi</a>
+      <a href="#s8" class="btn">8. Depuis la recherche</a>
+      <a href="#s9" class="btn">9. Décisions</a>
+    </nav>
+  </header>
+
+  <!-- S1: the chain before the collapse -->
+  <section id="s1" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S1. Avant : la chaîne</h2>
+    <p class="lead">Six cartes reliées en ligne, une branche ajoutée à la main et un fil rouge vers une carte d'un autre sujet. « Collapse chain » est dans les actions de survol et dans le menu de carte. Les deux partent de n'importe quelle carte de la chaîne.</p>
+    <div class="frame">
+      <div class="dot-grid relative h-[700px] min-w-[1432px]">
+        <svg class="pointer-events-none absolute left-0 top-0" width="1432" height="700" aria-hidden="true">
+          <g stroke="hsl(var(--muted-foreground))" stroke-width="1.5" fill="none">
+            <path d="M210 70 L261 70" marker-end="url(#arr)"></path>
+            <path d="M450 70 L501 70" marker-end="url(#arr)"></path>
+            <path d="M690 70 L741 70" marker-end="url(#arr)"></path>
+            <path d="M930 70 L981 70" marker-end="url(#arr)"></path>
+            <path d="M1170 70 L1221 70" marker-end="url(#arr)"></path>
+            <path d="M596 180 L596 276" marker-end="url(#arr)"></path>
+          </g>
+          <!-- detective style: red string with a pin at each end -->
+          <path d="M320 206 C320 270 260 266 260 330" stroke="hsl(var(--string))" stroke-width="2" fill="none"></path>
+          <circle cx="320" cy="206" r="3.5" fill="hsl(var(--string))"></circle>
+          <circle cx="260" cy="330" r="3.5" fill="hsl(var(--string))"></circle>
+        </svg>
+        <span class="arrow-label" style="left:236px; top:48px">reply</span>
+        <span class="arrow-label" style="left:716px; top:48px">reply</span>
+        <span class="arrow-label" style="left:956px; top:48px">handoff</span>
+        <span class="arrow-label" style="left:1196px; top:48px">reply</span>
+
+        <div class="absolute w-[184px]" style="left:24px; top:48px" data-card="c1"></div>
+        <div class="absolute w-[184px]" style="left:264px; top:48px" data-card="c2"></div>
+        <div class="absolute w-[184px]" style="left:504px; top:48px" data-card="c3" data-hover></div>
+        <div class="absolute w-[184px]" style="left:744px; top:48px" data-card="c4"></div>
+        <div class="absolute w-[184px]" style="left:984px; top:48px" data-card="c5"></div>
+        <div class="absolute w-[184px]" style="left:1224px; top:48px" data-card="c6" data-selected></div>
+        <div class="absolute w-[184px]" style="left:504px; top:280px" data-card="c7"></div>
+        <div class="absolute w-[184px]" style="left:168px; top:334px" data-card="c8"></div>
+
+        <span class="mk mk-at" style="left:676px; top:30px">1</span>
+        <span class="mk mk-at" style="left:946px; top:80px">3</span>
+        <span class="mk mk-at" style="left:606px; top:218px">4</span>
+        <span class="mk mk-at" style="left:298px; top:262px">5</span>
+
+        <!-- card menu of "Two issues found", shortened -->
+        <div class="menu absolute w-[236px]" style="left:1172px; top:232px">
+          <div class="menu-item"><i data-lucide="circle-dot" class="size-3.5 text-muted-foreground"></i>Status<i data-lucide="chevron-right" class="ml-auto size-3.5 text-muted-foreground"></i></div>
+          <div class="menu-item"><i data-lucide="tag" class="size-3.5 text-muted-foreground"></i>Tags<i data-lucide="chevron-right" class="ml-auto size-3.5 text-muted-foreground"></i></div>
+          <div class="menu-item"><i data-lucide="bell" class="size-3.5 text-muted-foreground"></i>Reminder<i data-lucide="chevron-right" class="ml-auto size-3.5 text-muted-foreground"></i></div>
+          <div class="menu-item"><i data-lucide="highlighter" class="size-3.5 text-muted-foreground"></i>Highlight<i data-lucide="chevron-right" class="ml-auto size-3.5 text-muted-foreground"></i></div>
+          <div class="menu-item"><i data-lucide="arrow-right-left" class="size-3.5 text-muted-foreground"></i>Move or copy<i data-lucide="chevron-right" class="ml-auto size-3.5 text-muted-foreground"></i></div>
+          <div class="menu-sep"></div>
+          <div class="menu-item"><i data-lucide="send" class="size-3.5 text-muted-foreground"></i>Send to agent...</div>
+          <div class="menu-item"><i data-lucide="square-terminal" class="size-3.5 text-muted-foreground"></i>Herdr<i data-lucide="chevron-right" class="ml-auto size-3.5 text-muted-foreground"></i></div>
+          <div class="relative menu-item bg-accent font-medium">
+            <span class="mk mk-at" style="left:-30px; top:6px">2</span>
+            <i data-lucide="layers" class="size-3.5 text-muted-foreground"></i>Collapse chain<span class="ml-auto text-[11px] font-normal tabular-nums text-muted-foreground">7 cards</span>
+          </div>
+          <div class="menu-sep"></div>
+          <div class="menu-item"><i data-lucide="archive" class="size-3.5 text-muted-foreground"></i>Archive<kbd class="ml-auto">Delete</kbd></div>
+          <div class="menu-item text-red-600 dark:text-red-400"><i data-lucide="trash-2" class="size-3.5"></i>Delete<kbd class="ml-auto">Shift Delete</kbd></div>
+        </div>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="mk">1</span><span>Au survol d'une carte reliée, un bouton « Collapse chain » (icône <span class="font-mono">layers</span>) s'ajoute avant Expand card, Card color et Copy. Il n'apparaît pas sur une carte sans flèche.</span></li>
+      <li><span class="mk">2</span><span>Menu de carte : « Collapse chain » suit le groupe Herdr. Le nombre dit combien de cartes la pile va prendre. Menu abrégé : la barre rapide du haut n'est pas montrée.</span></li>
+      <li><span class="mk">3</span><span>Toko suit toutes les flèches de style arrow, dans les deux sens, depuis la carte choisie. Le résultat est le même depuis la 1re ou la 6e carte. Les libellés reply et handoff ne changent rien.</span></li>
+      <li><span class="mk">4</span><span>Une flèche ajoutée à la main compte aussi : la branche « Notes perf » entre dans la pile.</span></li>
+      <li><span class="mk">5</span><span>Les fils rouges (style detective) sont exclus : « Billing roadmap Q4 » reste sur le board.</span></li>
+      <li><span class="flex size-5 shrink-0 items-center justify-center text-marker"><i data-lucide="info" class="size-4"></i></span><span>Une carte est dans une seule pile. Ici, la pile prend 7 cards : les 6 de la chaîne et la branche.</span></li>
+    </ol>
+  </section>
+
+  <!-- S2: collapsed, Show: Last -->
+  <section id="s2" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S2. Repliée, Show: Last</h2>
+    <p class="lead">La pile prend la place de la première carte. La carte la plus récente reste visible à droite de la pile : c'est la carte montrée. Le bloc est en cours de glisser.</p>
+    <div class="frame">
+      <div class="dot-grid relative h-[300px] min-w-[760px]">
+        <!-- the block: stack and shown card, dashed while it moves -->
+        <div class="absolute rounded-xl border border-dashed border-foreground/30" style="left:40px; top:44px; width:540px; height:196px"></div>
+        <svg class="pointer-events-none absolute left-0 top-0" width="760" height="300" aria-hidden="true">
+          <path d="M282 82 L341 82" stroke="hsl(var(--muted-foreground))" stroke-width="1.5" fill="none" marker-end="url(#arr)"></path>
+        </svg>
+        <span class="arrow-label" style="left:312px; top:60px">reply</span>
+        <div class="absolute w-[216px]" style="left:56px; top:60px" data-stack="7"></div>
+        <div class="absolute w-[220px]" style="left:344px; top:60px" data-card="c6"></div>
+        <i data-lucide="move" class="absolute size-4 text-foreground" style="left:200px; top:150px"></i>
+        <span class="mk mk-at" style="left:44px; top:48px">1</span>
+        <span class="mk mk-at" style="left:570px; top:34px">2</span>
+        <span class="mk mk-at" style="left:570px; top:190px">3</span>
+        <span class="mk mk-at" style="left:302px; top:92px">4</span>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="mk">1</span><span>Face de la pile : icône <span class="font-mono">layers</span>, titre de la première carte, badge « 7 cards », deux feuilles décalées derrière. Le badge compte toutes les cartes de la pile, carte montrée comprise. Ligne 2 : les agents de la conversation et l'heure de la dernière carte. Double-clic : Expand.</span></li>
+      <li><span class="mk">2</span><span>Glisser la pile déplace le bloc entier : pile et carte montrée, d'un seul geste. Le cadre pointillé montre le bloc pendant le glisser.</span></li>
+      <li><span class="mk">3</span><span>La carte montrée est une vraie carte : édition, menu, Reply et Hand off. Une carte créée depuis elle rejoint la pile (S6).</span></li>
+      <li><span class="mk">4</span><span>La flèche est la vraie flèche de la 5e à la 6e carte. Elle part de la pile, car la 5e carte y est cachée.</span></li>
+      <li><span class="flex size-5 shrink-0 items-center justify-center text-marker"><i data-lucide="info" class="size-4"></i></span><span>« Notes perf » est dans la pile, même si c'est une branche. Elle n'a pas de place à part sur le board.</span></li>
+    </ol>
+  </section>
+
+  <!-- S3: variants -->
+  <section id="s3" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S3. Variantes : Show: First et Show: None</h2>
+    <p class="lead">Le réglage « Show » choisit la carte montrée : Last (par défaut), First ou None. Le choix est gardé par pile.</p>
+    <div class="frame">
+      <div class="dot-grid flex min-w-[620px] flex-col gap-8 px-6 py-6 xl:flex-row">
+        <div class="flex flex-col gap-3">
+          <p class="kicker">Show: First</p>
+          <div class="relative h-[190px] w-[560px]">
+            <svg class="pointer-events-none absolute left-0 top-0" width="560" height="190" aria-hidden="true">
+              <path d="M226 38 L285 38" stroke="hsl(var(--muted-foreground))" stroke-width="1.5" fill="none" marker-end="url(#arr)"></path>
+            </svg>
+            <span class="arrow-label" style="left:256px; top:16px">reply</span>
+            <div class="absolute w-[220px]" style="left:0; top:16px" data-card="c1"></div>
+            <div class="absolute w-[216px]" style="left:288px; top:16px" data-stack="7"></div>
+            <span class="mk mk-at" style="left:516px; top:6px">1</span>
+          </div>
+        </div>
+        <div class="flex flex-col gap-3">
+          <p class="kicker">Show: None</p>
+          <div class="relative h-[190px] w-[260px]">
+            <div class="absolute w-[216px]" style="left:0; top:16px" data-stack="7"></div>
+            <span class="mk mk-at" style="left:228px; top:6px">2</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="mk">1</span><span>Show: First : la première carte reste visible, à sa place. La pile se pose à sa droite et contient le reste. La vraie flèche de la 1re à la 2e carte relie la carte à la pile.</span></li>
+      <li><span class="mk">2</span><span>Show: None : la pile seule, à la place de la première carte. Le board gagne le plus de place.</span></li>
+      <li><span class="flex size-5 shrink-0 items-center justify-center text-marker"><i data-lucide="info" class="size-4"></i></span><span>Le choix est gardé par pile. Une nouvelle pile part en Last. Le titre et le badge de la face ne changent pas avec le réglage.</span></li>
+    </ol>
+  </section>
+
+  <!-- S4: stack list -->
+  <section id="s4" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S4. Liste de la pile</h2>
+    <p class="lead">Un clic sur la pile ouvre un popover ancré sous elle. Il liste les cartes dans l'ordre de la chaîne. Un clic sur une ligne ouvre la carte en éditeur flottant, sans déplier la pile.</p>
+    <div class="frame">
+      <div class="dot-grid relative h-[500px] min-w-[1000px]">
+        <svg class="pointer-events-none absolute left-0 top-0" width="1000" height="500" aria-hidden="true">
+          <path d="M282 62 L327 62" stroke="hsl(var(--muted-foreground))" stroke-width="1.5" fill="none" marker-end="url(#arr)"></path>
+        </svg>
+        <div class="absolute w-[216px]" style="left:56px; top:40px" data-stack="7" data-selected></div>
+        <div class="absolute w-[220px]" style="left:330px; top:40px" data-card="c6"></div>
+
+        <!-- popover -->
+        <div class="menu absolute z-20 w-[350px] p-0" style="left:56px; top:126px" role="dialog" aria-label="Cards of the stack">
+          <span class="mk mk-at" style="left:-10px; top:-10px">1</span>
+          <div class="flex items-center gap-2 border-b border-border px-3 py-2">
+            <i data-lucide="layers" class="size-3.5 shrink-0 text-muted-foreground"></i>
+            <p class="min-w-0 flex-1 truncate text-xs font-medium">Invoice export refactor</p>
+            <span class="shrink-0 text-[11px] tabular-nums text-muted-foreground">7 cards</span>
+          </div>
+          <ol class="flex flex-col p-1">
+            <li class="srow"><span class="srow-n">1</span><span class="srow-who"><span class="dot bg-idle"></span>You</span><span class="min-w-0 flex-1 truncate">Invoice export refactor</span><span class="srow-time">09:12</span></li>
+            <li class="srow"><span class="srow-n">2</span><span class="srow-who"><span class="dot agent-fill-claude"></span>claude</span><span class="min-w-0 flex-1 truncate">Exporter split in 3 modules</span><span class="srow-time">09:18</span></li>
+            <li class="srow"><span class="srow-n">3</span><span class="srow-who"><span class="dot bg-idle"></span>You</span><span class="min-w-0 flex-1 truncate">Add CSV streaming</span><span class="srow-time">09:40</span></li>
+            <li class="srow relative pl-7"><span class="mk mk-at" style="right:-10px; top:6px">2</span><span class="flex w-4 shrink-0 justify-end text-muted-foreground"><i data-lucide="corner-down-right" class="size-3"></i></span><span class="srow-who"><span class="dot bg-idle"></span>You</span><span class="min-w-0 flex-1 truncate">Notes perf</span><span class="srow-time">09:47</span></li>
+            <li class="srow relative cursor-pointer bg-accent"><span class="srow-n">4</span><span class="srow-who"><span class="dot agent-fill-claude"></span>claude</span><span class="min-w-0 flex-1 truncate font-medium">Streaming added</span><span class="srow-time">09:52</span><i data-lucide="mouse-pointer-2" class="absolute size-4 fill-foreground text-background" style="left:190px; top:16px"></i><span class="mk mk-at" style="right:-10px; top:6px">3</span></li>
+            <li class="srow"><span class="srow-n">5</span><span class="srow-who"><span class="dot bg-idle"></span>You</span><span class="min-w-0 flex-1 truncate">Review the streaming code</span><span class="srow-time">10:05</span></li>
+            <li class="srow relative"><span class="srow-n">6</span><span class="srow-who"><span class="dot agent-fill-pi"></span>pi</span><span class="min-w-0 flex-1 truncate">Two issues found</span><span class="chip chip-idle">Shown</span><span class="srow-time">10:31</span><span class="mk mk-at" style="right:-10px; top:6px">4</span></li>
+          </ol>
+          <div class="relative flex items-center gap-2 border-t border-border px-2 py-2">
+            <span class="mk mk-at" style="left:-10px; top:8px">5</span>
+            <span class="btn"><i data-lucide="unfold-horizontal" class="size-3"></i>Expand</span>
+            <span class="btn ml-auto">Show: Last<i data-lucide="chevron-down" class="size-3 opacity-50"></i></span>
+          </div>
+        </div>
+
+        <!-- floating editor, opened from row 4 -->
+        <div class="absolute flex h-[300px] w-[360px] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-lg" style="left:600px; top:126px">
+          <span class="mk mk-at" style="left:-10px; top:-10px">6</span>
+          <div class="flex h-10 shrink-0 items-center gap-1 border-b border-border px-3">
+            <span class="dot mr-1 bg-ok"></span>
+            <p class="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">Streaming added</p>
+            <span class="chip chip-idle"><i data-lucide="layers" class="size-3"></i>In stack</span>
+            <span class="icon-btn size-7"><i data-lucide="maximize-2" class="size-3.5"></i></span>
+            <span class="icon-btn size-7"><i data-lucide="x" class="size-4"></i></span>
+          </div>
+          <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3 text-[13px] leading-relaxed">
+            <p><span class="rounded bg-muted px-1 font-mono text-xs">csv.ts</span> now streams rows with a ReadableStream.</p>
+            <ul class="mt-2 list-disc pl-5"><li>Memory stays under 40 MB on 200k rows.</li><li>The PDF and XLSX exporters do not change.</li></ul>
+          </div>
+          <div class="shrink-0 px-3 pb-3">
+            <div class="strip mt-0"><i data-lucide="message-square-text" class="size-3 shrink-0"></i><span class="font-medium text-foreground">claude</span><span>·</span><span class="min-w-0 truncate">impl-api</span><span>·</span><span>12 min</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="mk">1</span><span>En-tête : titre de la pile et nombre de cartes. Échap ou un clic hors du popover le ferme.</span></li>
+      <li><span class="mk">2</span><span>Une branche s'affiche en retrait sous sa carte parente, sans numéro : « Notes perf » part de la carte 3.</span></li>
+      <li><span class="mk">3</span><span>Une ligne par carte : numéro dans la chaîne, pastille de l'agent ou « You », titre, heure courte.</span></li>
+      <li><span class="mk">4</span><span>La carte montrée porte la puce « Shown ».</span></li>
+      <li><span class="mk">5</span><span>Pied : Expand déplie la pile. Le sélecteur « Show: Last » change la carte montrée (S3).</span></li>
+      <li><span class="mk">6</span><span>Un clic sur une ligne ouvre la carte en éditeur flottant. La pile reste repliée. La puce « In stack » rappelle que la carte est cachée sur le board.</span></li>
+    </ol>
+  </section>
+
+  <!-- S5: stack menu -->
+  <section id="s5" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S5. Menu de la pile</h2>
+    <p class="lead">Un clic droit sur la pile ouvre son menu. Archive all est une seule commande annulable.</p>
+    <div class="frame">
+      <div class="dot-grid flex min-w-[1000px] items-start gap-10 px-6 py-8">
+        <div class="relative w-[480px] shrink-0">
+          <div class="w-[216px]" data-stack="7" data-selected></div>
+          <div class="menu relative ml-10 mt-4 w-[240px]">
+            <div class="relative menu-item"><span class="mk mk-at" style="left:-30px; top:6px">1</span><i data-lucide="unfold-horizontal" class="size-3.5 text-muted-foreground"></i>Expand<span class="ml-auto text-[11px] text-muted-foreground">Double-click</span></div>
+            <div class="relative menu-item bg-accent font-medium"><span class="mk mk-at" style="left:-30px; top:6px">2</span><i data-lucide="eye" class="size-3.5 text-muted-foreground"></i>Show<span class="ml-auto text-[11px] font-normal text-muted-foreground">Last</span><i data-lucide="chevron-right" class="size-3.5 text-muted-foreground"></i>
+              <div class="menu absolute left-full top-0 ml-1 w-[150px] font-normal" role="menu" aria-label="Shown card">
+                <div class="menu-item" role="menuitemradio" aria-checked="true"><i data-lucide="check" class="size-3.5"></i>Last</div>
+                <div class="menu-item" role="menuitemradio" aria-checked="false"><span class="size-3.5"></span>First</div>
+                <div class="menu-item" role="menuitemradio" aria-checked="false"><span class="size-3.5"></span>None</div>
+              </div>
+            </div>
+            <div class="menu-sep"></div>
+            <div class="relative menu-item"><span class="mk mk-at" style="left:-30px; top:6px">3</span><i data-lucide="forward" class="size-3.5 text-muted-foreground"></i>Hand off conversation...</div>
+            <div class="menu-sep"></div>
+            <div class="relative menu-item"><span class="mk mk-at" style="left:-30px; top:6px">4</span><i data-lucide="archive" class="size-3.5 text-muted-foreground"></i>Archive all<span class="ml-auto text-[11px] tabular-nums text-muted-foreground">7 cards</span></div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <p class="kicker">Après Archive all</p>
+          <div class="relative flex w-[340px] items-start gap-3 rounded-lg border border-border bg-background p-4 shadow-lg">
+            <span class="mk mk-at" style="left:-10px; top:-10px">5</span>
+            <i data-lucide="archive" class="mt-0.5 size-4 shrink-0 text-muted-foreground"></i>
+            <div class="min-w-0 flex-1">
+              <p class="text-[13px] font-medium">7 cards archived</p>
+              <p class="mt-0.5 truncate text-xs text-muted-foreground">Invoice export refactor</p>
+            </div>
+            <span class="btn"><i data-lucide="undo-2" class="size-3"></i>Undo</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="mk">1</span><span>Expand déplie la pile. Chaque carte reprend son placement d'avant le repli. Le double-clic sur la pile fait la même chose.</span></li>
+      <li><span class="mk">2</span><span>Show : Last (coché par défaut), First, None. Le choix est gardé par pile (S3).</span></li>
+      <li><span class="mk">3</span><span>« Hand off conversation... » crée une carte hand-off après la carte montrée. Toko ouvre la modale d'envoi avec « Whole conversation » présélectionné (S7).</span></li>
+      <li><span class="mk">4</span><span>Archive all archive les 7 cards en une seule commande, carte montrée comprise.</span></li>
+      <li><span class="mk">5</span><span>Le toast dit le nombre et propose Undo. Undo ou <kbd>Ctrl Z</kbd> rend les 7 cards et la pile en une fois.</span></li>
+    </ol>
+  </section>
+
+  <!-- S6: growth -->
+  <section id="s6" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S6. Croissance</h2>
+    <p class="lead">En mode Last, une nouvelle carte reliée à la carte montrée rejoint la pile et devient la carte montrée. Cela vaut pour une réponse d'agent, une carte Reply et un Hand off.</p>
+    <div class="frame">
+      <div class="dot-grid flex min-w-[620px] flex-col items-start gap-6 px-6 py-6 xl:flex-row xl:items-center">
+        <div class="flex flex-col gap-3">
+          <p class="kicker">Avant</p>
+          <div class="relative h-[190px] w-[520px]">
+            <svg class="pointer-events-none absolute left-0 top-0" width="520" height="190" aria-hidden="true">
+              <path d="M226 38 L285 38" stroke="hsl(var(--muted-foreground))" stroke-width="1.5" fill="none" marker-end="url(#arr)"></path>
+            </svg>
+            <span class="arrow-label" style="left:256px; top:16px">reply</span>
+            <div class="absolute w-[216px]" style="left:0; top:16px" data-stack="7"></div>
+            <div class="absolute w-[220px]" style="left:288px; top:16px" data-card="c6"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-muted-foreground">
+          <i data-lucide="arrow-right" class="size-4 shrink-0"></i><span class="whitespace-nowrap">claude replies to "Two issues found"</span>
+        </div>
+        <div class="flex flex-col gap-3">
+          <p class="kicker">Après</p>
+          <div class="relative h-[190px] w-[520px]">
+            <svg class="pointer-events-none absolute left-0 top-0" width="520" height="190" aria-hidden="true">
+              <path d="M226 38 L285 38" stroke="hsl(var(--muted-foreground))" stroke-width="1.5" fill="none" marker-end="url(#arr)"></path>
+            </svg>
+            <span class="arrow-label" style="left:256px; top:16px">reply</span>
+            <div class="absolute w-[216px]" style="left:0; top:16px" data-stack="8"></div>
+            <div class="absolute w-[220px]" style="left:288px; top:16px" data-card="c9"></div>
+            <span class="mk mk-at" style="left:-8px; top:6px">1</span>
+            <span class="mk mk-at" style="left:498px; top:6px">2</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="mk">1</span><span>« Two issues found » rentre dans la pile. Le badge passe de 7 à 8 cards.</span></li>
+      <li><span class="mk">2</span><span>La réponse « Fixes applied » de claude devient la carte montrée, à la même place à droite de la pile.</span></li>
+      <li><span class="flex size-5 shrink-0 items-center justify-center text-marker"><i data-lucide="info" class="size-4"></i></span><span>Proposition pour First et None : la nouvelle carte reste visible hors de la pile, reliée par sa flèche. « Collapse chain » l'ajoute ensuite.</span></li>
+    </ol>
+  </section>
+
+  <!-- S7: send dialog with Context -->
+  <section id="s7" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S7. Modale d'envoi : le choix Context</h2>
+    <p class="lead">La case « Include previous exchange » devient un choix « Context » en trois options. Ici, « Hand off conversation... » vient de créer la carte « Review the fixes » après « Fixes applied ». Essaie : change le contexte.</p>
+    <div class="frame">
+      <div class="dot-grid flex min-w-[560px] items-start gap-6 px-6 py-8">
+        <form class="dialog relative w-[480px] shrink-0" onsubmit="return false">
+          <p class="dialog-title pr-6">Send to agent</p>
+          <span class="icon-btn absolute right-3 top-3"><i data-lucide="x" class="size-4"></i></span>
+          <p class="mt-1 truncate text-xs text-muted-foreground">Review the fixes</p>
+          <div class="mt-4 grid gap-3">
+            <div class="field">
+              <span class="field-label">Agent</span>
+              <div class="flex w-full min-w-0 items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1.5">
+                <span class="min-w-0 flex-1">
+                  <span class="flex min-w-0 items-center gap-2 text-[13px]"><span class="dot bg-idle"></span><span class="font-medium">pi</span><span class="min-w-0 truncate text-muted-foreground">review</span><span class="chip chip-idle ml-auto">idle</span></span>
+                  <span class="block truncate pl-4 text-[11px] text-muted-foreground">This computer · FORGE / TOKO · ~/dev/invoices</span>
+                </span>
+                <i data-lucide="chevron-down" class="size-4 shrink-0 opacity-50"></i>
+              </div>
+            </div>
+
+            <div class="field relative">
+              <span class="mk mk-at" style="left:-30px; top:26px">1</span>
+              <span class="field-label">Context</span>
+              <div role="radiogroup" aria-label="Context" class="grid grid-cols-3 rounded-md border border-border p-0.5" data-ctx>
+                <button type="button" role="radio" aria-checked="false" data-ctx-mode="none" class="whitespace-nowrap rounded-[5px] px-2 py-1 text-xs text-muted-foreground hover:bg-accent">None</button>
+                <button type="button" role="radio" aria-checked="false" data-ctx-mode="last" class="whitespace-nowrap rounded-[5px] px-2 py-1 text-xs text-muted-foreground hover:bg-accent">Last exchange</button>
+                <button type="button" role="radio" aria-checked="true" data-ctx-mode="whole" class="whitespace-nowrap rounded-[5px] bg-accent px-2 py-1 text-xs font-medium">Whole conversation</button>
+              </div>
+              <p class="relative text-[11px] text-muted-foreground" data-ctx-help><span class="mk mk-at" style="left:-30px; top:-2px">2</span><span data-ctx-count class="font-medium text-foreground">7 cards · ~3.2k tokens</span><span data-ctx-text>. The path to this card, in order. Side branches are left out.</span></p>
+            </div>
+
+            <div class="relative grid min-w-0 gap-1">
+              <span class="mk mk-at" style="left:-30px; top:8px">3</span>
+              <pre class="max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-muted/40 px-2.5 py-2 font-mono text-[11px] leading-relaxed" data-ctx-preview tabindex="0" aria-label="Text sent to the agent"></pre>
+            </div>
+
+            <div class="flex min-w-0 items-center gap-2">
+              <div role="radiogroup" aria-label="Send time" class="inline-flex shrink-0 rounded-md border border-border p-0.5">
+                <span class="whitespace-nowrap rounded-[5px] bg-accent px-2.5 py-1 text-xs font-medium">Now</span>
+                <span class="whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs text-muted-foreground">At a time</span>
+                <span class="whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs text-muted-foreground">When idle</span>
+              </div>
+            </div>
+
+            <div class="relative flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+              <span class="mk mk-at" style="left:-30px; top:-2px">4</span>
+              <label class="flex items-center gap-1.5 whitespace-nowrap"><span class="cb"><i data-lucide="check" class="size-3"></i></span>Clear context first</label>
+              <label class="flex items-center gap-1.5 whitespace-nowrap"><span class="cb"><i data-lucide="check" class="size-3"></i></span>Reply in a file</label>
+              <label class="flex items-center gap-1.5 whitespace-nowrap"><span class="cb"><i data-lucide="check" class="size-3"></i></span>Reply card</label>
+            </div>
+          </div>
+          <div class="mt-4 flex justify-end gap-2">
+            <span class="btn btn-lg">Cancel</span>
+            <span class="btn-primary btn-lg">Send<kbd class="border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground">Enter</kbd></span>
+          </div>
+        </form>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="mk">1</span><span>Context : None (la carte seule), Last exchange (la carte source et la réponse, comme l'ancienne case), Whole conversation. Le choix reste pour le prochain envoi. Le choix n'apparaît que si la carte a des flèches entrantes.</span></li>
+      <li><span class="mk">2</span><span>Sous-texte : nombre de cartes et estimation des tokens. Whole conversation prend les cartes du chemin qui mène à la carte envoyée, dans l'ordre. Les branches voisines sont exclues : « Notes perf » n'y est pas.</span></li>
+      <li><span class="mk">3</span><span>Aperçu du texte envoyé, en police mono, défilable. Chaque message porte son rôle : le nom de l'agent pour une carte d'agent, sinon « You ». Puis <span class="font-mono">---</span> et le texte de la carte.</span></li>
+      <li><span class="mk">4</span><span>Les options et le moment ne changent pas. Les gabarits restent à leur place, non montrés ici.</span></li>
+    </ol>
+  </section>
+
+  <!-- S8: open from search -->
+  <section id="s8" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S8. Ouverture depuis la recherche</h2>
+    <p class="lead">Une carte cachée dans une pile reste trouvable. Depuis la recherche, elle s'ouvre en éditeur flottant. La pile pulse pour montrer où la carte se trouve sur le board.</p>
+    <div class="frame">
+      <div class="dot-grid flex min-w-[1000px] items-start gap-8 px-6 py-8">
+        <div class="flex shrink-0 flex-col gap-2">
+          <p class="kicker">Recherche</p>
+          <div class="menu relative w-[320px] p-0">
+            <span class="mk mk-at" style="left:-10px; top:-10px">1</span>
+            <div class="flex items-center gap-2 border-b border-border px-3"><i data-lucide="search" class="size-3.5 shrink-0 text-muted-foreground"></i><span class="flex h-9 items-center text-xs">streaming</span></div>
+            <div class="p-1">
+              <div class="flex flex-col gap-0.5 rounded-md bg-accent px-2 py-1.5">
+                <div class="flex min-w-0 items-center gap-2 text-[13px]"><span class="dot bg-ok"></span><span class="min-w-0 truncate font-medium">Streaming added</span><span class="chip chip-idle ml-auto"><i data-lucide="layers" class="size-3"></i>In stack</span></div>
+                <p class="truncate pl-4 text-[11px] text-muted-foreground">Invoices · Invoice export refactor</p>
+              </div>
+              <div class="flex flex-col gap-0.5 rounded-md px-2 py-1.5">
+                <div class="flex min-w-0 items-center gap-2 text-[13px]"><span class="dot bg-ok"></span><span class="min-w-0 truncate font-medium">Add CSV streaming</span><span class="chip chip-idle ml-auto"><i data-lucide="layers" class="size-3"></i>In stack</span></div>
+                <p class="truncate pl-4 text-[11px] text-muted-foreground">Invoices · Invoice export refactor</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <p class="kicker">Après Enter</p>
+          <div class="relative h-[340px] w-[620px]">
+            <div class="absolute w-[216px]" style="left:12px; top:20px">
+              <div class="pulse absolute -inset-2 rounded-xl ring-2 ring-info" aria-hidden="true"></div>
+              <div data-stack="7"></div>
+            </div>
+            <span class="mk mk-at" style="left:0; top:6px">2</span>
+            <div class="absolute flex h-[280px] w-[340px] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-lg" style="left:270px; top:40px">
+              <span class="mk mk-at" style="left:-10px; top:-10px">3</span>
+              <div class="flex h-10 shrink-0 items-center gap-1 border-b border-border px-3">
+                <span class="dot mr-1 bg-ok"></span>
+                <p class="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">Streaming added</p>
+                <span class="chip chip-idle"><i data-lucide="layers" class="size-3"></i>In stack</span>
+                <span class="icon-btn size-7"><i data-lucide="maximize-2" class="size-3.5"></i></span>
+                <span class="icon-btn size-7"><i data-lucide="x" class="size-4"></i></span>
+              </div>
+              <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3 text-[13px] leading-relaxed">
+                <p><span class="rounded bg-muted px-1 font-mono text-xs">csv.ts</span> now streams rows with a ReadableStream.</p>
+                <ul class="mt-2 list-disc pl-5"><li>Memory stays under 40 MB on 200k rows.</li><li>The PDF and XLSX exporters do not change.</li></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="mk">1</span><span>Le résultat d'une carte cachée porte la puce « In stack ». La ligne 2 donne le board et le titre de la pile.</span></li>
+      <li><span class="mk">2</span><span>Toko centre le board sur la pile. Un anneau pulse autour d'elle quelques secondes. Avec <span class="font-mono">prefers-reduced-motion</span>, l'anneau reste fixe, sans animation.</span></li>
+      <li><span class="mk">3</span><span>La carte s'ouvre en éditeur flottant. La pile ne se déplie pas.</span></li>
+    </ol>
+  </section>
+
+  <!-- S9: decisions and limits -->
+  <section id="s9" class="flex scroll-mt-6 flex-col gap-3 border-t border-border pt-8">
+    <h2 class="screen-title">S9. Décisions et limites</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[560px] text-left text-sm">
+        <thead class="text-[11px] uppercase tracking-wider text-muted-foreground">
+          <tr class="border-b border-border"><th class="w-56 py-2 pr-4 font-medium">Sujet</th><th class="py-2 font-medium">Décision</th></tr>
+        </thead>
+        <tbody class="divide-y divide-border align-top leading-relaxed">
+          <tr><td class="py-2.5 pr-4 font-medium">Groupe</td><td class="py-2.5 text-muted-foreground">Toutes les flèches de style arrow, dans les deux sens, flèches manuelles comprises. Les fils rouges sont exclus. Une carte est dans une seule pile.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Carte montrée</td><td class="py-2.5 text-muted-foreground">Réglage par pile : Last (par défaut), First, None. En Last, une nouvelle carte reliée à la carte montrée rejoint la pile et la remplace.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Contexte d'envoi</td><td class="py-2.5 text-muted-foreground">None, Last exchange, Whole conversation. Whole conversation suit le chemin vers la carte envoyée, sans les branches voisines.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Flèche vers un autre sujet</td><td class="py-2.5 text-muted-foreground">Une flèche manuelle vers une autre conversation fusionne les deux au prochain repli. Pour l'éviter : Expand, puis supprimer la flèche.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Plusieurs frames</td><td class="py-2.5 text-muted-foreground">Une pile dont les cartes sont dans plusieurs frames s'affiche dans la frame de sa première carte.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Stockage</td><td class="py-2.5 text-muted-foreground">Tables <span class="font-mono text-xs">card_stack</span> et <span class="font-mono text-xs">card_stack_member</span> (migration 0041). Les cartes cachées gardent leur placement : Expand les remet à leur place.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+}
+
+// Cards of the example conversation. send: the card went to an agent. reply: the card is a reply of this agent.
+const AGENTS = { claude: 'impl-api', pi: 'review' };
+const CARDS = {
+  c1: { title: 'Invoice export refactor', body: 'Refactor the invoice export. Split the exporter by format and keep the API stable.', send: ['claude', '09:12'] },
+  c2: { title: 'Exporter split in 3 modules', body: 'Done. I split the exporter into pdf.ts, csv.ts and xlsx.ts. 64 tests passed.', reply: 'claude' },
+  c3: { title: 'Add CSV streaming', body: 'Stream the CSV export row by row. No full file in memory.', send: ['claude', '09:40'] },
+  c4: { title: 'Streaming added', body: 'csv.ts now streams rows with a ReadableStream. Memory stays under 40 MB on 200k rows.', reply: 'claude' },
+  c5: { title: 'Review the streaming code', body: 'Review csv.ts. Check back-pressure and the error paths.', send: ['pi', '10:05'] },
+  c6: { title: 'Two issues found', body: '1. No back-pressure on slow clients. 2. A write error leaves the stream open.', reply: 'pi' },
+  c7: { title: 'Notes perf', body: '200k rows: 38 MB, 4.1 s. Try a bigger chunk size next time.', draft: true },
+  c8: { title: 'Billing roadmap Q4', body: 'Credit notes, multi-currency invoices, then the yearly export.', draft: true },
+  c9: { title: 'Fixes applied', body: 'Back-pressure added. The stream closes on a write error. 2 tests added.', reply: 'claude' },
+};
+
+function cardHtml(id, { hover = false, selected = false } = {}) {
+  const c = CARDS[id];
+  const surf = c.reply ? ` surf-${c.reply}` : '';
+  const ring = selected ? ' ring-2 ring-ring ring-offset-2 ring-offset-canvas' : '';
+  const actions = hover ? `<div class="absolute right-2 top-2 flex gap-0.5 rounded-md bg-card">
+      <span class="icon-btn bg-accent text-foreground" title="Collapse chain" aria-label="Collapse chain"><i data-lucide="layers" class="size-3.5"></i></span>
+      <span class="icon-btn" title="Expand card"><i data-lucide="unfold-vertical" class="size-3.5"></i></span>
+      <span class="icon-btn" title="Card color"><i data-lucide="palette" class="size-3.5"></i></span>
+      <span class="icon-btn" title="Copy"><i data-lucide="copy" class="size-3.5"></i></span></div>` : '';
+  const tags = c.reply ? `<div class="mt-2 flex flex-wrap gap-1"><span class="tagc"><span class="size-1.5 rounded-full bg-idle"></span>agent-reply</span></div>` : '';
+  let strip = '';
+  if (c.send) strip = `<div class="strip"><i data-lucide="arrow-right" class="size-3 shrink-0"></i><span class="font-medium text-foreground">${c.send[0]}</span><span>·</span><span class="min-w-0 truncate">${AGENTS[c.send[0]]}</span><span>·</span><span>${c.send[1]}</span></div>`;
+  if (c.reply) strip = `<div class="strip pr-0.5"><i data-lucide="message-square-text" class="size-3 shrink-0"></i><span class="font-medium text-foreground">${c.reply}</span><span>·</span><span class="min-w-0 truncate">${AGENTS[c.reply]}</span>
+      <span class="btn-ghost ml-auto h-[22px] hover:bg-background"><i data-lucide="reply" class="size-3"></i>Reply</span>
+      <span class="icon-btn size-[22px] text-foreground hover:bg-background" title="Hand off to another agent" aria-label="Hand off to another agent"><i data-lucide="forward" class="size-3"></i></span></div>`;
+  return `<div class="card relative${surf}${ring}">${actions}
+    <div class="flex items-center gap-2"><span class="dot ${c.draft ? 'bg-idle' : 'bg-ok'}"></span><p class="card-title">${c.title}</p></div>
+    <p class="card-body line-clamp-2">${c.body}</p>${tags}${strip}</div>`;
+}
+
+// Stack face: two sheets behind, the title of the first card, the card count, the agents and the time of the last card.
+function stackHtml(count, selected) {
+  const ring = selected ? ' ring-2 ring-ring ring-offset-2 ring-offset-canvas' : '';
+  const last = count > 7 ? '10:48' : '10:31';
+  return `<div class="relative" title="Double-click to expand">
+    <div class="sheet sheet-2"></div><div class="sheet sheet-1"></div>
+    <div class="card relative${ring}">
+      <div class="flex items-center gap-2"><i data-lucide="layers" class="size-3.5 shrink-0 text-muted-foreground"></i><p class="card-title">Invoice export refactor</p><span class="qbadge ml-auto">${count} cards</span></div>
+      <div class="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="dot agent-fill-claude"></span>claude<span class="dot agent-fill-pi ml-1"></span>pi<span class="ml-auto tabular-nums">${last}</span></div>
+    </div></div>`;
+}
+
+document.querySelectorAll('[data-card]').forEach((el) => {
+  el.innerHTML = cardHtml(el.dataset.card, { hover: el.hasAttribute('data-hover'), selected: el.hasAttribute('data-selected') });
+});
+document.querySelectorAll('[data-stack]').forEach((el) => { el.innerHTML = stackHtml(Number(el.dataset.stack), el.hasAttribute('data-selected')); });
+
+// S7: the Context choice changes the count line and the preview.
+const SENT = 'Check the two fixes in csv.ts. Run the stream tests on 200k rows.';
+const quote = (text) => text.split('\n').map((line) => `> ${line}`).join('\n');
+const PATH = [
+  ['You', CARDS.c1.body], ['claude · impl-api', CARDS.c2.body], ['You', CARDS.c3.body], ['claude · impl-api', CARDS.c4.body],
+  ['You', CARDS.c5.body], ['pi · review', '1. No back-pressure on slow clients.\n2. A write error leaves the stream open.'], ['claude · impl-api', CARDS.c9.body],
+];
+const CONTEXT = {
+  none: { count: '1 card', text: '. Only the text of this card.', preview: SENT },
+  last: { count: '2 cards · ~0.4k tokens', text: '. The source card and its reply.',
+    preview: `Previous exchange:\n\n${quote(PATH[5][1])}\n\nReply:\n\n${quote(PATH[6][1])}\n\n---\n\n${SENT}` },
+  whole: { count: '7 cards · ~3.2k tokens', text: '. The path to this card, in order. Side branches are left out.',
+    preview: `Conversation so far (${PATH.length} messages):\n\n${PATH.map(([who, text], i) => `### ${i + 1}. ${who}\n${quote(text)}`).join('\n\n')}\n\n---\n\n${SENT}` },
+};
+const ctx = document.querySelector('[data-ctx]');
+function showContext(mode) {
+  ctx.querySelectorAll('button').forEach((b) => {
+    const on = b.dataset.ctxMode === mode;
+    b.setAttribute('aria-checked', String(on));
+    b.classList.toggle('bg-accent', on);
+    b.classList.toggle('font-medium', on);
+    b.classList.toggle('text-muted-foreground', !on);
+  });
+  document.querySelector('[data-ctx-count]').textContent = CONTEXT[mode].count;
+  document.querySelector('[data-ctx-text]').textContent = CONTEXT[mode].text;
+  document.querySelector('[data-ctx-preview]').textContent = CONTEXT[mode].preview;
+}
+ctx.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-ctx-mode]');
+  if (b) showContext(b.dataset.ctxMode);
+});
+showContext('whole');
+
+lucide.createIcons();
+</script>
+</body>
+</html>

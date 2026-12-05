@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko vue Shift : agenda de la nuit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)',
+      card: 'hsl(var(--card) / <alpha-value>)', canvas: 'hsl(var(--canvas) / <alpha-value>)', page: 'hsl(var(--page) / <alpha-value>)',
+      muted: { DEFAULT: 'hsl(var(--muted) / <alpha-value>)', foreground: 'hsl(var(--muted-foreground) / <alpha-value>)' },
+      accent: { DEFAULT: 'hsl(var(--accent) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)' },
+      primary: { DEFAULT: 'hsl(var(--primary) / <alpha-value>)', foreground: 'hsl(var(--primary-foreground) / <alpha-value>)' },
+      border: 'hsl(var(--border) / <alpha-value>)', ring: 'hsl(var(--ring) / <alpha-value>)',
+      ok: 'hsl(var(--ok) / <alpha-value>)', info: 'hsl(var(--info) / <alpha-value>)', warn: 'hsl(var(--warn) / <alpha-value>)', idle: 'hsl(var(--idle) / <alpha-value>)'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Direction « Agenda de la nuit » : une page d'agenda par nuit. Les heures sont la marge,
+     les pics tarifaires le décor en filigrane, les tâches des blocs compacts, une colonne par machine. */
+  :root {
+    --page: 240 6% 94%; --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --marker: 221 83% 53%;
+    --ok: 152 69% 31%; --info: 201 90% 40%; --warn: 30 92% 38%; --idle: 240 4% 62%;
+    --agent-claude: 20 80% 44%; --agent-pi: 262 56% 52%;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%; --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%; color-scheme: dark;
+  } }
+  :root[data-theme="dark"] {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%; --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%; color-scheme: dark;
+  }
+  body { background: hsl(var(--page)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    padding-block: 40px 56px; -webkit-font-smoothing: antialiased; }
+  .mk { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px;
+    background: hsl(var(--marker)); color: #fff; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0;
+    box-shadow: 0 0 0 3px hsl(var(--marker) / .18); }
+  .pulse { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .pulse, .animate-spin { animation: none; } }
+  /* Fenêtres de pic : teinte warn discrète + hachures fines, pleine hauteur. */
+  .band { position: absolute; left: 0; right: 0; border-block: 1px dashed hsl(var(--warn) / .35);
+    background-color: hsl(var(--warn) / .05);
+    background-image: repeating-linear-gradient(135deg, hsl(var(--warn) / .08) 0 1px, transparent 1px 7px); }
+  /* Lignes d'heures, un trait par heure (60 px). */
+  .hours { background-image: linear-gradient(to bottom, hsl(var(--border)) 1px, transparent 1px); background-size: 100% 60px; opacity: .65; }
+  /* Blocs d'agenda compacts. */
+  .blk { position: absolute; left: 8px; right: 8px; border-radius: 8px; border: 1px solid hsl(var(--border));
+    background: hsl(var(--card)); box-shadow: 0 1px 2px rgb(0 0 0 / .05); padding: 5px 8px; }
+  .blk-run { border-color: hsl(var(--info) / .45); background: linear-gradient(hsl(var(--info) / .06), hsl(var(--info) / .06)), hsl(var(--card)); }
+  .blk-park { border-color: hsl(var(--warn) / .4); border-style: dashed; background-color: hsl(var(--warn) / .05);
+    background-image: repeating-linear-gradient(135deg, hsl(var(--warn) / .1) 0 1px, transparent 1px 6px); }
+  .blk-retry { border-color: hsl(var(--warn) / .55); border-style: dashed; background: hsl(var(--warn) / .04); }
+</style>
+<style type="text/tailwindcss">
+@layer components {
+  .frame { @apply overflow-x-auto rounded-xl border border-border bg-background shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-12px_rgb(0_0_0/0.12)]; }
+  .screen-title { @apply flex items-center gap-2 text-[15px] font-semibold; }
+  .lead { @apply max-w-[72ch] text-[13px] leading-relaxed text-muted-foreground; }
+  .legend { @apply grid gap-x-6 gap-y-2 text-xs leading-relaxed text-muted-foreground md:grid-cols-2; }
+  .legend > li { @apply flex gap-2.5; }
+  .legend > li > span:last-child { @apply min-w-0 pt-px; }
+  .icon-btn { @apply inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring; }
+  .kicker { @apply text-[11px] font-medium uppercase tracking-wider text-muted-foreground; }
+}
+</style>
+</head>
+<body>
+
+<div class="mx-auto flex max-w-[1160px] flex-col gap-10">
+
+  <header class="flex flex-col gap-4">
+    <div class="flex items-start gap-3">
+      <p class="kicker min-w-0 flex-1">Maquette d'exploration · Vue Shift · 2026-10-25 · données d'exemple</p>
+      <button type="button" class="icon-btn border border-border bg-background" onclick="toggleTheme()" title="Basculer clair ou sombre" aria-label="Basculer clair ou sombre"><i data-lucide="sun-moon" class="size-4"></i></button>
+    </div>
+    <h1 class="text-[26px] font-semibold tracking-tight">Agenda de la nuit</h1>
+    <p class="lead">La vue Shift feuillette les nuits comme un agenda : une page par nuit, les heures en marge, les pics tarifaires en filigrane et une colonne par machine. Ci-dessous, la page du samedi 24 au dimanche 25.</p>
+  </header>
+
+  <section class="flex flex-col gap-3">
+    <h2 class="screen-title">Une page : 22:00 → 09:00</h2>
+
+    <div class="frame">
+      <div class="min-w-[1024px]">
+
+        <!-- En-tête de page : on feuillette les nuits. -->
+        <div class="flex h-11 items-center gap-1 border-b border-border px-3">
+          <button type="button" class="icon-btn" aria-label="Nuit précédente"><i data-lucide="chevron-left" class="size-4"></i></button>
+          <span class="ml-1 text-[13px] font-semibold">Nuit du samedi 24 au dimanche 25</span>
+          <button type="button" class="icon-btn" aria-label="Nuit suivante"><i data-lucide="chevron-right" class="size-4"></i></button>
+          <i data-lucide="moon" class="ml-auto size-4 text-muted-foreground" aria-hidden="true"></i>
+        </div>
+
+        <!-- Têtes de colonnes : une machine et son agent. -->
+        <div class="grid border-b border-border" style="grid-template-columns:56px repeat(3, 1fr)">
+          <div class="h-9"></div>
+          <div class="flex h-9 items-center gap-1.5 border-l border-border px-3 text-[11px] font-medium text-muted-foreground">
+            <span class="size-2 shrink-0 rounded-full" style="background:hsl(var(--agent-claude))"></span>local · claude
+          </div>
+          <div class="flex h-9 items-center gap-1.5 border-l border-border px-3 text-[11px] font-medium text-muted-foreground">
+            <span class="size-2 shrink-0 rounded-full" style="background:hsl(var(--idle))"></span>nuc-salon · codex
+          </div>
+          <div class="flex h-9 items-center gap-1.5 border-l border-border px-3 text-[11px] font-medium text-muted-foreground">
+            <span class="size-2 shrink-0 rounded-full" style="background:hsl(var(--agent-pi))"></span>nuc-bureau · pi
+          </div>
+        </div>
+
+        <!-- Le corps de la page : 660 px pour 11 heures, 60 px par heure. -->
+        <div id="nuit" class="relative h-[660px]">
+
+          <!-- Décor : pics tarifaires pleine hauteur (01:00–04:00, 06:00–09:00). -->
+          <div class="absolute inset-y-0 left-14 right-0 z-0">
+            <div class="band" style="top:180px; height:180px"><span class="absolute right-2 top-1.5 font-mono text-[9px] uppercase tracking-[0.2em] text-warn/80">pic</span></div>
+            <div class="band" style="top:480px; height:180px"><span class="absolute right-2 top-1.5 font-mono text-[9px] uppercase tracking-[0.2em] text-warn/80">pic</span></div>
+          </div>
+          <div class="hours pointer-events-none absolute inset-y-0 left-14 right-0 z-[1]"></div>
+
+          <!-- Marge des heures. -->
+          <div class="absolute left-0 top-0 w-14 font-mono text-[10px] text-muted-foreground" style="top:4px; text-align:right; padding-right:8px">22:00</div>
+          <div class="absolute w-14 pr-2 text-right font-mono text-[10px] text-muted-foreground" style="top:53px">23:00</div>
+          <div class="absolute w-14 pr-2 text-right font-mono text-[10px] text-muted-foreground" style="top:113px">00:00</div>
+          <div class="absolute w-14 pr-2 text-right font-mono text-[10px] text-muted-foreground" style="top:173px">01:00</div>
+          <div class="absolute w-14 pr-2 text-right font-mono text-[10px] text-muted-foreground" style="top:233px">02:00</div>
+          <div class="absolute w-14 pr-2 text-right font-mono text-[10px] text-muted-foreground" style="top:293px">03:00</div>
+          <div class="absolute w-14 pr-2 text-right font-mono text-[10px] text-muted-foreground" style="top:353px">04:00</div>
+          <div class="absolute w-14 pr-2 text-right font-mono text-[10px] text-muted-foreground" style="top:413px">05:00</div>
+          <div class="absolute w-14 pr-2 text-right font-mono text-[10px] font-medium text-info" style="top:473px">06:00</div>
+          <div class="absolute w-14 pr-2 text-right font-mono text-[10px] text-muted-foreground" style="top:533px">07:00</div>
+          <div class="absolute w-14 pr-2 text-right font-mono text-[10px] text-muted-foreground" style="top:593px">08:00</div>
+          <div class="absolute w-14 pr-2 text-right font-mono text-[10px] text-muted-foreground" style="top:644px">09:00</div>
+
+          <!-- Colonne local · claude -->
+          <div class="absolute inset-y-0 left-14 right-0 z-[2] grid grid-cols-3">
+            <div class="relative border-l border-border">
+              <div class="blk" style="top:0; height:90px" data-dep="t-facturier">
+                <div class="flex items-center gap-1.5">
+                  <span class="size-1.5 shrink-0 rounded-full bg-foreground/70" title="Refonte facturation"></span>
+                  <span class="min-w-0 truncate text-[11.5px] font-medium leading-none">Migrations SQL</span>
+                  <i data-lucide="check" class="ml-auto size-3 shrink-0 text-ok"></i>
+                </div>
+                <div class="mt-1.5 font-mono text-[10px] leading-none text-muted-foreground">22:00 – 23:30 · claude</div>
+              </div>
+              <div class="blk blk-run" style="top:365px; height:115px" id="t-facturier" data-dep="t-cli">
+                <div class="flex items-center gap-1.5">
+                  <span class="size-1.5 shrink-0 rounded-full bg-foreground/70" title="Refonte facturation"></span>
+                  <span class="min-w-0 truncate text-[11.5px] font-medium leading-none">Refonte facturier</span>
+                  <i data-lucide="loader-circle" class="ml-auto size-3 shrink-0 animate-spin text-info"></i>
+                </div>
+                <div class="mt-1.5 font-mono text-[10px] leading-none text-muted-foreground">04:05 – 06:00 · claude</div>
+                <div class="pulse absolute bottom-0 left-0 h-[3px] w-[95%] rounded-r-full bg-info/80"></div>
+              </div>
+            </div>
+
+            <!-- Colonne nuc-salon · codex : une tâche, trois segments (cours, parqué, repris). -->
+            <div class="relative border-l border-border">
+              <div class="blk" style="top:30px; height:110px">
+                <div class="flex items-center gap-1.5">
+                  <span class="min-w-0 truncate text-[11.5px] font-medium leading-none">Scraping prix</span>
+                  <i data-lucide="check" class="ml-auto size-3 shrink-0 text-ok"></i>
+                </div>
+                <div class="mt-1.5 font-mono text-[10px] leading-none text-muted-foreground">22:30 – 00:20 · codex</div>
+              </div>
+              <div class="blk blk-park flex flex-col" style="top:140px; height:220px">
+                <div class="min-w-0 truncate text-[11.5px] font-medium leading-none">Scraping prix</div>
+                <div class="mt-1.5 font-mono text-[10px] leading-none text-muted-foreground">00:20 – 04:00 · codex</div>
+                <div class="flex flex-1 items-center justify-center gap-1.5 text-[10px] font-medium text-warn">
+                  <i data-lucide="pause" class="size-3.5"></i>quota
+                </div>
+              </div>
+              <div class="blk" style="top:360px; height:150px">
+                <div class="flex items-center gap-1.5">
+                  <span class="min-w-0 truncate text-[11.5px] font-medium leading-none">Scraping prix</span>
+                  <i data-lucide="check" class="ml-auto size-3 shrink-0 text-ok"></i>
+                </div>
+                <div class="mt-1.5 font-mono text-[10px] leading-none text-muted-foreground">04:00 – 06:30 · codex</div>
+              </div>
+            </div>
+
+            <!-- Colonne nuc-bureau · pi -->
+            <div class="relative border-l border-border">
+              <div class="blk flex items-center gap-1.5" style="top:0; height:45px" data-dep="t-import">
+                <span class="min-w-0 truncate text-[11.5px] font-medium leading-none">Fixtures</span>
+                <span class="ml-auto shrink-0 font-mono text-[10px] leading-none text-muted-foreground">22:00 – 22:45 · pi</span>
+                <i data-lucide="check" class="size-3 shrink-0 text-ok"></i>
+              </div>
+              <div class="blk" style="top:90px; height:210px" id="t-import">
+                <div class="flex items-center gap-1.5">
+                  <span class="size-1.5 shrink-0 rounded-full bg-foreground/70" title="Refonte facturation"></span>
+                  <span class="min-w-0 truncate text-[11.5px] font-medium leading-none">Import clients</span>
+                  <i data-lucide="check" class="ml-auto size-3 shrink-0 text-ok"></i>
+                </div>
+                <div class="mt-1.5 font-mono text-[10px] leading-none text-muted-foreground">23:30 – 03:00 · pi</div>
+              </div>
+              <div class="blk blk-retry flex items-center gap-1.5" style="top:420px; height:35px" data-dep="t-cli">
+                <i data-lucide="rotate-cw" class="size-3 shrink-0 text-warn"></i>
+                <span class="min-w-0 truncate text-[11px] font-medium leading-none">Refactoring CLI</span>
+                <span class="ml-auto shrink-0 font-mono text-[10px] leading-none text-warn">05:00 – 05:35</span>
+              </div>
+              <div class="blk" style="top:490px; height:160px" id="t-cli">
+                <div class="flex items-center gap-1.5">
+                  <span class="min-w-0 truncate text-[11.5px] font-medium leading-none">Refactoring CLI</span>
+                  <i data-lucide="check" class="ml-auto size-3 shrink-0 text-ok"></i>
+                </div>
+                <div class="mt-1.5 font-mono text-[10px] leading-none text-muted-foreground">06:10 – 08:50 · pi</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Trait « maintenant », dimanche 06:00. -->
+          <div class="pointer-events-none absolute left-14 right-0 z-[15]" style="top:480px">
+            <div class="h-[1.5px] bg-info/70"></div>
+            <span class="pulse absolute -left-[3px] -top-[2.5px] size-[6px] rounded-full bg-info"></span>
+            <span class="absolute right-2 -top-[9px] flex items-center gap-1 rounded-full border border-info/40 bg-background px-1.5 py-px text-[9px] font-medium text-info">maintenant · <span class="font-mono">06:00</span></span>
+          </div>
+
+          <!-- Dépendances, dessinées au chargement et au redimensionnement. -->
+          <svg id="deps" class="pointer-events-none absolute inset-0 z-20 h-full w-full" aria-hidden="true"></svg>
+        </div>
+
+        <!-- Récit de la nuit : le seul texte de l'écran. -->
+        <footer class="border-t border-border px-4 py-3">
+          <p class="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Récit de la nuit</p>
+          <ul class="mt-2 space-y-1.5 text-xs text-muted-foreground">
+            <li class="flex items-center gap-2"><i data-lucide="check" class="size-3.5 shrink-0 text-ok"></i>Cinq tâches ont répondu sans intervention.</li>
+            <li class="flex items-center gap-2"><i data-lucide="pause" class="size-3.5 shrink-0 text-warn"></i>Scraping prix est resté parqué pour quota jusqu'au reset de 04:00.</li>
+            <li class="flex items-center gap-2"><i data-lucide="loader-circle" class="size-3.5 shrink-0 text-info"></i>Refonte facturier se termine ; Refactoring CLI enchaîne sur nuc-bureau.</li>
+          </ul>
+        </footer>
+
+      </div>
+    </div>
+
+    <ol class="legend list-none">
+      <li><span class="mk">1</span><span>Les zones hachurées sont les pics tarifaires, 01:00 – 04:00 et 06:00 – 09:00 ; le reste de la nuit est hors pic, moins cher.</span></li>
+      <li><span class="mk">2</span><span>Scraping prix s'est parqué à 00:20, quota atteint, et est reparti seul au reset de 04:00.</span></li>
+      <li><span class="mk">3</span><span>Les liens pointillés relient les dépendances ; le point plein marque les trois tâches du projet Refonte facturation.</span></li>
+      <li><span class="mk">4</span><span>Le trait fin marque maintenant (06:00) : Refonte facturier s'achève, la nuit entre dans le pic du matin.</span></li>
+    </ol>
+
+    <ul class="legend">
+      <li><span class="flex size-5 shrink-0 items-center justify-center"><i data-lucide="check" class="size-3.5 text-ok"></i></span><span>Répondu pendant la nuit.</span></li>
+      <li><span class="flex size-5 shrink-0 items-center justify-center"><i data-lucide="loader-circle" class="size-3.5 text-info"></i></span><span>En cours, avec sa progression.</span></li>
+      <li><span class="flex size-5 shrink-0 items-center justify-center"><i data-lucide="pause" class="size-3.5 text-warn"></i></span><span>Parqué : quota atteint, hachures warn.</span></li>
+      <li><span class="flex size-5 shrink-0 items-center justify-center"><i data-lucide="rotate-cw" class="size-3.5 text-warn"></i></span><span>Deuxième essai, en contour warn.</span></li>
+      <li><span class="flex shrink-0 items-center gap-1 pt-1"><span class="size-2 rounded-full" style="background:hsl(var(--agent-claude))"></span><span class="size-2 rounded-full" style="background:hsl(var(--idle))"></span><span class="size-2 rounded-full" style="background:hsl(var(--agent-pi))"></span></span><span>La couleur du point suit l'agent ; une colonne par machine.</span></li>
+    </ul>
+  </section>
+
+</div>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+}
+
+// Dépendances : liens pointillés entre blocs, recalculés au redimensionnement.
+const nuit = document.getElementById('nuit');
+const deps = document.getElementById('deps');
+function drawDeps() {
+  const g = nuit.getBoundingClientRect();
+  let out = '';
+  document.querySelectorAll('[data-dep]').forEach((el) => {
+    const to = document.getElementById(el.dataset.dep);
+    if (!to) return;
+    const a = el.getBoundingClientRect(), b = to.getBoundingClientRect();
+    const x0 = a.left + a.width / 2 - g.left, y0 = a.bottom - g.top;
+    const x1 = b.left + b.width / 2 - g.left, y1 = b.top - g.top;
+    const my = (y0 + y1) / 2;
+    const d = Math.abs(x1 - x0) < 2
+      ? `M ${x0} ${y0} L ${x0} ${y1}`
+      : `M ${x0} ${y0} L ${x0} ${my} L ${x1} ${my} L ${x1} ${y1}`;
+    out += `<path d="${d}" fill="none" stroke="hsl(var(--muted-foreground) / .45)" stroke-width="1" stroke-dasharray="2 3" stroke-linejoin="round"/>`
+      + `<circle cx="${x0}" cy="${y0}" r="2.2" fill="hsl(var(--muted-foreground) / .6)"/>`
+      + `<circle cx="${x1}" cy="${y1}" r="2.2" fill="hsl(var(--muted-foreground) / .6)"/>`;
+  });
+  deps.innerHTML = out;
+}
+addEventListener('resize', drawDeps);
+
+lucide.createIcons();
+drawDeps();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "Radar",
+  "version": "0.1.0",
+  "kind": "window",
+  "description": "A small round sonar on top of your apps. Each agent is a dot, and a state change sends a ping.",
+  "permissions": ["read"],
+  "window": { "width": 300, "height": 300, "alwaysOnTop": true }
+}

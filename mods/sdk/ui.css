@@ -1,0 +1,134 @@
+/* Optional styles of the Toko mod SDK: <link rel="stylesheet" href="/_sdk/ui.css">.
+   They use the theme variables --toko-* that toko.js sets, so the light and the dark mode follow Toko.
+   The values after the commas are the light colors of Toko, for a page without the variables. */
+
+:root {
+  --tk-radius: 8px;
+  --tk-font: 13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  --tk-ring: 0 0 0 2px var(--toko-background, #fff), 0 0 0 4px color-mix(in srgb, var(--toko-primary, #18181b) 60%, transparent);
+}
+
+body {
+  margin: 0;
+  font: var(--tk-font);
+  color: var(--toko-foreground, #09090b);
+  background: var(--toko-background, #fff);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Buttons: default (outline), primary, ghost and danger. */
+.tk-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 12px; box-sizing: border-box;
+  font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer;
+  color: var(--toko-foreground, #09090b); background: var(--toko-background, #fff);
+  border: 1px solid var(--toko-border, #e4e4e7); border-radius: var(--tk-radius);
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.tk-button:hover:not(:disabled) { background: var(--toko-accent, #f4f4f5); }
+.tk-button:disabled, .tk-button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.tk-button.primary { color: var(--toko-primary-foreground, #fafafa); background: var(--toko-primary, #18181b); border-color: transparent; }
+.tk-button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--toko-primary, #18181b) 88%, transparent); }
+.tk-button.ghost { background: transparent; border-color: transparent; }
+.tk-button.ghost:hover:not(:disabled) { background: var(--toko-accent, #f4f4f5); }
+.tk-button.danger { color: #fff; background: var(--toko-destructive, #dc2626); border-color: transparent; }
+.tk-button.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--toko-destructive, #dc2626) 88%, #000); }
+/* A square button with only an icon. Give it an aria-label. */
+.tk-button.icon-only { width: 32px; padding: 0; }
+
+/* Text fields and text areas. */
+.tk-input {
+  width: 100%; min-height: 32px; padding: 6px 10px; box-sizing: border-box;
+  font: inherit; color: var(--toko-foreground, #09090b); background: transparent;
+  border: 1px solid var(--toko-border, #e4e4e7); border-radius: var(--tk-radius);
+}
+.tk-input::placeholder { color: var(--toko-muted-foreground, #71717a); }
+.tk-input:disabled { opacity: 0.5; cursor: not-allowed; }
+textarea.tk-input { resize: vertical; }
+
+/* A small rounded label (filter, tab, tag) and a count or status badge. */
+.tk-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; font-size: 11.5px;
+  color: var(--toko-muted-foreground, #71717a); background: var(--toko-muted, #f4f4f5);
+  border: 1px solid var(--toko-border, #e4e4e7); border-radius: 999px;
+}
+.tk-chip.active, .tk-chip[aria-pressed="true"] { color: var(--toko-foreground, #09090b); border-color: var(--toko-foreground, #09090b); }
+.tk-badge {
+  display: inline-flex; align-items: center; min-width: 18px; height: 18px; padding: 0 6px; box-sizing: border-box;
+  justify-content: center; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--toko-primary-foreground, #fafafa); background: var(--toko-primary, #18181b); border-radius: 999px;
+}
+.tk-badge.danger { color: #fff; background: var(--toko-destructive, #dc2626); }
+
+/* A glass panel: popovers, menus and floating lists. */
+.tk-pop {
+  position: fixed; z-index: 1000; box-sizing: border-box; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto;
+  display: flex; flex-direction: column; gap: 4px; padding: 6px;
+  font: var(--tk-font); color: var(--toko-foreground, #09090b);
+  background: color-mix(in srgb, var(--toko-card, #fff) 86%, transparent);
+  backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid var(--toko-border, #e4e4e7); border-radius: 12px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 18%);
+  scrollbar-width: thin;
+  animation: tk-rise 0.15s ease both;
+}
+.tk-pop[hidden] { display: none; }
+
+/* A list row in a panel: a button with an icon, a name and a count. */
+.tk-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; box-sizing: border-box;
+  font: inherit; text-align: left; color: inherit; cursor: pointer;
+  background: none; border: 0; border-radius: 6px;
+}
+.tk-row:hover:not(:disabled), .tk-row[aria-pressed="true"], .tk-row[aria-selected="true"] { background: var(--toko-accent, #f4f4f5); }
+.tk-row:disabled { opacity: 0.5; cursor: default; }
+.tk-row > .tk-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-row > .tk-count { color: var(--toko-muted-foreground, #71717a); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* A menu of toko.ui.menu. */
+.tk-menu { min-width: 180px; gap: 0; padding: 4px; }
+.tk-menu-item {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; box-sizing: border-box;
+  font: inherit; text-align: left; color: inherit; cursor: pointer;
+  background: none; border: 0; border-radius: 6px; outline: none;
+}
+.tk-menu-item:hover:not(:disabled), .tk-menu-item:focus-visible { background: var(--toko-accent, #f4f4f5); }
+.tk-menu-item:disabled { opacity: 0.5; cursor: default; }
+.tk-menu-item.danger { color: var(--toko-destructive, #dc2626); }
+.tk-menu-item .tk-icon { opacity: 0.8; }
+
+/* The bubble of toko.ui.tooltip. */
+.tk-tooltip {
+  position: fixed; z-index: 1002; left: 0; top: 0; margin: 0; padding: 5px 9px; box-sizing: border-box;
+  max-width: min(320px, calc(100vw - 16px)); white-space: pre-line; overflow-wrap: anywhere; pointer-events: none;
+  font: 12px/1.45 system-ui, sans-serif; color: var(--toko-background, #fff); background: var(--toko-foreground, #09090b);
+  border-radius: 6px; box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+}
+.tk-tooltip[hidden] { display: none; }
+
+/* The messages of toko.ui.toast, at the bottom of the page. */
+.tk-toasts {
+  position: fixed; z-index: 1003; left: 50%; bottom: 16px; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); pointer-events: none;
+}
+.tk-toast {
+  padding: 8px 14px; box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere;
+  font: var(--tk-font); color: var(--toko-foreground, #09090b); background: var(--toko-card, #fff);
+  border: 1px solid var(--toko-border, #e4e4e7); border-radius: var(--tk-radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 16%); animation: tk-rise 0.2s ease both;
+}
+.tk-toast.error { color: var(--toko-destructive, #dc2626); border-color: color-mix(in srgb, var(--toko-destructive, #dc2626) 45%, transparent); }
+
+/* The icons of toko.ui.icon (lucide). */
+.tk-icon { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Visible focus rings for the keyboard. */
+.tk-button:focus-visible, .tk-row:focus-visible, .tk-chip:focus-visible, .tk-menu-item:focus-visible {
+  outline: none; box-shadow: var(--tk-ring);
+}
+.tk-input:focus-visible { outline: none; border-color: var(--toko-primary, #18181b); box-shadow: var(--tk-ring); }
+
+@keyframes tk-rise { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .tk-pop, .tk-toast { animation: none; }
+}

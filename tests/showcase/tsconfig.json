@@ -1,0 +1,5 @@
+// TypeScript config for the showcase specs: the same as the e2e specs, which they import.
+{
+  "extends": "../e2e/tsconfig.json",
+  "include": ["./**/*.ts", "../e2e/**/*.ts"]
+}

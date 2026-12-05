@@ -1,0 +1,8 @@
+{
+  "name": "Keep the fire on",
+  "version": "0.1.0",
+  "kind": "view",
+  "description": "A fire that grows with each finished agent and each new card, and goes down with no activity.",
+  "permissions": ["read"],
+  "commands": [{ "id": "add-log", "title": "Add a log" }]
+}

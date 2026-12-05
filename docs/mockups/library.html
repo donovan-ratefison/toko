@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko: Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',
+      card: 'hsl(var(--card))', canvas: 'hsl(var(--canvas))',
+      muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
+      accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--foreground))' },
+      primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
+      border: 'hsl(var(--border))', ring: 'hsl(var(--ring))'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root { --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%; }
+  .dark { --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%; }
+  body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+  .dot-grid { background-color: hsl(var(--canvas)); background-image: radial-gradient(hsl(var(--border)) 1px, transparent 1px); background-size: 20px 20px; }
+</style>
+<style>
+  kbd { display: inline-block; border-radius: 4px; border: 1px solid hsl(var(--border)); background: hsl(var(--muted));
+    padding: 1px 5px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; line-height: 1.5;
+    color: hsl(var(--muted-foreground)); }
+</style>
+</head>
+<body class="h-screen overflow-hidden bg-background text-foreground antialiased">
+<div class="flex h-full flex-col">
+
+  <!-- Top bar -->
+  <header class="flex h-11 shrink-0 items-center gap-2 border-b border-border px-3">
+    <span class="flex items-center gap-1.5 px-1 text-[13px] font-semibold">
+      <i data-lucide="layers" class="size-4"></i>Toko
+    </span>
+    <button class="flex items-center gap-1 rounded-md px-2 py-1 text-[13px] font-medium hover:bg-accent">
+      api-refactor
+      <i data-lucide="chevron-down" class="size-3.5 text-muted-foreground"></i>
+    </button>
+    <div class="flex flex-1 justify-center">
+      <button class="flex w-[340px] items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-1.5 text-[13px] text-muted-foreground hover:bg-accent">
+        <i data-lucide="search" class="size-3.5"></i>
+        Search prompts...
+        <kbd class="ml-auto">Ctrl K</kbd>
+      </button>
+    </div>
+    <span class="flex items-center gap-1 px-1 text-xs text-muted-foreground">
+      <i data-lucide="check" class="size-3.5"></i>Saved
+    </span>
+    <button onclick="toggleTheme()" class="flex size-8 items-center justify-center rounded-md hover:bg-accent" title="Toggle theme">
+      <i data-lucide="sun-moon" class="size-4"></i>
+    </button>
+    <button class="flex size-8 items-center justify-center rounded-md hover:bg-accent" title="Settings">
+      <i data-lucide="settings" class="size-4"></i>
+    </button>
+  </header>
+
+  <div class="flex min-h-0 flex-1">
+    <!-- Sidebar -->
+    <aside class="flex w-[232px] shrink-0 flex-col border-r border-border bg-background">
+      <div class="flex h-11 items-center border-b border-border px-3">
+        <button class="flex size-7 items-center justify-center rounded-md hover:bg-accent" title="Collapse sidebar">
+          <i data-lucide="panel-left" class="size-4"></i>
+        </button>
+      </div>
+      <div class="p-3">
+        <button class="flex w-full items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground hover:bg-primary/90">
+          <i data-lucide="plus" class="size-3.5"></i>New card
+          <kbd class="ml-auto">N</kbd>
+        </button>
+      </div>
+      <nav class="flex-1 overflow-y-auto px-3 pb-3">
+        <p class="px-2 pb-1 pt-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Boards</p>
+        <a href="#" class="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-accent">
+          <i data-lucide="inbox" class="size-3.5 text-muted-foreground"></i>Inbox
+          <span class="ml-auto text-[11px] text-muted-foreground">4</span>
+        </a>
+        <a href="#" class="flex items-center rounded-md px-2 py-1.5 text-[13px] hover:bg-accent">
+          api-refactor
+          <span class="ml-auto text-[11px] text-muted-foreground">12</span>
+        </a>
+        <a href="#" class="flex items-center rounded-md px-2 py-1.5 text-[13px] hover:bg-accent">
+          billing-ui
+          <span class="ml-auto text-[11px] text-muted-foreground">7</span>
+        </a>
+        <a href="#" class="flex items-center rounded-md px-2 py-1.5 text-[13px] hover:bg-accent">
+          herdr-notes
+          <span class="ml-auto text-[11px] text-muted-foreground">3</span>
+        </a>
+        <a href="#" class="block rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:underline">Archived boards</a>
+        <p class="px-2 pb-1 pt-4 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Tags</p>
+        <a href="#" class="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-accent">
+          <span class="size-1.5 rounded-full bg-orange-500"></span>backend
+          <span class="ml-auto text-[11px] text-muted-foreground">9</span>
+        </a>
+        <a href="#" class="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-accent">
+          <span class="size-1.5 rounded-full bg-violet-500"></span>frontend
+          <span class="ml-auto text-[11px] text-muted-foreground">6</span>
+        </a>
+        <a href="#" class="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-accent">
+          <span class="size-1.5 rounded-full bg-amber-500"></span>refactor
+          <span class="ml-auto text-[11px] text-muted-foreground">5</span>
+        </a>
+        <a href="#" class="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-accent">
+          <span class="size-1.5 rounded-full bg-teal-500"></span>e2e
+          <span class="ml-auto text-[11px] text-muted-foreground">3</span>
+        </a>
+        <a href="#" class="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-accent">
+          <span class="size-1.5 rounded-full bg-blue-500"></span>docs
+          <span class="ml-auto text-[11px] text-muted-foreground">4</span>
+        </a>
+        <a href="#" class="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-accent">
+          <span class="size-1.5 rounded-full bg-rose-500"></span>review
+          <span class="ml-auto text-[11px] text-muted-foreground">2</span>
+        </a>
+      </nav>
+      <div class="border-t border-border p-3">
+        <a href="#" class="flex items-center gap-2 rounded-md bg-accent px-2 py-1.5 text-[13px] font-medium">
+          <i data-lucide="library" class="size-4 text-muted-foreground"></i>Library
+          <span class="ml-auto"><kbd>Ctrl L</kbd></span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="flex min-w-0 flex-1 flex-col">
+      <!-- Header -->
+      <div class="flex shrink-0 items-center gap-3 border-b border-border px-6 py-3">
+        <h1 class="text-base font-medium">Library</h1>
+        <span class="text-xs text-muted-foreground">132 cards</span>
+        <div class="ml-auto flex items-center gap-2">
+          <div class="flex w-64 items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-1.5 text-[13px] text-muted-foreground">
+            <i data-lucide="search" class="size-3.5"></i>Search library...
+          </div>
+          <button class="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-[13px] font-medium hover:bg-accent">
+            <i data-lucide="download" class="size-3.5"></i>Export
+          </button>
+          <button class="flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground hover:bg-primary/90">
+            <i data-lucide="plus" class="size-3.5"></i>New card
+          </button>
+        </div>
+      </div>
+      <!-- Filter bar -->
+      <div class="flex h-11 shrink-0 items-center gap-2 border-b border-border px-6">
+        <button class="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-accent">
+          Board: All<i data-lucide="chevron-down" class="size-3.5 text-muted-foreground"></i>
+        </button>
+        <button class="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-accent">
+          Tag: All<i data-lucide="chevron-down" class="size-3.5 text-muted-foreground"></i>
+        </button>
+        <button class="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-accent">
+          Status: All<i data-lucide="chevron-down" class="size-3.5 text-muted-foreground"></i>
+        </button>
+        <button class="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-accent">
+          Updated: Last 30 days<i data-lucide="chevron-down" class="size-3.5 text-muted-foreground"></i>
+        </button>
+        <button class="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-accent">
+          Group by: Day<i data-lucide="chevron-down" class="size-3.5 text-muted-foreground"></i>
+        </button>
+        <div class="ml-auto flex items-center gap-2">
+          <span class="text-xs text-muted-foreground">Show archived</span>
+          <button role="switch" aria-checked="false" class="flex h-5 w-9 items-center rounded-full bg-muted p-0.5" title="Show archived">
+            <span class="size-4 rounded-full bg-background shadow-sm"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex min-h-0 flex-1">
+        <!-- List -->
+        <div class="relative flex min-w-0 flex-1 flex-col">
+          <div class="min-h-0 flex-1 overflow-y-auto">
+            <div class="sticky top-0 z-10 border-b border-border bg-background px-6 py-2 text-xs font-medium text-muted-foreground">Today, Sep 13</div>
+            <div class="group flex h-14 items-center gap-3 border-b border-border px-6 hover:bg-accent">
+              <input type="checkbox" class="size-4 shrink-0 accent-primary" aria-label="Select Zod validation for invoice form">
+              <span class="size-2 shrink-0 rounded-full bg-zinc-400" title="Draft"></span>
+              <p class="w-56 shrink-0 truncate text-[13px] font-medium">Zod validation for invoice form</p>
+              <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground">Add zod validation to the invoice form in Next.js. Amount must be positive. Due date must be after issue date.</p>
+              <div class="flex shrink-0 gap-1">
+                <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-violet-500"></span>frontend</span>
+              </div>
+              <div class="flex w-[104px] shrink-0 justify-end"><span class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">api-refactor</span></div>
+              <span class="w-10 shrink-0 text-right text-[11px] text-muted-foreground">10:20</span>
+              <div class="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Open on board"><i data-lucide="arrow-up-right" class="size-3.5"></i></button>
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Bring to current board"><i data-lucide="copy-plus" class="size-3.5"></i></button>
+              </div>
+            </div>
+            <div class="group flex h-14 items-center gap-3 border-b border-border px-6 hover:bg-accent">
+              <input type="checkbox" class="size-4 shrink-0 accent-primary" aria-label="Select Add e2e test for login">
+              <span class="size-2 shrink-0 rounded-full bg-zinc-400" title="Draft"></span>
+              <p class="w-56 shrink-0 truncate text-[13px] font-medium">Add e2e test for login</p>
+              <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground">Write a Playwright spec for the login flow: valid credentials, wrong password, locked account.</p>
+              <div class="flex shrink-0 gap-1">
+                <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-teal-500"></span>e2e</span>
+                <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-violet-500"></span>frontend</span>
+              </div>
+              <div class="flex w-[104px] shrink-0 justify-end"><span class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">api-refactor</span></div>
+              <span class="w-10 shrink-0 text-right text-[11px] text-muted-foreground">10:05</span>
+              <div class="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Open on board"><i data-lucide="arrow-up-right" class="size-3.5"></i></button>
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Bring to current board"><i data-lucide="copy-plus" class="size-3.5"></i></button>
+              </div>
+            </div>
+            <div class="group flex h-14 items-center gap-3 border-b border-border bg-accent px-6">
+              <input type="checkbox" class="size-4 shrink-0 accent-primary" aria-label="Select Refactor invoice service">
+              <span class="size-2 shrink-0 rounded-full bg-emerald-500" title="Ready"></span>
+              <p class="w-56 shrink-0 truncate text-[13px] font-medium">Refactor invoice service</p>
+              <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground">Refactor InvoiceService in the Spring Boot backend. Split PDF generation from persistence.</p>
+              <div class="flex shrink-0 gap-1">
+                <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-orange-500"></span>backend</span>
+                <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-amber-500"></span>refactor</span>
+              </div>
+              <div class="flex w-[104px] shrink-0 justify-end"><span class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">api-refactor</span></div>
+              <span class="w-10 shrink-0 text-right text-[11px] text-muted-foreground">09:42</span>
+              <div class="flex shrink-0 gap-1 opacity-100">
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Open on board"><i data-lucide="arrow-up-right" class="size-3.5"></i></button>
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Bring to current board"><i data-lucide="copy-plus" class="size-3.5"></i></button>
+              </div>
+            </div>
+            <div class="group flex h-14 items-center gap-3 border-b border-border px-6 hover:bg-accent">
+              <input type="checkbox" class="size-4 shrink-0 accent-primary" aria-label="Select Implement lot 1">
+              <span class="size-2 shrink-0 rounded-full bg-zinc-400" title="Draft"></span>
+              <p class="w-56 shrink-0 truncate text-[13px] font-medium">Implement lot 1</p>
+              <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground">Implement lot 1 of the plan. Stay in the given scope. End with a report: files changed, tests run, open points.</p>
+              <div class="flex shrink-0 gap-1">
+                <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-orange-500"></span>backend</span>
+              </div>
+              <div class="flex w-[104px] shrink-0 justify-end"><span class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">api-refactor</span></div>
+              <span class="w-10 shrink-0 text-right text-[11px] text-muted-foreground">09:06</span>
+              <div class="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Open on board"><i data-lucide="arrow-up-right" class="size-3.5"></i></button>
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Bring to current board"><i data-lucide="copy-plus" class="size-3.5"></i></button>
+              </div>
+            </div>
+            <div class="group flex h-14 items-center gap-3 border-b border-border px-6 hover:bg-accent">
+              <input type="checkbox" checked class="size-4 shrink-0 accent-primary" aria-label="Select Propose a refactor plan">
+              <span class="size-2 shrink-0 rounded-full bg-zinc-400" title="Draft"></span>
+              <p class="w-56 shrink-0 truncate text-[13px] font-medium">Propose a refactor plan</p>
+              <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground">From the exploration report, propose a plan in 3 to 5 lots. Each lot has a scope, acceptance criteria and a test command.</p>
+              <div class="flex shrink-0 gap-1">
+                <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-amber-500"></span>refactor</span>
+              </div>
+              <div class="flex w-[104px] shrink-0 justify-end"><span class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">api-refactor</span></div>
+              <span class="w-10 shrink-0 text-right text-[11px] text-muted-foreground">09:05</span>
+              <div class="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Open on board"><i data-lucide="arrow-up-right" class="size-3.5"></i></button>
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Bring to current board"><i data-lucide="copy-plus" class="size-3.5"></i></button>
+              </div>
+            </div>
+            <div class="group flex h-14 items-center gap-3 border-b border-border px-6 hover:bg-accent">
+              <input type="checkbox" checked class="size-4 shrink-0 accent-primary" aria-label="Select Explore the billing module">
+              <span class="size-2 shrink-0 rounded-full bg-emerald-500" title="Ready"></span>
+              <p class="w-56 shrink-0 truncate text-[13px] font-medium">Explore the billing module</p>
+              <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground">Explore the billing module in read-only mode. List the main classes, their dependencies and the tests.</p>
+              <div class="flex shrink-0 gap-1">
+                <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-orange-500"></span>backend</span>
+              </div>
+              <div class="flex w-[104px] shrink-0 justify-end"><span class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">api-refactor</span></div>
+              <span class="w-10 shrink-0 text-right text-[11px] text-muted-foreground">09:00</span>
+              <div class="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Open on board"><i data-lucide="arrow-up-right" class="size-3.5"></i></button>
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Bring to current board"><i data-lucide="copy-plus" class="size-3.5"></i></button>
+              </div>
+            </div>
+            <div class="group flex h-14 items-center gap-3 border-b border-border px-6 hover:bg-accent">
+              <input type="checkbox" class="size-4 shrink-0 accent-primary" aria-label="Select Fix N+1 query on customer list">
+              <span class="size-2 shrink-0 rounded-full bg-sky-500" title="Sent"></span>
+              <p class="w-56 shrink-0 truncate text-[13px] font-medium">Fix N+1 query on customer list</p>
+              <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground">The endpoint GET /api/customers runs one query per customer to load contracts. Find the cause in CustomerRepository.</p>
+              <div class="flex shrink-0 gap-1">
+                <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-orange-500"></span>backend</span>
+              </div>
+              <div class="flex w-[104px] shrink-0 justify-end"><span class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">api-refactor</span></div>
+              <span class="w-10 shrink-0 text-right text-[11px] text-muted-foreground">08:15</span>
+              <div class="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Open on board"><i data-lucide="arrow-up-right" class="size-3.5"></i></button>
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Bring to current board"><i data-lucide="copy-plus" class="size-3.5"></i></button>
+              </div>
+            </div>
+            <div class="group flex h-14 items-center gap-3 border-b border-border px-6 hover:bg-accent">
+              <input type="checkbox" class="size-4 shrink-0 accent-primary" aria-label="Select Quick idea: dark mode tokens">
+              <span class="size-2 shrink-0 rounded-full bg-zinc-400" title="Draft"></span>
+              <p class="w-56 shrink-0 truncate text-[13px] font-medium">Quick idea: dark mode tokens</p>
+              <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground">Check that all shadcn tokens have a dark value.</p>
+              <div class="flex shrink-0 gap-1">
+                <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-violet-500"></span>frontend</span>
+              </div>
+              <div class="flex w-[104px] shrink-0 justify-end"><span class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">Inbox</span></div>
+              <span class="w-10 shrink-0 text-right text-[11px] text-muted-foreground">07:50</span>
+              <div class="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Open on board"><i data-lucide="arrow-up-right" class="size-3.5"></i></button>
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Bring to current board"><i data-lucide="copy-plus" class="size-3.5"></i></button>
+              </div>
+            </div>
+
+            <div class="sticky top-0 z-10 border-b border-border bg-background px-6 py-2 text-xs font-medium text-muted-foreground">Yesterday, Sep 12</div>
+            <div class="group flex h-14 items-center gap-3 border-b border-border px-6 hover:bg-accent">
+              <input type="checkbox" class="size-4 shrink-0 accent-primary" aria-label="Select Review checklist for pull requests">
+              <span class="size-2 shrink-0 rounded-full bg-emerald-500" title="Ready"></span>
+              <p class="w-56 shrink-0 truncate text-[13px] font-medium">Review checklist for pull requests</p>
+              <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground">Review the diff for correctness first. Then check error handling at boundaries, tests for each new branch, and migrations.</p>
+              <div class="flex shrink-0 gap-1">
+                <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-rose-500"></span>review</span>
+              </div>
+              <div class="flex w-[104px] shrink-0 justify-end"><span class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">api-refactor</span></div>
+              <span class="w-10 shrink-0 text-right text-[11px] text-muted-foreground">Sep 12</span>
+              <div class="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Open on board"><i data-lucide="arrow-up-right" class="size-3.5"></i></button>
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Bring to current board"><i data-lucide="copy-plus" class="size-3.5"></i></button>
+              </div>
+            </div>
+            <div class="group flex h-14 items-center gap-3 border-b border-border px-6 hover:bg-accent">
+              <input type="checkbox" class="size-4 shrink-0 accent-primary" aria-label="Select Payment retry strategy">
+              <span class="size-2 shrink-0 rounded-full bg-sky-500" title="Sent"></span>
+              <p class="w-56 shrink-0 truncate text-[13px] font-medium">Payment retry strategy</p>
+              <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground">Propose a retry strategy for failed payments with exponential backoff.</p>
+              <div class="flex shrink-0 gap-1">
+                <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-orange-500"></span>backend</span>
+              </div>
+              <div class="flex w-[104px] shrink-0 justify-end"><span class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">billing-ui</span></div>
+              <span class="w-10 shrink-0 text-right text-[11px] text-muted-foreground">Sep 12</span>
+              <div class="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Open on board"><i data-lucide="arrow-up-right" class="size-3.5"></i></button>
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Bring to current board"><i data-lucide="copy-plus" class="size-3.5"></i></button>
+              </div>
+            </div>
+
+            <div class="sticky top-0 z-10 border-b border-border bg-background px-6 py-2 text-xs font-medium text-muted-foreground">Friday, Sep 11</div>
+            <div class="group flex h-14 items-center gap-3 border-b border-border px-6 hover:bg-accent">
+              <input type="checkbox" class="size-4 shrink-0 accent-primary" aria-label="Select Help page for invoice export">
+              <span class="size-2 shrink-0 rounded-full bg-emerald-500" title="Ready"></span>
+              <p class="w-56 shrink-0 truncate text-[13px] font-medium">Help page for invoice export</p>
+              <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground">Update the in-app help for the invoice export. Explain the CSV and PDF formats. Add one mermaid diagram for the export flow.</p>
+              <div class="flex shrink-0 gap-1">
+                <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-blue-500"></span>docs</span>
+              </div>
+              <div class="flex w-[104px] shrink-0 justify-end"><span class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">api-refactor</span></div>
+              <span class="w-10 shrink-0 text-right text-[11px] text-muted-foreground">Sep 11</span>
+              <div class="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Open on board"><i data-lucide="arrow-up-right" class="size-3.5"></i></button>
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Bring to current board"><i data-lucide="copy-plus" class="size-3.5"></i></button>
+              </div>
+            </div>
+
+            <div class="sticky top-0 z-10 border-b border-border bg-background px-6 py-2 text-xs font-medium text-muted-foreground">Thursday, Sep 10</div>
+            <div class="group flex h-14 items-center gap-3 border-b border-border px-6 hover:bg-accent">
+              <input type="checkbox" class="size-4 shrink-0 accent-primary" aria-label="Select Summarize meeting notes">
+              <span class="size-2 shrink-0 rounded-full bg-emerald-500" title="Ready"></span>
+              <p class="w-56 shrink-0 truncate text-[13px] font-medium">Summarize meeting notes</p>
+              <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground">Summarize these notes in 5 bullet points. Keep decisions and owners.</p>
+              <div class="flex shrink-0 gap-1">
+                <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-blue-500"></span>docs</span>
+              </div>
+              <div class="flex w-[104px] shrink-0 justify-end"><span class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">herdr-notes</span></div>
+              <span class="w-10 shrink-0 text-right text-[11px] text-muted-foreground">Sep 10</span>
+              <div class="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Open on board"><i data-lucide="arrow-up-right" class="size-3.5"></i></button>
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Bring to current board"><i data-lucide="copy-plus" class="size-3.5"></i></button>
+              </div>
+            </div>
+
+            <div class="sticky top-0 z-10 border-b border-border bg-background px-6 py-2 text-xs font-medium text-muted-foreground">Wednesday, Sep 9</div>
+            <div class="group flex h-14 items-center gap-3 border-b border-border px-6 hover:bg-accent">
+              <input type="checkbox" class="size-4 shrink-0 accent-primary" aria-label="Select Invoice PDF layout">
+              <span class="size-2 shrink-0 rounded-full bg-emerald-500" title="Ready"></span>
+              <p class="w-56 shrink-0 truncate text-[13px] font-medium">Invoice PDF layout</p>
+              <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground">Define the PDF layout for customer invoices: header with seller and buyer blocks, table of line items, VAT and total.</p>
+              <div class="flex shrink-0 gap-1">
+                <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-violet-500"></span>frontend</span>
+              </div>
+              <div class="flex w-[104px] shrink-0 justify-end"><span class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">billing-ui</span></div>
+              <span class="w-10 shrink-0 text-right text-[11px] text-muted-foreground">Sep 9</span>
+              <div class="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Open on board"><i data-lucide="arrow-up-right" class="size-3.5"></i></button>
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Bring to current board"><i data-lucide="copy-plus" class="size-3.5"></i></button>
+              </div>
+            </div>
+
+            <div class="sticky top-0 z-10 border-b border-border bg-background px-6 py-2 text-xs font-medium text-muted-foreground">Tuesday, Sep 8</div>
+            <div class="group flex h-14 items-center gap-3 border-b border-border px-6 hover:bg-accent">
+              <input type="checkbox" class="size-4 shrink-0 accent-primary" aria-label="Select Invoice numbering rules">
+              <span class="size-2 shrink-0 rounded-full bg-zinc-400" title="Draft"></span>
+              <p class="w-56 shrink-0 truncate text-[13px] font-medium">Invoice numbering rules</p>
+              <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground">Propose numbering rules for invoices: format, yearly reset sequence, gaps policy and legal mentions.</p>
+              <div class="flex shrink-0 gap-1">
+                <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-orange-500"></span>backend</span>
+              </div>
+              <div class="flex w-[104px] shrink-0 justify-end"><span class="rounded border border-dashed border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">Unplaced</span></div>
+              <span class="w-10 shrink-0 text-right text-[11px] text-muted-foreground">Sep 8</span>
+              <div class="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Open on board"><i data-lucide="arrow-up-right" class="size-3.5"></i></button>
+                <button class="flex size-7 items-center justify-center rounded-md hover:bg-muted" title="Bring to current board"><i data-lucide="copy-plus" class="size-3.5"></i></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bulk actions bar -->
+          <div class="absolute bottom-5 left-1/2 z-20 -translate-x-1/2">
+            <div class="flex items-center gap-1 whitespace-nowrap rounded-lg border border-border bg-card p-1.5 shadow-lg">
+              <span class="px-2 text-xs font-medium">2 selected</span>
+              <span class="h-5 w-px bg-border"></span>
+              <button class="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent"><i data-lucide="tag" class="size-3.5"></i>Add tag</button>
+              <button class="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent"><i data-lucide="circle" class="size-3.5"></i>Set status</button>
+              <button class="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent"><i data-lucide="merge" class="size-3.5"></i>Merge</button>
+              <button class="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-accent"><i data-lucide="archive" class="size-3.5"></i>Archive</button>
+              <span class="h-5 w-px bg-border"></span>
+              <button class="flex size-7 items-center justify-center rounded-md hover:bg-accent" title="Clear selection"><i data-lucide="x" class="size-3.5"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview panel -->
+        <aside class="flex w-[380px] shrink-0 flex-col border-l border-border">
+          <div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4">
+            <div class="flex items-center gap-2 text-xs text-muted-foreground">
+              <span class="size-2 rounded-full bg-emerald-500"></span>Ready
+            </div>
+            <h2 class="mt-2 text-[15px] font-medium leading-snug">Refactor invoice service</h2>
+            <div class="mt-2 flex flex-wrap gap-1">
+              <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-orange-500"></span>backend</span>
+              <span class="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full bg-amber-500"></span>refactor</span>
+            </div>
+            <p class="mt-3 text-xs text-muted-foreground">On boards:
+              <span class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">api-refactor</span>
+            </p>
+            <p class="mt-3 text-[13px] leading-relaxed">Refactor <code class="rounded bg-muted px-1 py-0.5 font-mono text-[12px]">InvoiceService</code> in the Spring Boot backend. Split PDF generation from persistence. Keep the public REST API unchanged. Add unit tests for each new class. Do not change the database schema.</p>
+            <p class="mt-2 text-[11px] text-muted-foreground">Updated today 09:42</p>
+            <div class="mt-auto border-t border-border pt-3">
+              <div class="flex gap-4 text-xs text-muted-foreground">
+                <span class="flex items-center gap-1.5"><i data-lucide="message-square" class="size-3.5"></i>2 comments</span>
+                <span class="flex items-center gap-1.5"><i data-lucide="history" class="size-3.5"></i>4 revisions</span>
+              </div>
+              <div class="mt-3 flex gap-2">
+                <button class="flex flex-1 items-center justify-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-[13px] font-medium hover:bg-accent">
+                  <i data-lucide="arrow-up-right" class="size-3.5"></i>Open on board
+                </button>
+                <button class="flex flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground hover:bg-primary/90">
+                  <i data-lucide="copy-plus" class="size-3.5"></i>Bring to board...<i data-lucide="chevron-down" class="size-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  try { if (localStorage.getItem('pf-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+  function toggleTheme() {
+    const dark = document.documentElement.classList.toggle('dark');
+    try { localStorage.setItem('pf-theme', dark ? 'dark' : 'light'); } catch (e) {}
+  }
+  lucide.createIcons();
+</script>
+</body>
+</html>

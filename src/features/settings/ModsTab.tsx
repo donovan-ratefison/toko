@@ -1,0 +1,356 @@
+// Settings, Mods tab (change view-mods): the mods folder, New mod and Build a mod with an agent, the mods with their
+// kind, permissions, switch, Ask an agent and Send to host, and the examples that come with Toko.
+import { useCallback, useEffect, useState } from "react";
+import { Bot, Check, Copy, Loader2, Plus, Puzzle, RefreshCw, Send } from "lucide-react";
+import { modIdOf } from "@/app/actions/mod-tools";
+import { useAppStore } from "@/app/store";
+import { errorText } from "@/app/context";
+import { notify } from "@/app/notify";
+import type { ModInfo, ModsListing } from "@/domain/mods";
+import { useCopyFlash } from "@/features/common/copy-flash";
+import { AskModDialog } from "@/features/mods/AskModDialog";
+import { BuildModDialog, type ModFields } from "@/features/mods/BuildModDialog";
+import { SendModDialog } from "@/features/mods/SendModDialog";
+import { platform } from "@/platform";
+import { Badge } from "@/ui/badge";
+import { Button } from "@/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog";
+import { Switch } from "@/ui/switch";
+
+const PERMISSION_TEXT: Record<string, string> = {
+  read: "Reads your boards, cards and threads",
+  write: "Creates cards and sends to agents",
+  network: "Uses the internet",
+};
+
+const KIND_TEXT: Record<string, string> = { view: "View", overlay: "Overlay", skin: "Skin", window: "Window", card: "Card" };
+
+const EXAMPLE = `{
+  "name": "Hello",
+  "version": "0.1.0",
+  "kind": "view",
+  "entry": "index.html",
+  "permissions": ["read"]
+}`;
+
+function KindBadge({ kind }: { kind: string }) {
+  return (
+    <Badge variant="secondary" data-testid="mod-kind-badge" className="font-normal">
+      {KIND_TEXT[kind] ?? kind}
+    </Badge>
+  );
+}
+
+function ModRow({
+  mod,
+  on,
+  onChange,
+  onAsk,
+  onSend,
+}: {
+  mod: ModInfo;
+  on: boolean;
+  onChange(on: boolean): void;
+  onAsk(): void;
+  onSend(): void;
+}) {
+  const switchId = `mod-switch-${mod.id}`;
+  return (
+    <div data-testid="mod-row" className="flex items-start gap-3 p-3">
+      <Puzzle aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <label htmlFor={switchId} className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm font-medium">
+            <span className="min-w-0 break-words">{mod.name}</span>
+            {mod.version !== "" && <span className="text-xs font-normal text-muted-foreground">{mod.version}</span>}
+            <span className="min-w-0 break-all font-mono text-[11px] font-normal text-muted-foreground">{mod.id}</span>
+          </label>
+          <KindBadge kind={mod.kind} />
+        </div>
+        {mod.description !== "" && (
+          <p data-testid="mod-description" className="text-xs break-words">
+            {mod.description}
+          </p>
+        )}
+        {mod.error !== null ? (
+          <p data-testid="mod-error" className="text-xs text-destructive">
+            {mod.error}
+          </p>
+        ) : (
+          <p data-testid="mod-permissions" className="text-xs text-muted-foreground">
+            {mod.permissions.length === 0 ? "Needs no permission" : mod.permissions.map((permission) => PERMISSION_TEXT[permission] ?? permission).join(". ")}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-1 pt-1">
+          <Button variant="outline" size="xs" data-testid="mod-ask-agent" onClick={onAsk}>
+            <Bot aria-hidden />
+            Ask an agent
+          </Button>
+          <Button variant="outline" size="xs" data-testid="mod-send-host" onClick={onSend}>
+            <Send aria-hidden />
+            Send to host
+          </Button>
+        </div>
+      </div>
+      <Switch
+        id={switchId}
+        data-testid="mod-switch"
+        aria-label={`Turn on ${mod.name}`}
+        checked={on}
+        // A mod with an error cannot be turned on; it can still be turned off.
+        disabled={mod.error !== null && !on}
+        onCheckedChange={onChange}
+      />
+    </div>
+  );
+}
+
+function ExampleRow({ example, installed, onInstall }: { example: ModInfo; installed: boolean; onInstall(): Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div data-testid="mod-example" className="flex items-start gap-3 p-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="min-w-0 break-words text-sm font-medium">{example.name}</span>
+          <KindBadge kind={example.kind} />
+        </div>
+        {example.description !== "" && <p className="text-xs break-words text-muted-foreground">{example.description}</p>}
+      </div>
+      {installed ? (
+        <span data-testid="mod-example-installed" className="flex h-8 shrink-0 items-center gap-1 text-xs text-muted-foreground">
+          <Check aria-hidden className="size-3.5" />
+          Installed
+        </span>
+      ) : (
+        <Button
+          variant="outline"
+          size="sm"
+          data-testid="mod-example-install"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void onInstall().finally(() => setBusy(false));
+          }}
+        >
+          {busy && <Loader2 aria-hidden className="animate-spin" />}
+          Install
+        </Button>
+      )}
+    </div>
+  );
+}
+
+export function ModsTab() {
+  const activeMods = useAppStore((s) => s.settings.activeMods);
+  const turnModOn = useAppStore((s) => s.turnModOn);
+  const turnModOff = useAppStore((s) => s.turnModOff);
+  const buildOpen = useAppStore((s) => s.buildModOpen);
+  const setBuildOpen = useAppStore((s) => s.setBuildModOpen);
+  const revision = useAppStore((s) => s.modsRevision);
+  const [listing, setListing] = useState<ModsListing | null>(null);
+  const [examples, setExamples] = useState<ModInfo[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [copied, flash] = useCopyFlash();
+  // A mod with write or network waits for the confirm dialog before it turns on.
+  const [confirming, setConfirming] = useState<ModInfo | null>(null);
+  const [newOpen, setNewOpen] = useState(false);
+  const [asking, setAsking] = useState<ModInfo | null>(null);
+  const [sending, setSending] = useState<ModInfo | null>(null);
+
+  function change(mod: ModInfo, on: boolean): void {
+    if (!on) turnModOff(mod.id);
+    else if (mod.permissions.some((permission) => permission === "write" || permission === "network")) setConfirming(mod);
+    else void turnModOn(mod.id);
+  }
+
+  const load = useCallback(
+    () =>
+      platform.mods.list().then(
+        (next) => {
+          setListing(next);
+          setError(null);
+        },
+        (caught: unknown) => setError(`Can't read the mods folder: ${errorText(caught)}`),
+      ),
+    [],
+  );
+
+  // revision: a mod came in from the mod inbox or from the Build dialog.
+  useEffect(() => {
+    void load();
+  }, [load, revision]);
+
+  useEffect(() => {
+    platform.mods.examples().then(setExamples, (caught: unknown) => console.error("mods examples failed", caught));
+  }, []);
+
+  async function refresh(): Promise<void> {
+    setLoading(true);
+    await load();
+    setLoading(false);
+  }
+
+  const dir = listing?.dir ?? "";
+  const mods = listing?.mods ?? [];
+  const ids = mods.map((mod) => mod.id);
+
+  async function createMod({ name, kind }: ModFields): Promise<void> {
+    await platform.mods.install("template", modIdOf(name, ids), name, kind);
+    await load();
+  }
+
+  async function installExample(example: ModInfo): Promise<void> {
+    try {
+      await platform.mods.install(`example:${example.id}`, modIdOf(example.id, ids), null, null);
+      await load();
+    } catch (caught) {
+      notify(`Can't install ${example.name}: ${errorText(caught)}`);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-6" data-testid="settings-mods">
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-sm font-medium">Mods</h2>
+          <p className="text-xs text-muted-foreground">
+            A mod adds a page, a layer, a style, a window or a card drawing to Toko. Turn on one view and one overlay at a
+            time. Skins, windows and card mods have no limit. Ctrl+Shift+M hides or shows the mods. Ctrl+M switches
+            between the board and the view mod.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" data-testid="mods-new" disabled={dir === ""} onClick={() => setNewOpen(true)}>
+            <Plus aria-hidden />
+            New mod
+          </Button>
+          <Button variant="outline" size="sm" data-testid="mods-build" disabled={dir === ""} onClick={() => setBuildOpen(true)}>
+            <Bot aria-hidden />
+            Build a mod with an agent
+          </Button>
+          <Button variant="outline" size="sm" data-testid="mods-refresh" disabled={loading} onClick={() => void refresh()}>
+            {loading ? <Loader2 aria-hidden className="animate-spin" /> : <RefreshCw aria-hidden />}
+            Refresh
+          </Button>
+        </div>
+        {dir !== "" && (
+          <div className="flex flex-wrap items-center gap-2">
+            <code data-testid="mods-dir" className="min-w-0 flex-1 break-all rounded-md border border-border bg-muted/40 px-3 py-1.5 font-mono text-xs select-all">
+              {dir}
+            </code>
+            <Button variant="outline" size="sm" data-testid="mods-copy-dir" onClick={() => void platform.writeClipboardText(dir).then(flash)}>
+              {copied ? <Check aria-hidden className="text-emerald-600 dark:text-emerald-400" /> : <Copy aria-hidden />}
+              {copied ? "Copied" : "Copy path"}
+            </Button>
+          </div>
+        )}
+        {error !== null && (
+          <p role="alert" data-testid="mods-list-error" className="text-xs text-destructive">
+            {error}
+          </p>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h3 className="text-sm font-medium">Your mods</h3>
+        {listing !== null && mods.length === 0 && (
+          <div data-testid="mods-empty" className="flex flex-col gap-2 rounded-lg border border-dashed border-border p-3">
+            <p className="text-xs text-muted-foreground">
+              {dir === ""
+                ? "Mods need the desktop app."
+                : "No mod yet. Click New mod, install an example, or add a folder with a mod.json file and an index.html page, then click Refresh."}
+            </p>
+            {dir !== "" && (
+              <pre className="overflow-x-auto rounded-md bg-muted/40 px-3 py-2 font-mono text-xs">
+                <code>{EXAMPLE}</code>
+              </pre>
+            )}
+          </div>
+        )}
+        {mods.length > 0 && (
+          <>
+            <div className="flex flex-col divide-y divide-border rounded-lg border border-border">
+              {mods.map((mod) => (
+                <ModRow
+                  key={mod.id}
+                  mod={mod}
+                  on={activeMods.includes(mod.id)}
+                  onChange={(on) => change(mod, on)}
+                  onAsk={() => setAsking(mod)}
+                  onSend={() => setSending(mod)}
+                />
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              A mod runs in a closed frame. It can use only the permissions of its mod.json file.
+            </p>
+          </>
+        )}
+      </section>
+
+      {examples.length > 0 && (
+        <section data-testid="mods-examples" className="flex flex-col gap-3">
+          <h3 className="text-sm font-medium">Examples</h3>
+          <div className="flex flex-col divide-y divide-border rounded-lg border border-border">
+            {examples.map((example) => (
+              <ExampleRow
+                key={example.id}
+                example={example}
+                installed={ids.includes(example.id)}
+                onInstall={() => installExample(example)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <BuildModDialog open={newOpen} agent={false} onOpenChange={setNewOpen} onCreate={createMod} />
+      <BuildModDialog
+        open={buildOpen}
+        agent
+        onOpenChange={setBuildOpen}
+        onCreate={(fields) => useAppStore.getState().buildModWithAgent(fields)}
+      />
+      <AskModDialog
+        mod={asking}
+        onClose={() => setAsking(null)}
+        onAsk={(text) => (asking === null ? Promise.resolve() : useAppStore.getState().askAgentAboutMod(asking, text))}
+      />
+      <SendModDialog mod={sending} onClose={() => setSending(null)} />
+
+      <Dialog
+        open={confirming !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirming(null);
+        }}
+      >
+        <DialogContent data-testid="mod-confirm" className="sm:max-w-[440px]">
+          <DialogHeader>
+            <DialogTitle>Turn on {confirming?.name}?</DialogTitle>
+            <DialogDescription>This mod asks for these permissions:</DialogDescription>
+          </DialogHeader>
+          <ul data-testid="mod-confirm-permissions" className="list-disc pl-5 text-sm">
+            {confirming?.permissions.map((permission) => (
+              <li key={permission}>{PERMISSION_TEXT[permission] ?? permission}</li>
+            ))}
+          </ul>
+          <DialogFooter>
+            <Button variant="outline" data-testid="mod-confirm-cancel" onClick={() => setConfirming(null)}>
+              Cancel
+            </Button>
+            <Button
+              data-testid="mod-confirm-on"
+              onClick={() => {
+                if (confirming !== null) void turnModOn(confirming.id);
+                setConfirming(null);
+              }}
+            >
+              Turn on
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko Shift · Planificateur — arbre &amp; gantt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)',
+      card: 'hsl(var(--card) / <alpha-value>)', canvas: 'hsl(var(--canvas) / <alpha-value>)', page: 'hsl(var(--page) / <alpha-value>)',
+      muted: { DEFAULT: 'hsl(var(--muted) / <alpha-value>)', foreground: 'hsl(var(--muted-foreground) / <alpha-value>)' },
+      accent: { DEFAULT: 'hsl(var(--accent) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)' },
+      primary: { DEFAULT: 'hsl(var(--primary) / <alpha-value>)', foreground: 'hsl(var(--primary-foreground) / <alpha-value>)' },
+      border: 'hsl(var(--border) / <alpha-value>)', ring: 'hsl(var(--ring) / <alpha-value>)',
+      ok: 'hsl(var(--ok) / <alpha-value>)', info: 'hsl(var(--info) / <alpha-value>)', warn: 'hsl(var(--warn) / <alpha-value>)', idle: 'hsl(var(--idle) / <alpha-value>)'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Arbre & gantt : à gauche l'arbre des runs, à droite le gantt global. Tokens shadcn Toko,
+     états sémantiques, agents en puces fixes. Barres de largeur standard, repli synchronisé. */
+  :root {
+    --page: 240 6% 94%; --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --marker: 221 83% 53%;
+    --ok: 152 69% 31%; --info: 201 90% 40%; --warn: 30 92% 38%; --idle: 240 4% 62%;
+    --agent-claude: 20 80% 44%; --agent-pi: 262 56% 52%;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%; color-scheme: dark;
+  } }
+  :root[data-theme="dark"] {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%; color-scheme: dark;
+  }
+  body { background: hsl(var(--page)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    padding-block: 40px 56px; -webkit-font-smoothing: antialiased; }
+  .mk { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px;
+    background: hsl(var(--marker)); color: #fff; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+    flex-shrink: 0; box-shadow: 0 0 0 3px hsl(var(--marker) / .18); }
+  .mk-at { position: absolute; z-index: 40; }
+
+  /* Arbre des runs. */
+  .rhead { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 7px; border-radius: 8px; cursor: pointer; }
+  .rhead:hover { background: hsl(var(--accent)); }
+  .rhead.on { box-shadow: inset 0 0 0 1.5px hsl(var(--foreground) / .5); }
+  .chev { width: 12px; height: 12px; flex: none; color: hsl(var(--muted-foreground)); transition: transform .15s ease; }
+  .chev.on { transform: rotate(90deg); }
+  .prog { flex: 1; max-width: 54px; height: 3px; border-radius: 99px; background: hsl(var(--muted)); overflow: hidden; }
+  .prog > i { display: block; height: 100%; border-radius: 99px; background: hsl(var(--ok)); }
+  .cnt { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9.5px; color: hsl(var(--muted-foreground)); }
+  .titem { position: relative; display: block; width: 100%; text-align: left; padding: 4px 6px 5px 9px; margin-top: 4px;
+    border-radius: 8px; cursor: pointer; }
+  .titem:hover { background: hsl(var(--accent)); }
+  .titem.sel { background: hsl(var(--accent)); box-shadow: inset 0 0 0 1.5px hsl(var(--foreground) / .4); }
+  .titem.dim, .blk.dim { opacity: .25; }
+  .titem .r1 { display: flex; align-items: center; gap: 5px; }
+  .sic { width: 12px; height: 12px; flex: none; }
+  .sic.ok { color: hsl(var(--ok)); } .sic.inf { color: hsl(var(--info)); }
+  .sic.wrn { color: hsl(var(--warn)); } .sic.idl { color: hsl(var(--idle)); }
+  .tname { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; }
+  .adot { width: 7px; height: 7px; border-radius: 99px; flex: none; }
+  .ttm { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9.5px; color: hsl(var(--muted-foreground)); }
+  .rtag { font-size: 9.5px; font-weight: 500; color: hsl(var(--warn)); }
+  .rtasks { transition: opacity .15s ease; }
+  .rgroup.dimf .rtasks { opacity: .3; }
+  /* Dépendance : trait vertical dans l'arbre. */
+  .titem.twig { margin-left: 15px; }
+  .titem.twig::before { content: ""; position: absolute; left: -8px; top: -16px; bottom: 55%; width: 1.5px; background: hsl(var(--border)); }
+  .titem.twig::after { content: ""; position: absolute; left: -8px; top: 45%; width: 8px; height: 1.5px; background: hsl(var(--border)); }
+
+  /* Gantt. */
+  .abs-layer { position: absolute; inset: 0; pointer-events: none; }
+  .gridl { position: absolute; top: 0; bottom: 0; width: 1px; background: hsl(var(--border) / .55); }
+  .gridl.day { background: hsl(var(--border)); }
+  .axl { position: absolute; top: 3px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; font-weight: 500;
+    font-variant-numeric: tabular-nums; white-space: nowrap; color: hsl(var(--muted-foreground)); }
+  .axl.day { color: hsl(var(--foreground)); font-weight: 600; }
+  .past { position: absolute; top: 0; bottom: 0; left: 0; z-index: 2; background: hsl(var(--foreground) / .03); }
+  .nowline { position: absolute; top: 0; bottom: 0; z-index: 30; width: 1.5px; background: hsl(var(--foreground) / .55); }
+  .nowline > span { position: absolute; top: 3px; left: 5px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px;
+    padding: 0 5px; border-radius: 99px; border: 1px solid hsl(var(--border)); background: hsl(var(--background));
+    color: hsl(var(--muted-foreground)); }
+  .rung { position: relative; z-index: 10; margin-bottom: 8px; }
+  .rung.dimf .lane { opacity: .15; }
+  .lane { position: absolute; left: 0; right: 0; transition: opacity .15s ease; }
+  .rung-h { position: sticky; left: 12px; z-index: 26; display: inline-flex; align-items: center; gap: 5px; height: 20px;
+    max-width: 250px; padding: 0 8px 0 6px; border-radius: 6px; background: hsl(var(--background)); cursor: pointer;
+    font-size: 11px; font-weight: 500; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+  .rung-h:hover { color: hsl(var(--foreground)); }
+  .rung-h.on { color: hsl(var(--foreground)); box-shadow: inset 0 0 0 1.5px hsl(var(--foreground) / .5); }
+  .rung-h .cnt { opacity: .8; }
+  .rung-h > svg { width: 12px; height: 12px; flex: none; }
+
+  /* Blocs : largeur standard 190 px, densité complète, agent en puce. */
+  .blk { position: absolute; z-index: 10; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column;
+    justify-content: center; gap: 1px; width: 190px; padding: 2px 7px; border-radius: 7px; border: 1px solid transparent;
+    font-size: 11px; line-height: 1.25; white-space: nowrap; cursor: pointer; box-shadow: 0 1px 2px rgb(0 0 0 / .07); }
+  .blk:hover { box-shadow: 0 1px 2px rgb(0 0 0 / .07), 0 0 0 2px hsl(var(--foreground) / .08); }
+  .blk.selit { box-shadow: 0 0 0 2px hsl(var(--foreground) / .35); }
+  .st-done { background: hsl(var(--ok) / .12); border-color: hsl(var(--ok) / .45); color: hsl(var(--ok)); }
+  .st-run { background: hsl(var(--info) / .12); border-color: hsl(var(--info) / .5); color: hsl(var(--info)); }
+  .st-plan { background: hsl(var(--muted) / .7); border-color: hsl(var(--border)); color: hsl(var(--foreground)); }
+  .st-hold { background: repeating-linear-gradient(-55deg, hsl(var(--muted-foreground) / .14) 0 4px, hsl(var(--muted) / .5) 4px 9px);
+    border-color: hsl(var(--muted-foreground) / .45); color: hsl(var(--muted-foreground)); }
+  .manu { border-width: 1.5px; border-color: hsl(var(--foreground) / .5); }
+  .pastb { filter: saturate(.7); opacity: .9; }
+  .bl1 { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
+  .bnm { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  .bic { width: 11px; height: 11px; flex: none; }
+  .bl2 { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9.5px; color: hsl(var(--muted-foreground)); }
+  .bl3 { font-size: 9.5px; font-style: italic; color: hsl(var(--warn)); }
+  .hb { position: absolute; right: 2px; top: 2px; z-index: 12; display: none; align-items: center; justify-content: center;
+    width: 16px; height: 16px; border-radius: 4px; border: 1px solid hsl(var(--border)); background: hsl(var(--background));
+    color: hsl(var(--muted-foreground)); cursor: pointer; }
+  .blk:hover .hb { display: flex; }
+  .hb svg { width: 10px; height: 10px; }
+  /* Fantôme du plan sous le bloc réel. */
+  .ghost { position: absolute; z-index: 6; top: 50%; transform: translateY(-50%); height: 24px; border-radius: 6px;
+    border: 1.5px dashed hsl(var(--muted-foreground) / .55); pointer-events: none; }
+  /* Dépendances fléchées. */
+  #depsvg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 20; pointer-events: none; overflow: visible; }
+  #depsvg .ln { stroke: hsl(var(--muted-foreground) / .8); stroke-width: 1.5; fill: none; }
+  #depsvg g.hot .ln { stroke: hsl(var(--foreground)); stroke-width: 2; }
+  #depsvg g.dim { opacity: .12; }
+  #depsvg .hit { stroke: #000; stroke-opacity: 0; stroke-width: 14; fill: none; pointer-events: stroke; cursor: pointer; }
+
+  /* Infobulle + inspecteur. */
+  #tip { position: fixed; z-index: 90; pointer-events: none; opacity: 0; transition: opacity .12s ease; }
+  .tlab { flex: none; width: 48px; padding-top: 1px; color: hsl(var(--muted-foreground)); }
+
+  .agb { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 7px; border-radius: 6px;
+    border: 1px solid hsl(var(--border)); font-size: 11px; background: hsl(var(--background)); cursor: pointer; }
+  .agb.on { box-shadow: inset 0 0 0 1.5px hsl(var(--foreground) / .5); }
+  .spin { animation: spin 2.4s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+  .sw { display: inline-block; width: 26px; height: 14px; border-radius: 4px; flex: none; margin-top: 2px; }
+  #scroller::-webkit-scrollbar { height: 8px; }
+  #scroller::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 99px; }
+</style>
+<style type="text/tailwindcss">
+@layer components {
+  .frame { @apply overflow-hidden rounded-xl border border-border bg-background shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-12px_rgb(0_0_0/0.12)]; }
+  .kicker { @apply text-[11px] font-medium uppercase tracking-wider text-muted-foreground; }
+  .lead { @apply max-w-[72ch] text-[13px] leading-relaxed text-muted-foreground; }
+  .seg { @apply flex shrink-0 gap-0.5 rounded-lg border border-border bg-muted p-0.5; }
+  .seg button { @apply h-6 rounded-md px-2.5 text-[11px] font-medium text-muted-foreground; }
+  .seg button.on { @apply bg-background text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08)]; }
+  .btn { @apply inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-accent; }
+  .btn-primary { @apply inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground; }
+  .icon-btn { @apply inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground; }
+  .pop { @apply absolute top-8 z-50 rounded-lg border border-border bg-background p-1 shadow-lg; }
+  .menu-item { @apply flex h-8 w-full items-center gap-2 whitespace-nowrap rounded-md px-2 text-[12.5px] hover:bg-accent; }
+  .note-item { @apply flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" class="absolute" aria-hidden="true"><defs>
+  <marker id="arrw" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="hsl(var(--muted-foreground))"></path></marker>
+  <marker id="arrh" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="hsl(var(--foreground))"></path></marker>
+</defs></svg>
+
+<div class="mx-auto flex max-w-[1400px] flex-col gap-8 px-4">
+
+  <!-- Intro -->
+  <header class="flex flex-col gap-3">
+    <div class="flex items-start gap-3">
+      <p class="kicker min-w-0 flex-1">Maquette d'exploration · Vue Shift · Arbre &amp; gantt · données d'exemple</p>
+      <button type="button" class="icon-btn border border-border bg-background" onclick="toggleTheme()" title="Basculer clair ou sombre" aria-label="Basculer clair ou sombre"><i data-lucide="sun-moon" class="size-4"></i></button>
+    </div>
+    <h1 class="text-[26px] font-semibold tracking-tight">Planificateur : l'arbre des runs, le gantt du travail</h1>
+    <p class="lead">Chaque run est un projet : à gauche, son arbre de tâches reliées par dépendances ; à droite, le gantt global du travail planifié et du réel. On choisit un run, on lit ce qui bloque, on inspecte ce qui court.</p>
+  </header>
+
+  <!-- Écran -->
+  <div class="frame">
+    <div class="flex min-w-[1240px] flex-col">
+
+      <!-- En-tête -->
+      <div class="relative flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
+        <i data-lucide="list-tree" class="size-4 shrink-0 text-muted-foreground"></i>
+        <span class="mr-1 text-[13.5px] font-semibold">Planificateur</span>
+        <div class="seg" id="segView">
+          <button type="button" data-v="plan">Plan</button>
+          <button type="button" data-v="real">Réel</button>
+          <button type="button" data-v="both" class="on">Les deux</button>
+        </div>
+        <span class="mk" title="Rétrospection">2</span>
+        <span class="mx-0.5 h-5 w-px shrink-0 bg-border"></span>
+        <span class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-border bg-background px-2 text-[11.5px] font-medium text-muted-foreground" title="Plage des données affichées">
+          <i data-lucide="calendar-days" class="size-3.5"></i><span class="font-mono tabular-nums" id="chipRange"></span>
+        </span>
+        <span class="relative shrink-0">
+          <button type="button" id="btnRun" class="btn"><i data-lucide="folder-kanban" class="size-3.5 text-muted-foreground"></i><span id="btnRunL">Tous les runs</span><i data-lucide="chevron-down" class="size-3 opacity-50"></i></button>
+          <div id="popRun" class="pop hidden right-0 w-[190px]"></div>
+        </span>
+        <div class="seg" id="segScale">
+          <button type="button" data-s="h" class="on">Heures</button>
+          <button type="button" data-s="d">Jour</button>
+          <button type="button" data-s="w">Semaine</button>
+        </div>
+        <span class="min-w-2 flex-1"></span>
+        <span class="relative shrink-0">
+          <button type="button" id="btnNew" class="btn-primary"><i data-lucide="plus" class="size-3.5"></i>Nouvelle tâche</button>
+          <div id="popNew" class="pop hidden right-0 flex w-[252px] flex-col gap-2 p-2.5">
+            <p class="kicker">Nouvelle tâche</p>
+            <input id="cName" type="text" placeholder="Ex. : Générer les factures" class="h-7 w-full rounded-md border border-border bg-background px-2 text-[12px] outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring">
+            <div class="flex items-center gap-1" id="cAgs">
+              <button type="button" data-ag="claude" class="agb on"><span class="adot" style="background:hsl(var(--agent-claude))"></span>claude</button>
+              <button type="button" data-ag="pi" class="agb"><span class="adot" style="background:hsl(var(--agent-pi))"></span>pi</button>
+              <button type="button" data-ag="codex" class="agb"><span class="adot" style="background:hsl(var(--idle))"></span>codex</button>
+            </div>
+            <label class="flex items-center gap-2 text-[11px] text-muted-foreground">
+              <input id="cTime" type="time" class="h-7 rounded-md border border-border bg-background px-1.5 text-[11.5px] tabular-nums">
+              départ <span class="ml-auto">vide → à la suite</span>
+            </label>
+            <button type="button" id="cSend" class="btn-primary w-full justify-center"><i data-lucide="send" class="size-3.5"></i>Envoyer</button>
+          </div>
+        </span>
+        <button type="button" id="btnRap" class="btn pointer-events-auto disabled:pointer-events-none disabled:opacity-40" title="Récapitule le travail : plan vs réel"><i data-lucide="file-text" class="size-3.5"></i><span id="btnRapL">Générer le rapport</span></button>
+      </div>
+
+      <div class="flex items-stretch">
+        <!-- Colonne gauche : l'arbre des runs -->
+        <aside class="w-[280px] shrink-0 border-r border-border">
+          <div class="flex h-9 items-center gap-2 border-b border-border/70 px-3">
+            <span class="min-w-0 flex-1 truncate text-[11px] font-medium text-muted-foreground">Runs · travail planifié</span>
+            <button type="button" id="btnFold" class="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-border bg-background px-1.5 text-[10.5px] font-medium text-muted-foreground hover:bg-accent" title="Replier ou déplier tous les runs">
+              <i data-lucide="chevrons-down-up" class="size-3 ico-fold"></i>
+              <i data-lucide="chevrons-up-down" class="ico-unfold hidden size-3"></i>
+              <span id="btnFoldL">Tout replier</span>
+            </button>
+            <span class="mk">1</span>
+          </div>
+          <div id="tree" class="flex flex-col gap-1 p-2"></div>
+        </aside>
+
+        <!-- Colonne centrale : bandeau + gantt -->
+        <div class="flex min-w-0 flex-1 flex-col">
+          <div id="band" class="hidden h-9 shrink-0 items-center gap-2 border-b border-warn/30 bg-warn/10 px-3 text-[12px]">
+            <i data-lucide="triangle-alert" class="size-3.5 shrink-0 text-warn"></i>
+            <span id="bandL" class="min-w-0 flex-1 truncate"></span>
+            <button type="button" id="bnSee" class="shrink-0 rounded-full border px-2 py-px text-[11px] font-medium" style="border-color:hsl(var(--warn) / .6); color:hsl(var(--warn))">Voir</button>
+          </div>
+          <div id="scroller" class="min-w-0 flex-1 overflow-x-auto">
+            <div id="tl" class="relative pt-1" style="padding-left:12px; padding-right:34px">
+              <div id="ruler" class="relative mb-1 h-5"></div>
+              <div id="rows" class="relative"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inspecteur (clic sur un bloc) -->
+        <aside id="inspector" class="hidden w-[280px] shrink-0 flex-col gap-3 overflow-y-auto border-l border-border p-3"></aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Annotations + légende -->
+  <div class="grid gap-x-10 gap-y-5 md:grid-cols-2">
+    <ol class="flex max-w-[54ch] flex-col gap-2">
+      <li class="note-item"><span class="mk">1</span><span>L'arbre des runs : clic pour filtrer le gantt, chevron (ou « Tout replier ») pour replier un groupe — arbre et gantt restent synchronisés. Le trait vertical marque la dépendance.</span></li>
+      <li class="note-item"><span class="mk">2</span><span>Plan, Réel ou les deux : le fantôme du plan se lit sous le bloc réel ; l'envoi manuel n'a jamais eu de plan.</span></li>
+      <li class="note-item"><span class="mk">3</span><span>Hold en cascade : Refactoring ORM est en attente, Bench est « retenu ». Survolez le bloc et cliquez ▶ pour reprendre : la retenue tombe.</span></li>
+      <li class="note-item"><span class="mk">4</span><span>Survol = infobulle, clic = inspecteur à droite. Dépendances : flèche pleine = dure, pointillée = souple (double-clic pour basculer).</span></li>
+    </ol>
+    <ol class="flex max-w-[54ch] flex-col gap-2">
+      <li class="note-item"><span class="sw st-done"></span><span>Répondu — le réel est rentré</span></li>
+      <li class="note-item"><span class="sw st-run"></span><span>En cours — arrêté à « maintenant » (21:50)</span></li>
+      <li class="note-item"><span class="sw st-plan"></span><span>Planifié — barre standard ~190 px, la durée passe en texte</span></li>
+      <li class="note-item"><span class="sw st-hold"></span><span>En attente / retenu — hachuré, l'aval patiente</span></li>
+      <li class="note-item"><span class="flex gap-1 pt-0.5"><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="22" y2="4" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"></line><path d="M22 1 L26 4 L22 7 z" fill="hsl(var(--muted-foreground))"></path></svg><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="22" y2="4" stroke="hsl(var(--muted-foreground))" stroke-width="1.5" stroke-dasharray="4 3"></line><path d="M22 1 L26 4 L22 7 z" fill="hsl(var(--muted-foreground))"></path></svg></span><span>Flèche pleine = dure, pointillée = souple</span></li>
+    </ol>
+  </div>
+
+  <p class="text-[12px] italic text-muted-foreground">Un écran, deux lectures : l'arbre pour décider, le gantt pour vérifier — la nuit d'agents devient pilotable en trois clics.</p>
+</div>
+
+<div id="tip" class="max-w-[280px] rounded-lg border border-border bg-background px-2.5 py-2 text-[11px] leading-relaxed shadow-lg"></div>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+}
+
+// ----- Données : minutes depuis dim. 25, 20:00. Maintenant : 21:50. -----
+const T0 = 1200, NOW = 110, BAR = 190;
+const hm = m => { const a = (T0 + m) % 1440; return String(a / 60 | 0).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0'); };
+const dur = m => m < 60 ? Math.round(m) + ' min' : (Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0')).replace(' h 00', ' h');
+const dayOf = m => (T0 + m) < 1440 ? 'dim. 25' : 'lun. 26';
+const RUNS = [
+  { k: 'fact', n: 'Refonte facturation' },
+  { k: 'site', n: 'Site vitrine' },
+  { k: 'orm',  n: 'Migration ORM' },
+  { k: 'none', n: 'Sans projet' }
+];
+// st : done répondu · run en cours · plan planifié · hold en attente. dep : [amont, souple]. manu : envoi manuel.
+const TASKS = [
+  { id: 'mig', run: 'fact', name: 'Migrations SQL', ag: 'claude', ps: 0, pe: 30, rs: 10, re: 40, st: 'done', dep: [] },
+  { id: 'imp', run: 'fact', name: 'Import clients', ag: 'pi', ps: 35, pe: 80, rs: 45, re: 90, st: 'done', dep: [['mig', 0]] },
+  { id: 'fac', run: 'fact', name: 'Refonte facturier', ag: 'claude', ps: 100, pe: 150, rs: 100, re: 150, st: 'run', dep: [['imp', 0]] },
+  { id: 'scr', run: 'site', name: 'Scraping prix', ag: 'pi', ps: 0, pe: 120, rs: 0, re: 120, st: 'run', dep: [] },
+  { id: 'dep', run: 'site', name: 'Déploiement', ag: 'codex', ps: 610, pe: 640, st: 'plan', dep: [['scr', 0]] },
+  { id: 'orm1', run: 'orm', name: 'Refactoring ORM', ag: 'codex', ps: 120, pe: 210, st: 'hold', dep: [] },
+  { id: 'bench', run: 'orm', name: 'Bench', ag: 'pi', ps: 210, pe: 270, st: 'plan', dep: [['orm1', 0]] },
+  { id: 'hot', run: 'none', name: 'Hotfix urgence', ag: 'claude', ps: null, pe: null, rs: 60, re: 80, st: 'done', manu: 1, dep: [] }
+];
+const byId = id => TASKS.find(t => t.id === id);
+const AGC = { claude: 'hsl(var(--agent-claude))', pi: 'hsl(var(--agent-pi))', codex: 'hsl(var(--idle))' };
+const STN = { done: 'Répondu', run: 'En cours', plan: 'Planifié', hold: 'En attente' };
+
+let view = 'both', scale = 'h', runFilter = null, sel = null, insp = null, cAg = 'claude', seq = 0;
+const open = { fact: 1, site: 1, orm: 1, none: 1 };
+let pxh = 96, W = 0, R1 = 660, bnTarget = null;
+const X = m => m * pxh / 60;
+const realOf = t => t.st === 'run' ? NOW : t.re;
+const spanOf = t => (view !== 'plan' && t.rs != null) ? [t.rs, realOf(t)] : [t.ps, t.pe];
+const showsT = t => view === 'plan' ? t.ps != null : view === 'real' ? t.rs != null : true;
+const heldBy = t => { for (const [u] of t.dep) { const o = byId(u); if (o && (o.st === 'hold' || heldBy(o))) return o; } return null; };
+
+// Plage des données : du premier au dernier bloc (plan et réel confondus).
+function dataRange() {
+  let s = Infinity, e = -Infinity;
+  for (const t of TASKS) {
+    if (t.ps != null) { s = Math.min(s, t.ps); e = Math.max(e, t.pe); }
+    if (t.rs != null) { s = Math.min(s, t.rs); e = Math.max(e, realOf(t)); }
+  }
+  return [s, Math.max(e, s + 60)];
+}
+
+// ----- Gabarit : barres de largeur standard, packing par empreinte visuelle. -----
+function layout() {
+  const avail = Math.max(400, document.getElementById('scroller').clientWidth - 40);
+  const [ds, de] = dataRange();
+  pxh = scale === 'h' ? 96 : avail * 60 / Math.max(60, de - ds);
+  let maxEdge = de;
+  for (const t of TASKS) { const s = spanOf(t)[0]; if (s != null) maxEdge = Math.max(maxEdge, s + BAR * 60 / pxh); }
+  R1 = Math.ceil(maxEdge / 15) * 15;
+  W = Math.round(pxh * R1 / 60);
+  for (const r of RUNS) {
+    const all = TASKS.filter(t => t.run === r.k);
+    const items = all.filter(showsT).sort((a, b) => spanOf(a)[0] - spanOf(b)[0]);
+    const ends = [];
+    for (const t of items) {
+      const x1 = X(spanOf(t)[0]), x2 = x1 + BAR;
+      let li = ends.findIndex(en => x1 > en + 1);
+      if (li < 0) { li = ends.length; ends.push(0); }
+      ends[li] = x2; t._lane = li;
+    }
+    r._lanes = Math.max(1, ends.length);
+    r._cnt = all.length;
+    r._prog = Math.round(100 * all.reduce((a, t) => a + (t.st === 'done' ? 1 : t.st === 'run' ? .5 : 0), 0) / all.length);
+  }
+}
+
+// ----- Arbre. -----
+function taskItem(t) {
+  const held = heldBy(t);
+  const ico = t.st === 'done' ? '<i data-lucide="check" class="sic ok"></i>' : t.st === 'run'
+    ? '<i data-lucide="loader-circle" class="sic inf spin"></i>' : t.st === 'hold'
+    ? '<i data-lucide="pause" class="sic wrn"></i>' : '<i data-lucide="clock" class="sic idl"></i>';
+  const tm = t.rs != null && view !== 'plan' ? hm(t.rs) + '–' + hm(realOf(t)) : t.ps != null ? hm(t.ps) + '–' + hm(t.pe) : '';
+  return `<button type="button" class="titem${t.dep.length ? ' twig' : ''}${sel === t.id ? ' sel' : ''}${sel && sel !== t.id ? ' dim' : ''}" data-sel="${t.id}">
+    <span class="r1">${ico}<span class="tname">${t.name}</span><span class="adot" style="background:${AGC[t.ag]}"></span></span>
+    <span class="r1 mt-0.5 pl-[17px]"><span class="ttm">${tm}</span>${held ? '<span class="rtag">retenu par ' + held.name + '</span>' : ''}</span>
+  </button>`;
+}
+function renderTree() {
+  document.getElementById('tree').innerHTML = RUNS.map(r => `
+    <section class="rgroup${runFilter && runFilter !== r.k ? ' dimf' : ''}">
+      <button type="button" class="rhead${runFilter === r.k ? ' on' : ''}" data-rf="${r.k}" title="Filtrer le gantt sur ce run">
+        <i data-lucide="chevron-right" class="chev${open[r.k] ? ' on' : ''}" data-fold="${r.k}" title="Replier ou déplier"></i>
+        <span class="min-w-0 flex-1 truncate text-left text-[12.5px] font-medium">${r.n}</span>
+        <span class="prog" title="${r._prog} %"><i style="width:${r._prog}%"></i></span>
+        <span class="cnt">${r._cnt}</span>
+      </button>
+      ${open[r.k] ? `<div class="rtasks">${TASKS.filter(t => t.run === r.k).map(taskItem).join('')}</div>` : ''}
+    </section>`).join('');
+}
+
+// ----- Gantt. -----
+function blockHTML(t, cy) {
+  const real = view !== 'plan' && t.rs != null;
+  const s = real ? t.rs : t.ps, e = real ? realOf(t) : t.pe;
+  const x1 = X(s);
+  const held = heldBy(t);
+  const pastb = real && t.st !== 'run' && e <= NOW;
+  const cls = ['blk', 'st-' + t.st, t.manu && real ? 'manu' : '', pastb ? 'pastb' : '',
+    sel === t.id ? 'selit' : '', sel && sel !== t.id ? 'dim' : ''].filter(Boolean).join(' ');
+  geo[t.id] = { x1, x2: x1 + BAR, y: cy, yTop: cy - 17, yBot: cy + 17 };
+  let inner = `<div class="bl1"><span class="adot" style="background:${AGC[t.ag]}"></span><span class="bnm">${t.name}</span>${real && t.st === 'run' ? '<i data-lucide="loader-circle" class="bic spin"></i>' : ''}${t.st === 'hold' && !real ? '<i data-lucide="pause" class="bic"></i>' : ''}</div>`
+    + `<div class="bl2">${hm(s)}–${hm(e)} · ${dur(e - s)} · ${t.ag}</div>`;
+  if (held && t.st !== 'hold') inner += `<div class="bl3">retenu par ${held.name}</div>`;
+  if (t.st === 'plan' || t.st === 'hold') inner += `<button type="button" class="hb" data-hold="${t.id}" title="${t.st === 'hold' ? 'Reprendre' : 'Mettre en attente'}"><i data-lucide="${t.st === 'hold' ? 'play' : 'pause'}"></i></button>`;
+  if (t.id === 'orm1' && view !== 'real') inner += '<span class="mk mk-at" style="right:-9px; top:-9px">3</span>';
+  if (t.id === 'imp') inner += '<span class="mk mk-at" style="right:-9px; top:-9px">4</span>';
+  const gh = view === 'both' && t.rs != null && !t.manu && t.ps != null
+    ? `<div class="ghost" style="left:${X(t.ps)}px; width:${Math.round(X(t.pe) - X(t.ps))}px" title="Plan ${hm(t.ps)}–${hm(t.pe)}"></div>` : '';
+  return gh + `<div class="${cls}" style="left:${x1}px" data-sel="${t.id}">${inner}</div>`;
+}
+let geo = {};
+function renderTL() {
+  geo = {};
+  let grid = '', labels = '';
+  if (scale === 'w') {
+    for (let m = 0; m <= R1; m += 60) grid += `<div class="gridl${m === 240 ? ' day' : ''}" style="left:${X(m)}px"></div>`;
+    labels = `<span class="axl day" style="left:${X(0) + 5}px">dim. 25</span><span class="axl day" style="left:${X(240) + 5}px">lun. 26</span>`;
+  } else {
+    const step = scale === 'h' ? 60 : 120;
+    for (let m = 0; m <= R1; m += step) {
+      const d = m === 240;
+      grid += `<div class="gridl${d ? ' day' : ''}" style="left:${X(m)}px"></div>`;
+      if (m + step <= R1) labels += `<span class="axl${d ? ' day' : ''}" style="left:${X(m) + 5}px">${d ? 'lun. 26' : hm(m)}</span>`;
+    }
+    if (R1 % step) labels += `<span class="axl" style="right:0">${hm(R1)}</span>`;
+  }
+  let rows = `<div class="abs-layer">${grid}<div class="past" style="width:${X(NOW)}px"></div></div>`;
+  let top = 0;
+  for (const r of RUNS) {
+    const fo = open[r.k];
+    const h = fo ? 22 + r._lanes * 44 : 22;
+    rows += `<div class="rung${runFilter && runFilter !== r.k ? ' dimf' : ''}" style="height:${h}px">
+      <button type="button" class="rung-h${runFilter === r.k ? ' on' : ''}" data-rf="${r.k}" title="Filtrer sur ce run">
+        <i data-lucide="chevron-right" class="chev${fo ? ' on' : ''}" data-fold="${r.k}" title="Replier ou déplier"></i>${r.n}<span class="cnt">${r._cnt}</span></button>
+      ${fo ? Array.from({ length: r._lanes }, (_, li) =>
+        `<div class="lane" style="top:${22 + li * 44}px; height:44px">${TASKS.filter(t => t.run === r.k && showsT(t) && t._lane === li).map(t => blockHTML(t, top + 22 + li * 44 + 22)).join('')}</div>`).join('') : ''}
+    </div>`;
+    top += h + 8;
+  }
+  rows += `<div class="abs-layer"><div class="nowline" style="left:${X(NOW)}px"><span>${hm(NOW)}</span></div></div><svg id="depsvg"></svg>`;
+  document.getElementById('ruler').innerHTML = labels;
+  document.getElementById('rows').innerHTML = rows;
+  const tl = document.getElementById('tl');
+  tl.style.width = (W + 46) + 'px';
+  renderDeps();
+}
+function renderDeps() {
+  const svg = document.getElementById('depsvg');
+  let g = '';
+  for (const t of TASKS) for (const [u, spl] of t.dep) {
+    const a = geo[u], b = geo[t.id];
+    if (!a || !b) continue;
+    const hot = sel === u || sel === t.id, dimd = sel && !hot;
+    const x1 = a.x2 + 2, y1 = a.y, x2 = b.x1 - 2, y2 = b.y;
+    let d;
+    if (Math.abs(y1 - y2) < 2) d = x2 > x1 + 6 ? `M${x1} ${y1} L${x2} ${y2}` : `M${x1} ${y1} h4`;
+    else if (x2 >= x1 - 24) d = `M${x1} ${y1} C${x1 + 18} ${y1} ${x2 - 18} ${y2} ${x2} ${y2}`;
+    else {
+      const xm = Math.min(Math.max(b.x1 + 24, Math.max(a.x1, b.x1) + 10), Math.min(a.x2, b.x2) - 8);
+      d = b.y > a.y ? `M${xm} ${a.yBot} L${xm} ${b.yTop - 2}` : `M${xm} ${a.yTop} L${xm} ${b.yBot + 2}`;
+    }
+    g += `<g class="${hot ? 'hot' : ''}${dimd ? ' dim' : ''}"><path class="ln" d="${d}"${spl ? ' stroke-dasharray="4 3"' : ''} marker-end="url(#${hot ? 'arrh' : 'arrw'})"></path><path class="hit" d="${d}" data-dep="${u}|${t.id}"><title>Double-clic : basculer dure / souple</title></path></g>`;
+  }
+  svg.innerHTML = g;
+}
+
+// ----- Infobulle + inspecteur. -----
+function depsOf(t) {
+  return {
+    up: t.dep.map(([u, spl]) => ({ t: byId(u), spl })),
+    down: TASKS.filter(x => x.dep.some(d => d[0] === t.id)).map(x => ({ t: x, spl: x.dep.find(d => d[0] === t.id)[1] }))
+  };
+}
+function metaRows(t) {
+  const { up, down } = depsOf(t);
+  return {
+    run: RUNS.find(r => r.k === t.run).n,
+    st: STN[t.st] + (t.manu ? ' · envoi manuel' : ''),
+    plan: t.ps != null ? `${hm(t.ps)}–${hm(t.pe)} · ${dur(t.pe - t.ps)}` : '—',
+    real: t.rs != null ? `${hm(t.rs)}–${hm(realOf(t))}${t.st === 'run' ? ' · en cours' : ''}` : '—',
+    held: heldBy(t), up, down
+  };
+}
+const depTxt = d => `${d.t.name} <span class="text-muted-foreground">(${d.spl ? 'souple' : 'dure'})</span>`;
+function tipHTML(t) {
+  const m = metaRows(t);
+  const row = (l, v) => v ? `<div class="flex gap-1.5"><span class="tlab">${l}</span><span class="min-w-0 flex-1">${v}</span></div>` : '';
+  return `<p class="mb-1 text-[11.5px] font-semibold">${t.name}</p>`
+    + row('Run', m.run) + row('Agent', t.ag) + row('État', m.st)
+    + row('Prévu', m.plan) + row('Réel', m.real)
+    + row('Retenu', m.held ? 'par ' + m.held.name : '')
+    + row('Amont', m.up.map(depTxt).join(' · ')) + row('Aval', m.down.map(depTxt).join(' · '));
+}
+const tip = document.getElementById('tip');
+let tipT = null;
+const hideTip = () => { tipT = null; tip.style.opacity = 0; };
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest('.blk, .titem');
+  if (el) { tipT = el; tip.innerHTML = tipHTML(byId(el.dataset.sel)); tip.style.opacity = 1; }
+  else hideTip();
+});
+document.addEventListener('mousemove', e => {
+  if (!tipT || tip.style.opacity !== '1') return;
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 10) + 'px';
+  tip.style.top = Math.min(e.clientY + 16, innerHeight - tip.offsetHeight - 10) + 'px';
+});
+function renderInsp() {
+  const el = document.getElementById('inspector');
+  if (!insp) { el.innerHTML = ''; return; }
+  const t = byId(insp);
+  const m = metaRows(t);
+  const row = (l, v) => v ? `<div class="flex gap-2"><span class="tlab">${l}</span><span class="min-w-0 flex-1">${v}</span></div>` : '';
+  el.innerHTML = `
+    <div class="flex items-start gap-1.5">
+      <p class="min-w-0 flex-1 text-[13px] font-semibold leading-snug">${t.name}</p>
+      <button type="button" class="icon-btn shrink-0" data-close title="Fermer l'inspecteur"><i data-lucide="x" class="size-3.5"></i></button>
+    </div>
+    <div class="flex flex-col gap-1.5 text-[11.5px] leading-relaxed">
+      ${row('Run', m.run)}
+      ${row('Agent', `<span class="inline-flex items-center gap-1.5"><span class="adot" style="background:${AGC[t.ag]}"></span>${t.ag}</span>`)}
+      ${row('État', m.st)}${row('Prévu', m.plan)}${row('Réel', m.real)}
+      ${row('Retenu', m.held ? 'par ' + m.held.name : '')}
+      ${row('Amont', m.up.map(depTxt).join(' · '))}${row('Aval', m.down.map(depTxt).join(' · '))}
+    </div>
+    ${(t.st === 'plan' || t.st === 'hold') ? `<button type="button" class="btn w-full justify-center" data-hold="${t.id}"><i data-lucide="${t.st === 'hold' ? 'play' : 'pause'}" class="size-3.5"></i>${t.st === 'hold' ? 'Reprendre' : 'Mettre en attente'}</button>` : ''}
+    <p class="mt-auto text-[10.5px] text-muted-foreground">Barre standard ${BAR} px — la durée se lit dans le bloc.</p>`;
+}
+
+// ----- Alertes : conflits et doubles réservations d'agent. -----
+function conflicts() {
+  const out = [];
+  const occ = TASKS.map(t => [t, t.rs != null ? [t.rs, realOf(t)] : t.ps != null ? [t.ps, t.pe] : null]).filter(([, s]) => s);
+  for (let i = 0; i < occ.length; i++) for (let j = i + 1; j < occ.length; j++) {
+    const [a, sa] = occ[i], [b, sb] = occ[j];
+    if (a.ag !== b.ag) continue;
+    if (Math.min(sa[1], sb[1]) > Math.max(sa[0], sb[0]))
+      out.push({ id: sb[0] > sa[0] ? b.id : a.id, label: `${a.ag} est réservé deux fois : ${a.name} (${hm(sa[0])}–${hm(sa[1])}) et ${b.name} (${hm(sb[0])}–${hm(sb[1])})` });
+  }
+  return out;
+}
+
+function renderAll() {
+  document.getElementById('inspector').classList.toggle('hidden', !insp);   // la largeur conditionne les échelles ajustées
+  layout(); renderTree(); renderTL(); renderInsp();
+  const [ds, de] = dataRange();
+  document.getElementById('chipRange').textContent = `${dayOf(ds)}, ${hm(ds)} → ${dayOf(de)}, ${hm(de)}`;
+  const ao = RUNS.every(r => open[r.k]);
+  document.getElementById('btnFoldL').textContent = ao ? 'Tout replier' : 'Tout déplier';
+  document.querySelector('.ico-fold').classList.toggle('hidden', !ao);
+  document.querySelector('.ico-unfold').classList.toggle('hidden', ao);
+  const cf = conflicts();
+  document.getElementById('band').classList.toggle('hidden', !cf.length);
+  if (cf.length) { document.getElementById('bandL').textContent = cf[0].label; bnTarget = cf[0].id; }
+  document.getElementById('btnRunL').textContent = runFilter ? RUNS.find(r => r.k === runFilter).n : 'Tous les runs';
+  document.getElementById('popRun').innerHTML = [['', 'Tous les runs'], ...RUNS.map(r => [r.k, r.n])].map(([k, n]) =>
+    `<button type="button" class="menu-item" data-runit="${k}">${runFilter === k ? '<i data-lucide="check" class="size-3.5"></i>' : '<span class="w-3.5"></span>'}${n}</button>`).join('');
+  hideTip();
+  lucide.createIcons();
+}
+function pick(id) {
+  if (sel === id) { sel = null; insp = null; } else { sel = id; insp = id; }
+  renderAll();
+}
+
+// ----- Interactions. -----
+document.getElementById('tree').addEventListener('click', e => {
+  const fo = e.target.closest('[data-fold]');
+  if (fo) { open[fo.dataset.fold] = !open[fo.dataset.fold]; renderAll(); return; }
+  const rf = e.target.closest('[data-rf]');
+  if (rf) { runFilter = runFilter === rf.dataset.rf ? null : rf.dataset.rf; sel = null; insp = null; renderAll(); return; }
+  const it = e.target.closest('[data-sel]');
+  if (it) pick(it.dataset.sel);
+});
+document.getElementById('rows').addEventListener('click', e => {
+  const fo = e.target.closest('[data-fold]');
+  if (fo) { open[fo.dataset.fold] = !open[fo.dataset.fold]; renderAll(); return; }
+  const hb = e.target.closest('.hb');
+  if (hb) { const t = byId(hb.dataset.hold); t.st = t.st === 'hold' ? 'plan' : 'hold'; renderAll(); return; }
+  const b = e.target.closest('.blk');
+  if (b) { pick(b.dataset.sel); return; }
+  const rf = e.target.closest('[data-rf]');
+  if (rf) { runFilter = runFilter === rf.dataset.rf ? null : rf.dataset.rf; renderAll(); return; }
+  if (sel) { sel = null; insp = null; renderAll(); }
+});
+document.getElementById('rows').addEventListener('dblclick', e => {
+  const h = e.target.closest('.hit');
+  if (!h) return;
+  const [u, d] = h.dataset.dep.split('|');
+  const dp = byId(d).dep.find(x => x[0] === u);
+  dp[1] = dp[1] ? 0 : 1;
+  renderAll();
+});
+document.getElementById('inspector').addEventListener('click', e => {
+  if (e.target.closest('[data-close]')) { insp = null; sel = null; renderAll(); return; }
+  const hb = e.target.closest('[data-hold]');
+  if (hb) { const t = byId(hb.dataset.hold); t.st = t.st === 'hold' ? 'plan' : 'hold'; renderAll(); }
+});
+document.querySelectorAll('#segView button').forEach(b => b.addEventListener('click', () => {
+  view = b.dataset.v;
+  document.querySelectorAll('#segView button').forEach(x => x.classList.toggle('on', x === b));
+  document.getElementById('btnRap').disabled = view === 'plan';
+  renderAll();
+}));
+document.querySelectorAll('#segScale button').forEach(b => b.addEventListener('click', () => {
+  scale = b.dataset.s;
+  document.querySelectorAll('#segScale button').forEach(x => x.classList.toggle('on', x === b));
+  renderAll();
+}));
+const popRun = document.getElementById('popRun'), popNew = document.getElementById('popNew');
+document.getElementById('btnRun').addEventListener('click', e => { e.stopPropagation(); popNew.classList.add('hidden'); popRun.classList.toggle('hidden'); });
+popRun.addEventListener('click', e => {
+  const it = e.target.closest('[data-runit]');
+  if (!it) return;
+  runFilter = it.dataset.runit || null; sel = null; insp = null;
+  popRun.classList.add('hidden'); renderAll();
+});
+document.getElementById('btnFold').addEventListener('click', () => {
+  const ao = RUNS.every(r => open[r.k]);
+  RUNS.forEach(r => open[r.k] = ao ? 0 : 1);
+  renderAll();
+});
+document.getElementById('btnNew').addEventListener('click', e => {
+  e.stopPropagation(); popRun.classList.add('hidden'); popNew.classList.toggle('hidden');
+  if (!popNew.classList.contains('hidden')) document.getElementById('cName').focus();
+});
+popNew.addEventListener('click', e => e.stopPropagation());
+document.querySelectorAll('.agb').forEach(b => b.addEventListener('click', () => {
+  cAg = b.dataset.ag;
+  document.querySelectorAll('.agb').forEach(x => x.classList.toggle('on', x === b));
+}));
+document.getElementById('cSend').addEventListener('click', () => {
+  const name = document.getElementById('cName').value.trim();
+  if (!name) { document.getElementById('cName').focus(); return; }
+  const tv = document.getElementById('cTime').value;
+  let s = tv ? ((+tv.slice(0, 2) * 60 + +tv.slice(3, 5)) - T0 + 1440) % 1440 : Math.ceil((NOW + 20) / 5) * 5;
+  s = Math.min(Math.max(s, 0), 1440);
+  TASKS.push({ id: 't' + (++seq), run: 'none', name, ag: cAg, ps: s, pe: s + 45, st: 'plan', dep: [] });
+  document.getElementById('cName').value = ''; document.getElementById('cTime').value = '';
+  popNew.classList.add('hidden'); renderAll();
+});
+document.getElementById('bnSee').addEventListener('click', () => { if (bnTarget) pick(bnTarget); });
+document.addEventListener('click', e => {
+  const path = e.composedPath?.() ?? [];
+  const hits = sel => path.some(n => n.classList && n.matches(sel));
+  if (!hits('.pop') && !path.some(n => ['btnRun', 'btnNew'].includes(n.id))) { popRun.classList.add('hidden'); popNew.classList.add('hidden'); }
+  if (insp && !path.some(n => n.id === 'inspector' || n.id === 'bnSee' || hits('.blk') || hits('.titem'))) { insp = null; sel = null; renderAll(); }
+});
+document.getElementById('btnRap').addEventListener('click', () => {
+  if (view === 'plan') return;
+  const l = document.getElementById('btnRapL');
+  if (l.dataset.busy) return;
+  l.dataset.busy = 1; const o = l.textContent; l.textContent = 'Rapport prêt';
+  setTimeout(() => { l.textContent = o; delete l.dataset.busy; }, 1800);
+});
+window.addEventListener('resize', renderAll);
+
+renderAll();
+const sc = document.getElementById('scroller');
+sc.scrollLeft = Math.max(0, X(NOW) - sc.clientWidth * 0.45);
+</script>
+</body>
+</html>

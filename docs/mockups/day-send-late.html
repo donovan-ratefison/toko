@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Envois tardifs dans Day</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* End of a Day timeline (18:00 to 24:00) in the cream theme of the capture. One block per approach. */
+  :root {
+    --page: 40 30% 93%; --card: 40 40% 97%; --fg: 30 10% 15%; --muted: 30 8% 45%; --border: 40 25% 80%;
+    --day: 45 70% 91%; --after: 48 80% 88%; --axis: 30 10% 55%; --ok: 152 60% 36%;
+    --a1: 145 70% 32%; --a2: 175 75% 30%;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --page: 30 8% 8%; --card: 30 8% 12%; --fg: 40 20% 92%; --muted: 35 8% 62%; --border: 30 6% 24%;
+    --day: 35 15% 16%; --after: 40 20% 12%; --axis: 35 8% 55%; --ok: 152 55% 52%;
+    --a1: 145 55% 40%; --a2: 175 60% 38%;
+  } }
+  :root[data-theme="dark"] {
+    --page: 30 8% 8%; --card: 30 8% 12%; --fg: 40 20% 92%; --muted: 35 8% 62%; --border: 30 6% 24%;
+    --day: 35 15% 16%; --after: 40 20% 12%; --axis: 35 8% 55%; --ok: 152 55% 52%;
+    --a1: 145 55% 40%; --a2: 175 60% 38%;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: hsl(var(--page)); color: hsl(var(--fg)); font: 14px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; padding: 32px 16px 48px; }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  .lead { color: hsl(var(--muted)); margin: 0 0 24px; max-width: 72ch; }
+  .block { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .block.reco { outline: 2px solid hsl(var(--ok)); outline-offset: -1px; }
+  .head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .head h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .tag { font-size: 11px; font-weight: 600; color: hsl(var(--ok)); background: hsl(var(--ok) / .15); border-radius: 999px; padding: 1px 8px; }
+  .desc { color: hsl(var(--muted)); font-size: 13px; margin: 4px 0 12px; }
+  .scroll { overflow-x: auto; }
+  /* Timeline: 6 hours, 120 px per hour, then a strip after midnight. */
+  .tl { position: relative; width: 860px; height: 150px; background: hsl(var(--after)); border-radius: 6px; }
+  .daypart { position: absolute; left: 0; top: 0; bottom: 0; width: 720px; background: hsl(var(--day)); border-right: 1px solid hsl(var(--axis) / .5); }
+  .axis { position: absolute; left: 0; width: 720px; top: 40px; border-top: 1px solid hsl(var(--axis) / .6); }
+  .hour { position: absolute; top: 44px; font-size: 11px; color: hsl(var(--muted)); transform: translateX(-50%); }
+  .tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid hsl(var(--axis) / .18); }
+  .cap { position: absolute; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; color: #fff;
+    font-size: 10.5px; font-weight: 600; white-space: nowrap; max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+  .cap svg { width: 12px; height: 12px; flex: none; }
+  .cap .time { font-weight: 500; opacity: .85; }
+  .link { position: absolute; border-left: 1px dashed hsl(var(--axis) / .7); }
+  .pin { position: absolute; top: 33px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid hsl(var(--card)); transform: translateX(-50%);
+    box-shadow: 0 0 0 1px hsl(var(--axis) / .4); }
+  .stem { position: absolute; width: 2px; transform: translateX(-50%); }
+  .edge { position: absolute; right: 8px; top: 88px; display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px;
+    background: hsl(var(--card)); border: 1px solid hsl(var(--border)); font-size: 11.5px; box-shadow: 0 2px 6px rgb(0 0 0 / .08); }
+  .edge svg { width: 13px; height: 13px; }
+  .bad { position: absolute; left: 726px; top: 88px; }
+  .note { font-size: 12px; color: hsl(var(--muted)); margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Envois planifiés en fin de journée dans Day</h1>
+  <p class="lead">Aujourd'hui, une capsule commence à l'heure de l'envoi et s'étend vers la droite. À 23:59, elle sort de la journée, et le seul repère à l'heure exacte est un fin trait pointillé. Chaque bloc montre la fin d'une journée, de 18:00 à 24:00, avec un envoi à 20:15 et un à 23:59.</p>
+
+  <section class="block">
+    <div class="head"><h2>Aujourd'hui</h2></div>
+    <p class="desc">La capsule de 23:59 part hors de la journée, sur la bande de droite.</p>
+    <div class="scroll"><div class="tl" id="now"></div></div>
+  </section>
+
+  <section class="block reco">
+    <div class="head"><h2>1. Repère sur l'axe + capsule gardée dans la journée</h2><span class="tag">Recommandé</span></div>
+    <p class="desc">Un repère plein, dans la couleur de l'agent, marque l'heure exacte sur l'axe : on le voit à tout zoom. La capsule reste toujours dans la journée : près de minuit, elle s'aligne par la droite sur son repère au lieu de déborder. Un trait plein relie le repère à la capsule, et la capsule affiche l'heure.</p>
+    <div class="scroll"><div class="tl" id="pin"></div></div>
+  </section>
+
+  <section class="block">
+    <div class="head"><h2>2. Capsule retournée seulement</h2></div>
+    <p class="desc">Changement minimal : près de la fin de la journée, la capsule s'étend vers la gauche, son bord droit à l'heure de l'envoi. Elle ne déborde plus, mais l'heure exacte reste un trait fin.</p>
+    <div class="scroll"><div class="tl" id="flip"></div></div>
+  </section>
+
+  <section class="block">
+    <div class="head"><h2>3. Signal en bord d'écran (complément)</h2></div>
+    <p class="desc">Quand un envoi est hors de la partie visible de la timeline (défilement ou zoom), une pastille au bord dit « 1 send at 23:59 ». Un clic fait défiler jusqu'à lui. Il complète l'approche 1 : il ne remplace pas le repère.</p>
+    <div class="scroll"><div class="tl" id="edge"></div></div>
+  </section>
+
+  <p class="note">Dans toutes les approches, le glisser pour changer l'heure et le clic qui ouvre la file de l'agent ne changent pas.</p>
+</main>
+<script>
+  const PX = 120, START = 18;
+  const x = (h, m) => (h - START + m / 60) * PX;
+  function base(el) {
+    el.innerHTML = '<div class="daypart"></div><div class="axis"></div>';
+    for (let h = 18; h <= 24; h++) {
+      if (h > 18) el.insertAdjacentHTML('beforeend', `<div class="tick" style="left:${x(h, 0)}px;width:0"></div>`);
+      if (h > 18 && h < 24) el.insertAdjacentHTML('beforeend', `<div class="hour" style="left:${x(h, 0)}px">${h}:00</div>`);
+    }
+  }
+  const cap = (left, color, text, time, extra = '') =>
+    `<div class="cap" style="left:${left}px;top:88px;background:hsl(var(${color}));${extra}"><i data-lucide="bot"></i>${time ? `<span class="time">${time}</span>` : ''}${text}</div>`;
+  const W = 200;
+  // Today
+  let el = document.getElementById('now'); base(el);
+  el.insertAdjacentHTML('beforeend', `<div class="link" style="left:${x(20, 15)}px;top:41px;height:47px"></div>` + cap(x(20, 15), '--a1', 'claude · Installe la v1.6.2 sur pr…'));
+  el.insertAdjacentHTML('beforeend', `<div class="link" style="left:${x(23, 59)}px;top:41px;height:47px"></div>` + cap(x(23, 59), '--a2', 'claude · Nettoie les logs…'));
+  // 1. Pin + clamped capsule
+  el = document.getElementById('pin'); base(el);
+  el.insertAdjacentHTML('beforeend',
+    `<div class="stem" style="left:${x(20, 15)}px;top:40px;height:48px;background:hsl(var(--a1))"></div><div class="pin" style="left:${x(20, 15)}px;background:hsl(var(--a1))"></div>` +
+    cap(x(20, 15), '--a1', 'claude · Installe la v1.6.2…', '20:15'));
+  el.insertAdjacentHTML('beforeend',
+    `<div class="stem" style="left:${x(23, 59)}px;top:40px;height:48px;background:hsl(var(--a2))"></div><div class="pin" style="left:${x(23, 59)}px;background:hsl(var(--a2))"></div>` +
+    cap(x(23, 59) - W + 1, '--a2', 'claude · Nettoie les logs…', '23:59', `width:${W}px`));
+  // 2. Flip only
+  el = document.getElementById('flip'); base(el);
+  el.insertAdjacentHTML('beforeend', `<div class="link" style="left:${x(20, 15)}px;top:41px;height:47px"></div>` + cap(x(20, 15), '--a1', 'claude · Installe la v1.6.2 sur pr…'));
+  el.insertAdjacentHTML('beforeend', `<div class="link" style="left:${x(23, 59)}px;top:41px;height:47px"></div>` + cap(x(23, 59) - W, '--a2', 'claude · Nettoie les logs…', '', `width:${W}px`));
+  // 3. Edge signal: the visible part ends at 22:00 here.
+  el = document.getElementById('edge'); base(el);
+  el.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:${x(22, 0)}px;top:0;bottom:0;right:0;background:hsl(var(--page) / .75);border-left:2px solid hsl(var(--axis) / .5)"></div>`);
+  el.insertAdjacentHTML('beforeend',
+    `<div class="stem" style="left:${x(20, 15)}px;top:40px;height:48px;background:hsl(var(--a1))"></div><div class="pin" style="left:${x(20, 15)}px;background:hsl(var(--a1))"></div>` +
+    cap(x(20, 15), '--a1', 'claude · Installe…', '20:15'));
+  el.insertAdjacentHTML('beforeend', `<div class="edge" style="left:${x(22, 0) - 132}px;right:auto;top:6px"><span class="pin" style="position:static;transform:none;width:10px;height:10px;background:hsl(var(--a2));border-width:0"></span>1 send at 23:59<i data-lucide="chevron-right"></i></div>`);
+  lucide.createIcons();
+</script>
+</body>
+</html>

@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko Herdr : historique d'agent et notifications</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)',
+      card: 'hsl(var(--card) / <alpha-value>)', canvas: 'hsl(var(--canvas) / <alpha-value>)', page: 'hsl(var(--page) / <alpha-value>)',
+      muted: { DEFAULT: 'hsl(var(--muted) / <alpha-value>)', foreground: 'hsl(var(--muted-foreground) / <alpha-value>)' },
+      accent: { DEFAULT: 'hsl(var(--accent) / <alpha-value>)', foreground: 'hsl(var(--foreground) / <alpha-value>)' },
+      primary: { DEFAULT: 'hsl(var(--primary) / <alpha-value>)', foreground: 'hsl(var(--primary-foreground) / <alpha-value>)' },
+      border: 'hsl(var(--border) / <alpha-value>)', ring: 'hsl(var(--ring) / <alpha-value>)',
+      marker: 'hsl(var(--marker) / <alpha-value>)', term: 'hsl(var(--term) / <alpha-value>)',
+      ok: 'hsl(var(--ok) / <alpha-value>)', info: 'hsl(var(--info) / <alpha-value>)', warn: 'hsl(var(--warn) / <alpha-value>)', idle: 'hsl(var(--idle) / <alpha-value>)',
+      danger: 'hsl(var(--danger) / <alpha-value>)'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Layout: annotated app screens on a quiet page. Toko shadcn tokens, semantic state colors, one marker hue for annotations. */
+  :root {
+    --page: 240 6% 94%; --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --marker: 221 83% 53%; --term: 240 6% 97.5%;
+    --ok: 152 69% 31%; --info: 201 90% 40%; --warn: 30 92% 38%; --idle: 240 4% 62%; --danger: 0 72% 46%;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%; --term: 240 8% 6%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%; --danger: 0 84% 66%; color-scheme: dark;
+  } }
+  :root[data-theme="dark"] {
+    --page: 240 10% 2.5%; --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --marker: 217 91% 65%; --term: 240 8% 6%;
+    --ok: 152 60% 52%; --info: 199 89% 64%; --warn: 38 92% 60%; --idle: 240 4% 46%; --danger: 0 84% 66%; color-scheme: dark;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: hsl(var(--page)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 56px;
+    -webkit-font-smoothing: antialiased; }
+  h1, h2 { text-wrap: balance; }
+  .dot-grid { background-color: hsl(var(--canvas)); background-image: radial-gradient(hsl(var(--border)) 1px, transparent 1px); background-size: 20px 20px; }
+  kbd { display: inline-block; border-radius: 4px; border: 1px solid hsl(var(--border)); background: hsl(var(--muted)); padding: 0 5px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; line-height: 16px; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+  .mk { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; background: hsl(var(--marker)); color: #fff; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0; box-shadow: 0 0 0 3px hsl(var(--marker) / .18); }
+  .mk-at { position: absolute; z-index: 30; }
+  .pulse { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } html { scroll-behavior: auto; } }
+</style>
+<style type="text/tailwindcss">
+@layer components {
+  .frame { @apply overflow-x-auto rounded-xl border border-border bg-background shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-12px_rgb(0_0_0/0.12)]; }
+  .screen-title { @apply flex items-center gap-2 text-[15px] font-semibold; }
+  .lead { @apply max-w-[72ch] text-[13px] leading-relaxed text-muted-foreground; }
+  .notes { @apply flex max-w-[64ch] list-disc flex-col gap-1 pl-5 text-xs leading-relaxed text-muted-foreground; }
+  .legend { @apply grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-2 text-xs leading-relaxed text-muted-foreground md:grid-cols-2; }
+  .legend > li { @apply flex gap-2.5; }
+  .legend > li > span:last-child { @apply min-w-0 pt-px; }
+  .kicker { @apply text-[11px] font-medium uppercase tracking-wider text-muted-foreground; }
+  .btn { @apply inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-accent; }
+  .btn-primary { @apply inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground; }
+  .btn-ghost { @apply inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs font-medium text-foreground hover:bg-accent; }
+  .icon-btn { @apply inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring; }
+  .chip { @apply inline-flex h-[18px] shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11px] font-medium; }
+  .chip-idle { @apply bg-muted text-muted-foreground; }
+  .chip-ok { @apply bg-ok/15 text-ok; }
+  .chip-fail { @apply bg-danger/15 text-danger; }
+  .dot { @apply size-2 shrink-0 rounded-full; }
+  .seg { @apply flex w-fit rounded-md border border-border p-0.5 text-[11px]; }
+  .seg > button { @apply whitespace-nowrap rounded px-2 py-0.5 text-muted-foreground hover:text-foreground; }
+  .seg > .on { @apply bg-accent font-medium text-foreground; }
+  .tab { @apply -mb-px flex items-center gap-1 whitespace-nowrap border-b-2 border-transparent py-2 text-xs text-muted-foreground; }
+  .tab.on { @apply border-foreground font-medium text-foreground; }
+  .day { @apply px-1 pb-0.5 pt-2 text-[11px] font-medium text-muted-foreground; }
+  .h-row { @apply relative flex flex-col gap-1 rounded-md border border-border bg-background px-2.5 py-2 hover:bg-accent/50; }
+  .h-line { @apply flex h-5 min-w-0 items-center gap-2; }
+  .h-title { @apply min-w-0 truncate text-[13px] font-medium; }
+  .h-time { @apply ml-auto shrink-0 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground; }
+  .h-actions { @apply absolute right-1.5 top-1.5 hidden gap-0.5 rounded-md bg-background shadow-sm ring-1 ring-border; }
+  .h-row:hover .h-actions, .h-row:focus-within .h-actions, .h-row.is-hover .h-actions { @apply flex; }
+  .h-sub { @apply flex min-w-0 items-center gap-1.5 pl-[18px] text-[11px] text-muted-foreground; }
+  .h-reply { @apply flex min-w-0 items-center gap-1 rounded-sm text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring; }
+  .toast { @apply flex w-[356px] items-start gap-3 rounded-lg border border-border bg-background p-4 shadow-lg; }
+  .toast-action { @apply inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded bg-primary px-2 text-xs font-medium text-primary-foreground; }
+  .n-row { @apply flex items-center gap-3 rounded-md px-3 py-2 hover:bg-muted/60; }
+  .sw { @apply flex h-5 w-9 shrink-0 items-center rounded-full p-0.5; }
+  .sw > span { @apply size-4 rounded-full bg-background shadow-sm; }
+  .sw-on { @apply bg-primary; }
+  .sw-on > span { @apply ml-auto; }
+  .sw-off { @apply bg-border; }
+  .cb { @apply inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-border bg-background text-primary-foreground; }
+  .cb[aria-checked="true"] { @apply border-primary bg-primary; }
+  .cb[aria-checked="false"] > svg { @apply invisible; }
+}
+</style>
+</head>
+<body>
+<div class="mx-auto flex max-w-[1360px] flex-col gap-14">
+
+  <!-- Intro -->
+  <header class="flex flex-col gap-4">
+    <div class="flex items-start gap-3">
+      <p class="kicker min-w-0 flex-1">Maquette d'exploration · après herdr-round-4 · 2026-10-20 · données d'exemple</p>
+      <button type="button" class="icon-btn border border-border bg-background" onclick="toggleTheme()" title="Basculer clair ou sombre" aria-label="Basculer clair ou sombre"><i data-lucide="sun-moon" class="size-4"></i></button>
+    </div>
+    <h1 class="text-[26px] font-semibold tracking-tight">Herdr : historique d'agent et notification de fin</h1>
+    <p class="lead">La fenêtre de sortie d'un agent montre ce que l'agent a déjà reçu, avec le résultat de chaque envoi. Quand un agent finit une carte, Toko le dit par un toast et une ligne dans la cloche.</p>
+    <nav aria-label="Sommaire" class="flex flex-wrap gap-2 text-xs">
+      <a href="#s1" class="btn">1. Onglet History</a>
+      <a href="#s2" class="btn">2. Notification de fin</a>
+      <a href="#s3" class="btn">3. Choix et questions</a>
+    </nav>
+  </header>
+
+  <!-- S1: History tab -->
+  <section id="s1" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S1. Onglet History dans la fenêtre de sortie</h2>
+    <p class="lead">Un troisième onglet, à droite de Queue. Queue montre ce qui va partir. History montre ce qui est parti, du plus récent au plus ancien. Essaie : le filtre, le survol d'une ligne, « Load more ».</p>
+    <div class="frame">
+      <div class="dot-grid flex min-w-[1060px] items-start gap-6 px-6 py-8">
+
+        <!-- Terminal preview window, History tab -->
+        <div class="relative flex h-[600px] w-[600px] shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-xl">
+          <div class="flex items-center gap-2 border-b border-border px-3 py-2.5">
+            <i data-lucide="square-terminal" class="size-4 shrink-0"></i>
+            <p class="whitespace-nowrap text-[13px] font-semibold">claude · prompt-forger</p>
+            <span class="chip chip-idle">idle</span>
+            <span class="min-w-0 truncate text-[11px] text-muted-foreground">This computer · FORGE / sh</span>
+            <span class="ml-auto flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground"><span class="dot pulse bg-ok"></span>Live</span>
+            <span class="icon-btn" title="Maximize"><i data-lucide="maximize-2" class="size-3.5"></i></span>
+            <span class="icon-btn" title="Close"><i data-lucide="x" class="size-4"></i></span>
+          </div>
+          <div class="relative flex h-9 shrink-0 items-end gap-4 border-b border-border px-3" role="tablist" aria-label="Window content">
+            <span class="mk mk-at" style="left:186px; top:7px">1</span>
+            <span class="tab" role="tab" aria-selected="false">Output</span>
+            <span class="tab" role="tab" aria-selected="false">Queue<span class="rounded bg-muted px-1 text-[10px] font-normal tabular-nums text-muted-foreground">2</span></span>
+            <span class="tab on" role="tab" aria-selected="true">History</span>
+          </div>
+
+          <!-- summary and filter -->
+          <div class="relative flex shrink-0 items-center gap-3 border-b border-border px-3 py-2">
+            <span class="mk mk-at" style="left:-2px; top:-10px">2</span>
+            <p class="min-w-0 truncate text-[11px] text-muted-foreground"><span class="font-medium text-foreground">12 sends</span> · 10 replied · 1 failed · 1 stopped</p>
+            <div class="seg ml-auto" role="group" aria-label="Show" data-filter>
+              <button type="button" data-f="all" aria-pressed="true" class="on">All</button>
+              <button type="button" data-f="replied" aria-pressed="false">Replied</button>
+              <button type="button" data-f="failed" aria-pressed="false">Failed</button>
+            </div>
+          </div>
+
+          <!-- list -->
+          <div class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-auto p-3" id="history">
+            <p class="day" data-day>Today</p>
+
+            <div class="h-row" data-status="replied" tabindex="0">
+              <div class="h-line"><span class="chip chip-ok"><i data-lucide="check" class="size-3"></i>Replied</span><p class="h-title">Fix timeline drag</p><span class="h-time">14:02 · 6 min</span></div>
+              <p class="h-sub"><i data-lucide="panel-top" class="size-3 shrink-0"></i>Senior reviewer<i data-lucide="panel-bottom" class="ml-1.5 size-3 shrink-0"></i>Answer format</p>
+              <p class="h-sub"><i data-lucide="corner-down-right" class="size-3 shrink-0"></i><button type="button" class="h-reply" title="Open the reply card"><i data-lucide="link" class="size-3 shrink-0"></i>Reply from prompt-forger</button></p>
+              <div class="h-actions">
+                <button type="button" class="icon-btn" title="Open card" aria-label="Open card"><i data-lucide="eye" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Open reply card" aria-label="Open reply card"><i data-lucide="link" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Show reply" aria-label="Show reply"><i data-lucide="message-square-text" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Send again" aria-label="Send again"><i data-lucide="rotate-cw" class="size-3.5"></i></button>
+              </div>
+            </div>
+
+            <div class="h-row" data-status="failed" tabindex="0">
+              <div class="h-line"><span class="chip chip-fail"><i data-lucide="circle-x" class="size-3"></i>Failed</span><p class="h-title">Write e2e for queue</p><span class="h-time">11:40</span></div>
+              <p class="h-sub text-danger"><i data-lucide="circle-alert" class="size-3 shrink-0"></i><span class="min-w-0 truncate">Herdr did not answer: pane 3 is gone.</span></p>
+              <div class="h-actions">
+                <button type="button" class="icon-btn" title="Open card" aria-label="Open card"><i data-lucide="eye" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Send again" aria-label="Send again"><i data-lucide="rotate-cw" class="size-3.5"></i></button>
+              </div>
+            </div>
+
+            <div class="h-row is-hover bg-accent/50" data-status="replied" tabindex="0">
+              <span class="mk mk-at" style="right:-10px; top:-12px">3</span>
+              <div class="h-line"><span class="chip chip-ok"><i data-lucide="check" class="size-3"></i>Replied</span><p class="h-title">Review changelog</p><span class="h-time">10:15 · 2 min</span></div>
+              <p class="h-sub"><i data-lucide="message-square-text" class="size-3 shrink-0"></i>Reply saved, no reply card</p>
+              <div class="h-actions">
+                <button type="button" class="icon-btn" title="Open card" aria-label="Open card"><i data-lucide="eye" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Show reply" aria-label="Show reply"><i data-lucide="message-square-text" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Send again" aria-label="Send again"><i data-lucide="rotate-cw" class="size-3.5"></i></button>
+              </div>
+            </div>
+
+            <div class="h-row" data-status="replied" tabindex="0">
+              <div class="h-line"><span class="chip chip-ok"><i data-lucide="check" class="size-3"></i>Replied</span><p class="h-title">Refactor send dialog</p><span class="h-time">09:02 · 14 min</span></div>
+              <p class="h-sub"><i data-lucide="panel-top" class="size-3 shrink-0"></i>Senior reviewer</p>
+              <p class="h-sub"><i data-lucide="corner-down-right" class="size-3 shrink-0"></i><button type="button" class="h-reply" title="Open the reply card"><i data-lucide="link" class="size-3 shrink-0"></i>Reply from prompt-forger</button></p>
+              <div class="h-actions">
+                <button type="button" class="icon-btn" title="Open card" aria-label="Open card"><i data-lucide="eye" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Open reply card" aria-label="Open reply card"><i data-lucide="link" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Show reply" aria-label="Show reply"><i data-lucide="message-square-text" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Send again" aria-label="Send again"><i data-lucide="rotate-cw" class="size-3.5"></i></button>
+              </div>
+            </div>
+
+            <p class="day" data-day>Yesterday</p>
+
+            <div class="h-row" data-status="replied" tabindex="0">
+              <div class="h-line"><span class="chip chip-ok"><i data-lucide="check" class="size-3"></i>Replied</span><p class="h-title">Split queue store</p><span class="h-time">17:30 · 8 min</span></div>
+              <p class="h-sub"><i data-lucide="panel-top" class="size-3 shrink-0"></i>Strict tester</p>
+              <p class="h-sub"><i data-lucide="corner-down-right" class="size-3 shrink-0"></i><button type="button" class="h-reply" title="Open the reply card"><i data-lucide="link" class="size-3 shrink-0"></i>Reply from prompt-forger</button></p>
+              <div class="h-actions">
+                <button type="button" class="icon-btn" title="Open card" aria-label="Open card"><i data-lucide="eye" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Open reply card" aria-label="Open reply card"><i data-lucide="link" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Show reply" aria-label="Show reply"><i data-lucide="message-square-text" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Send again" aria-label="Send again"><i data-lucide="rotate-cw" class="size-3.5"></i></button>
+              </div>
+            </div>
+
+            <div class="relative flex items-center gap-2 px-1 py-0.5 text-[11px] text-muted-foreground" data-status="marker">
+              <span class="mk mk-at" style="right:-10px; top:-2px">4</span>
+              <span class="h-px flex-1 bg-border"></span><i data-lucide="refresh-cw" class="size-3 shrink-0"></i><span class="whitespace-nowrap">16:05 · Herdr restarted · same agent session</span><span class="h-px flex-1 bg-border"></span>
+            </div>
+
+            <div class="h-row" data-status="stopped" tabindex="0">
+              <div class="h-line"><span class="chip chip-idle"><i data-lucide="circle-x" class="size-3"></i>Stopped</span><p class="h-title">Docs: Herdr help page</p><span class="h-time">15:12</span></div>
+              <div class="h-actions">
+                <button type="button" class="icon-btn" title="Open card" aria-label="Open card"><i data-lucide="eye" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Send again" aria-label="Send again"><i data-lucide="rotate-cw" class="size-3.5"></i></button>
+              </div>
+            </div>
+
+            <div class="h-row" data-status="replied" tabindex="0">
+              <div class="h-line"><span class="chip chip-ok"><i data-lucide="check" class="size-3"></i>Replied</span><p class="h-title">Fix drag ghost offset</p><span class="h-time">11:05 · 4 min</span></div>
+              <p class="h-sub"><i data-lucide="corner-down-right" class="size-3 shrink-0"></i><button type="button" class="h-reply" title="Open the reply card"><i data-lucide="link" class="size-3 shrink-0"></i>Reply from prompt-forger</button></p>
+              <div class="h-actions">
+                <button type="button" class="icon-btn" title="Open card" aria-label="Open card"><i data-lucide="eye" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Open reply card" aria-label="Open reply card"><i data-lucide="link" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Show reply" aria-label="Show reply"><i data-lucide="message-square-text" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Send again" aria-label="Send again"><i data-lucide="rotate-cw" class="size-3.5"></i></button>
+              </div>
+            </div>
+
+            <p class="day" data-day>Oct 18</p>
+
+            <div class="h-row" data-status="replied" tabindex="0">
+              <div class="h-line"><span class="chip chip-ok"><i data-lucide="check" class="size-3"></i>Replied</span><p class="h-title">Add agent color picker</p><span class="h-time">16:40 · 11 min</span></div>
+              <p class="h-sub"><i data-lucide="corner-down-right" class="size-3 shrink-0"></i><button type="button" class="h-reply" title="Open the reply card"><i data-lucide="link" class="size-3 shrink-0"></i>Reply from prompt-forger</button></p>
+              <div class="h-actions">
+                <button type="button" class="icon-btn" title="Open card" aria-label="Open card"><i data-lucide="eye" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Open reply card" aria-label="Open reply card"><i data-lucide="link" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Show reply" aria-label="Show reply"><i data-lucide="message-square-text" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Send again" aria-label="Send again"><i data-lucide="rotate-cw" class="size-3.5"></i></button>
+              </div>
+            </div>
+
+            <div class="h-row" data-status="replied" tabindex="0">
+              <div class="h-line"><span class="chip chip-ok"><i data-lucide="check" class="size-3"></i>Replied</span><p class="h-title">Rename tree items</p><span class="h-time">10:20 · 5 min</span></div>
+              <p class="h-sub"><i data-lucide="message-square-text" class="size-3 shrink-0"></i>Reply saved, no reply card</p>
+              <div class="h-actions">
+                <button type="button" class="icon-btn" title="Open card" aria-label="Open card"><i data-lucide="eye" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Show reply" aria-label="Show reply"><i data-lucide="message-square-text" class="size-3.5"></i></button>
+                <button type="button" class="icon-btn" title="Send again" aria-label="Send again"><i data-lucide="rotate-cw" class="size-3.5"></i></button>
+              </div>
+            </div>
+
+            <p data-empty-filter class="hidden px-1 py-6 text-center text-xs text-muted-foreground">No sends with this result.</p>
+          </div>
+
+          <div class="relative flex shrink-0 items-center gap-2 border-t border-border px-3 py-2.5">
+            <span class="mk mk-at" style="left:-2px; top:-10px">5</span>
+            <span class="min-w-0 flex-1 truncate text-[11px] text-muted-foreground" data-older-label>Older sends</span>
+            <button type="button" class="btn" data-load-more>Load more</button>
+            <span class="btn"><i data-lucide="external-link" class="size-3"></i>Show in Herdr</span>
+          </div>
+        </div>
+
+        <!-- right column: saved reply and empty state -->
+        <div class="flex min-w-0 flex-col gap-6">
+          <div class="relative flex flex-col gap-2">
+            <span class="mk mk-at" style="left:-10px; top:18px">6</span>
+            <p class="kicker">Show reply : la réponse enregistrée</p>
+            <div class="flex h-[300px] w-[400px] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-xl">
+              <div class="flex items-center gap-2 border-b border-border px-3 py-2.5">
+                <i data-lucide="square-terminal" class="size-4 shrink-0"></i>
+                <p class="whitespace-nowrap text-[13px] font-semibold">claude · prompt-forger</p>
+                <span class="min-w-0 truncate text-[11px] text-muted-foreground">This computer · FORGE / sh</span>
+                <span class="icon-btn ml-auto"><i data-lucide="maximize-2" class="size-3.5"></i></span>
+                <span class="icon-btn"><i data-lucide="x" class="size-4"></i></span>
+              </div>
+              <pre class="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words bg-muted/40 px-3.5 py-3 font-mono text-[11px] leading-[1.65]">CHANGELOG.md for v0.5.0:
+- Moved "Agent queue" above "Send dialog".
+- Fixed the wording of 4 entries.
+- No other change.</pre>
+              <div class="flex shrink-0 items-center gap-2 border-t border-border px-3 py-2.5">
+                <span class="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">Saved reply · 10:17</span>
+                <span class="btn"><i data-lucide="copy" class="size-3"></i>Copy</span>
+                <span class="btn-primary">Turn into card</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="relative flex flex-col gap-2">
+            <span class="mk mk-at" style="left:-10px; top:18px">7</span>
+            <p class="kicker">État vide</p>
+            <div class="flex w-[400px] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-sm">
+              <div class="flex h-9 items-end gap-4 border-b border-border px-3">
+                <span class="tab">Output</span><span class="tab">Queue<span class="rounded bg-muted px-1 text-[10px] font-normal tabular-nums text-muted-foreground">0</span></span><span class="tab on">History</span>
+              </div>
+              <div class="flex flex-col items-center gap-2 px-6 py-10 text-center">
+                <span class="flex size-8 items-center justify-center rounded-lg bg-muted"><i data-lucide="history" class="size-4 text-muted-foreground"></i></span>
+                <p class="text-xs text-muted-foreground">No sends to this agent yet.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="mk">1</span><span>Onglet History à droite de Queue. Il n'a pas de compteur : le résumé est dans l'onglet.</span></li>
+      <li><span class="mk">2</span><span>Résumé de tout l'historique de l'agent, puis un filtre All, Replied, Failed. Stopped reste visible dans All.</span></li>
+      <li><span class="mk">3</span><span>Une ligne : statut, titre de la carte envoyée, heure et durée, gabarits si connus, carte réponse si elle existe. Au survol (montré) : Open card, Open reply card s'il y a une carte réponse, Show reply, Send again. Send again rouvre la modale d'envoi sur cette carte et cet agent.</span></li>
+      <li><span class="mk">4</span><span>L'historique suit l'agent après un démarrage forcé ou un redémarrage de Herdr : même session d'agent (<span class="font-mono">agent_session</span>). Un repère discret marque le redémarrage.</span></li>
+      <li><span class="mk">5</span><span>Les 20 derniers envois s'affichent. « Load more » charge les plus anciens.</span></li>
+      <li><span class="mk">6</span><span>Show reply ouvre la réponse enregistrée dans une fenêtre de sortie en mode réponse, même sans carte réponse. Turn into card en crée une.</span></li>
+      <li><span class="mk">7</span><span>État vide : « No sends to this agent yet. »</span></li>
+      <li><span class="flex size-5 shrink-0 items-center justify-center text-marker"><i data-lucide="info" class="size-4"></i></span><span>Statuts :
+        <span class="chip chip-ok"><i data-lucide="check" class="size-3"></i>Replied</span>
+        <span class="chip chip-fail"><i data-lucide="circle-x" class="size-3"></i>Failed</span>
+        <span class="chip chip-idle"><i data-lucide="circle-x" class="size-3"></i>Stopped</span>
+        <span class="chip chip-idle"><i data-lucide="terminal" class="size-3"></i>Ran</span>.
+        Ran sert à un terminal simple (Run in terminal), sans réponse ni durée. Un Failed montre son erreur en 2e ligne.</span></li>
+    </ol>
+  </section>
+
+  <!-- S2: notifications -->
+  <section id="s2" class="flex scroll-mt-6 flex-col gap-3">
+    <h2 class="screen-title">S2. Notification quand l'agent a fini</h2>
+    <p class="lead">Quand la réponse arrive, Toko affiche un toast et ajoute une ligne non lue dans la cloche. Un échec suit le même chemin. Essaie : clique sur une ligne non lue de la cloche.</p>
+    <div class="frame">
+      <div class="dot-grid grid min-w-[1060px] grid-cols-[400px_minmax(0,1fr)] gap-8 px-6 py-8">
+
+        <!-- toasts -->
+        <div class="flex flex-col gap-6">
+          <div class="relative flex flex-col gap-2">
+            <span class="mk mk-at" style="left:-10px; top:18px">1</span>
+            <p class="kicker">(a) Toast, réponse reçue</p>
+            <div class="toast">
+              <i data-lucide="bot" class="mt-0.5 size-4 shrink-0 text-ok"></i>
+              <div class="min-w-0 flex-1">
+                <p class="text-[13px] font-medium leading-snug">claude · prompt-forger finished: Fix timeline drag</p>
+              </div>
+              <span class="toast-action">Open reply card</span>
+            </div>
+            <div class="toast">
+              <i data-lucide="bot" class="mt-0.5 size-4 shrink-0 text-ok"></i>
+              <div class="min-w-0 flex-1">
+                <p class="text-[13px] font-medium leading-snug">claude · prompt-forger finished: Review changelog</p>
+                <p class="mt-0.5 text-xs text-muted-foreground">Reply saved in the card.</p>
+              </div>
+              <span class="toast-action">Open card</span>
+            </div>
+          </div>
+          <div class="relative flex flex-col gap-2">
+            <span class="mk mk-at" style="left:-10px; top:18px">3</span>
+            <p class="kicker">(c) Toast, échec</p>
+            <div class="toast">
+              <i data-lucide="circle-alert" class="mt-0.5 size-4 shrink-0 text-danger"></i>
+              <div class="min-w-0 flex-1">
+                <p class="text-[13px] font-medium leading-snug">claude · prompt-forger failed: Write e2e for queue</p>
+                <p class="mt-0.5 text-xs text-muted-foreground">Herdr did not answer: pane 3 is gone.</p>
+              </div>
+              <span class="toast-action">Open card</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- bell and settings -->
+        <div class="flex min-w-0 flex-col gap-6">
+          <div class="relative flex flex-col gap-2">
+            <span class="mk mk-at" style="left:-10px; top:18px">2</span>
+            <p class="kicker">(b) Menu de la cloche</p>
+            <div class="flex items-start gap-3">
+              <div class="flex h-11 items-center gap-1 rounded-md border border-border bg-background px-2 shadow-sm">
+                <span class="icon-btn size-8"><i data-lucide="settings" class="size-4"></i></span>
+                <span class="relative inline-flex size-8 items-center justify-center rounded-md bg-accent" aria-label="Notifications, 2 unread">
+                  <i data-lucide="bell" class="size-4"></i>
+                  <span data-bell-count class="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-medium leading-none tabular-nums text-white">2</span>
+                </span>
+              </div>
+              <div class="mt-12 w-80 rounded-lg border border-border bg-background shadow-lg" data-bell>
+                <div class="flex items-center justify-between border-b border-border px-3 py-2">
+                  <p class="text-sm font-medium">Notifications</p>
+                  <button type="button" class="btn-ghost h-6 px-2" data-mark-all>Mark all as read</button>
+                </div>
+                <div class="max-h-80 overflow-y-auto p-1">
+                  <div class="n-row group" data-unread>
+                    <span class="size-1.5 shrink-0 rounded-full bg-danger" data-unread-dot></span>
+                    <button type="button" class="flex min-w-0 flex-1 items-center gap-3 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring" data-open-n>
+                      <i data-lucide="bot" class="size-4 shrink-0 text-muted-foreground"></i>
+                      <span class="min-w-0"><span class="block truncate text-sm font-medium" data-n-title>Fix timeline drag</span><span class="block truncate text-xs text-muted-foreground">claude · prompt-forger finished · 2 min ago</span></span>
+                    </button>
+                    <span class="icon-btn opacity-0 group-hover:opacity-100" title="Mark as read"><i data-lucide="check" class="size-3.5"></i></span>
+                  </div>
+                  <div class="n-row group" data-unread>
+                    <span class="size-1.5 shrink-0 rounded-full bg-danger" data-unread-dot></span>
+                    <button type="button" class="flex min-w-0 flex-1 items-center gap-3 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring" data-open-n>
+                      <i data-lucide="bot" class="size-4 shrink-0 text-danger"></i>
+                      <span class="min-w-0"><span class="block truncate text-sm font-medium" data-n-title>Write e2e for queue</span><span class="block truncate text-xs text-danger">Failed · Herdr did not answer: pane 3 is gone.</span></span>
+                    </button>
+                    <span class="icon-btn opacity-0 group-hover:opacity-100" title="Mark as read"><i data-lucide="check" class="size-3.5"></i></span>
+                  </div>
+                  <div class="n-row group">
+                    <span class="size-1.5 shrink-0 rounded-full bg-transparent"></span>
+                    <button type="button" class="flex min-w-0 flex-1 items-center gap-3 rounded-sm text-left">
+                      <i data-lucide="bell" class="size-4 shrink-0 text-muted-foreground"></i>
+                      <span class="min-w-0"><span class="block truncate text-sm text-muted-foreground">Plan the API review</span><span class="block text-xs text-muted-foreground">Reminder · 1 h ago</span></span>
+                    </button>
+                    <span class="icon-btn opacity-0 group-hover:opacity-100" title="Mark as unread"><i data-lucide="undo-2" class="size-3.5"></i></span>
+                  </div>
+                  <div class="n-row group">
+                    <span class="size-1.5 shrink-0 rounded-full bg-transparent"></span>
+                    <button type="button" class="flex min-w-0 flex-1 items-center gap-3 rounded-sm text-left">
+                      <i data-lucide="bot" class="size-4 shrink-0 text-muted-foreground"></i>
+                      <span class="min-w-0"><span class="block truncate text-sm text-muted-foreground">Split queue store</span><span class="block truncate text-xs text-muted-foreground">claude · prompt-forger finished · Yesterday</span></span>
+                    </button>
+                    <span class="icon-btn opacity-0 group-hover:opacity-100" title="Mark as unread"><i data-lucide="undo-2" class="size-3.5"></i></span>
+                  </div>
+                </div>
+                <div class="border-t border-border p-1"><span class="btn-ghost w-full justify-center">View all notifications</span></div>
+              </div>
+            </div>
+            <p class="text-xs text-muted-foreground" data-opened>Clic sur une ligne : ouvre la carte, marque la ligne comme lue.</p>
+          </div>
+
+          <div class="relative flex flex-col gap-2">
+            <span class="mk mk-at" style="left:-10px; top:18px">4</span>
+            <p class="kicker">(d) Settings &gt; Herdr</p>
+            <div class="w-[520px] max-w-full divide-y divide-border rounded-lg border border-border bg-background">
+              <div class="flex items-center gap-3 p-3">
+                <div class="min-w-0 flex-1"><p class="text-sm">Alert when an agent is blocked</p></div>
+                <span class="sw sw-on"><span></span></span>
+              </div>
+              <div class="flex flex-col gap-2.5 p-3">
+                <div class="flex items-center gap-3">
+                  <div class="min-w-0 flex-1">
+                    <p class="text-sm">Notify when an agent finishes a card</p>
+                    <p class="text-xs text-muted-foreground">A toast and a line in the notifications. Failures too.</p>
+                  </div>
+                  <span class="sw sw-on"><span></span></span>
+                </div>
+                <label class="flex cursor-pointer items-start gap-2 pl-0.5 text-xs">
+                  <button type="button" role="checkbox" aria-checked="false" class="cb mt-px" data-desktop><i data-lucide="check" class="size-3"></i></button>
+                  <span class="min-w-0"><span class="font-medium">Also notify on the desktop when Toko is in the background</span><span class="block text-muted-foreground">Uses the system notifications. Your system asks for permission once.</span></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="mk">1</span><span>Toast sonner en bas à droite : « agent · libellé finished: titre de la carte ». Le bouton dit « Open reply card » quand une carte réponse existe, sinon « Open card ».</span></li>
+      <li><span class="mk">2</span><span>Une ligne dans la cloche, au rendu des lignes de rappel, avec une icône bot à la place de la cloche. Elle naît non lue. Un clic ouvre la carte réponse créée par l'agent, sinon la carte envoyée, et marque la ligne comme lue.</span></li>
+      <li><span class="mk">3</span><span>Échec : même toast et même ligne, en rouge, avec l'erreur. Le bouton est toujours « Open card ».</span></li>
+      <li><span class="mk">4</span><span>Réglage « Notify when an agent finishes a card », actif par défaut. Il remplace « Alert when an agent is done » (question 2). La notification bureau est une case à part, décochée par défaut (question 3).</span></li>
+    </ol>
+  </section>
+
+  <!-- S3: choices and questions -->
+  <section id="s3" class="flex scroll-mt-6 flex-col gap-3 border-t border-border pt-8">
+    <h2 class="screen-title">S3. Choix proposés et questions ouvertes</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[560px] text-left text-sm">
+        <thead class="text-[11px] uppercase tracking-wider text-muted-foreground">
+          <tr class="border-b border-border"><th class="w-56 py-2 pr-4 font-medium">Sujet</th><th class="py-2 font-medium">Choix proposé</th></tr>
+        </thead>
+        <tbody class="divide-y divide-border align-top leading-relaxed">
+          <tr><td class="py-2.5 pr-4 font-medium">Place de l'historique</td><td class="py-2.5 text-muted-foreground">Onglet History dans la fenêtre de sortie, à droite de Queue. Queue : ce qui va partir. History : ce qui est parti.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Ordre et pages</td><td class="py-2.5 text-muted-foreground">Du plus récent au plus ancien, groupés par jour. 20 envois, puis Load more.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Contenu d'une ligne</td><td class="py-2.5 text-muted-foreground">Statut, titre de la carte, heure et durée, gabarits si connus, lien vers la carte réponse. Un Failed montre l'erreur.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Actions</td><td class="py-2.5 text-muted-foreground">Au survol : Open card, Open reply card, Show reply, Send again. Send again rouvre la modale d'envoi.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Identité de l'agent</td><td class="py-2.5 text-muted-foreground">Par la session d'agent Herdr (<span class="font-mono text-xs">agent_session</span>). L'historique survit au démarrage forcé et au redémarrage de Herdr.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Notification de fin</td><td class="py-2.5 text-muted-foreground">Toast et ligne non lue dans la cloche, réussite ou échec. Le clic ouvre la carte réponse, sinon la carte envoyée, et marque la ligne comme lue.</td></tr>
+          <tr><td class="py-2.5 pr-4 font-medium">Réglage</td><td class="py-2.5 text-muted-foreground">« Notify when an agent finishes a card », actif par défaut.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="kicker mt-4">Questions ouvertes</p>
+    <ol class="flex max-w-[80ch] list-decimal flex-col gap-2 pl-5 text-[13px] leading-relaxed text-muted-foreground">
+      <li><span class="font-medium text-foreground">Gabarits utilisés.</span> Un envoi ne garde pas aujourd'hui son header et son footer. Faut-il les enregistrer à l'envoi ? Sans cela, la ligne des gabarits n'existe que pour les nouveaux envois.</li>
+      <li><span class="font-medium text-foreground">Réglage existant.</span> « Alert when an agent is done » alerte quand le panneau passe à done, même sans carte. Proposé : le remplacer par « Notify when an agent finishes a card ». Autre option : garder les deux.</li>
+      <li><span class="font-medium text-foreground">Notification bureau.</span> Proposé : case à part, décochée par défaut, car elle demande une permission système. Autre option : cochée par défaut, avec la demande de permission au premier envoi.</li>
+      <li><span class="font-medium text-foreground">Durée d'un échec ou d'un arrêt.</span> Un envoi ne garde pas l'heure de l'échec ou de l'arrêt. La maquette montre seulement l'heure d'envoi pour Failed et Stopped. Faut-il ajouter cette heure ?</li>
+      <li><span class="font-medium text-foreground">Terminaux simples.</span> Faut-il l'onglet History aussi pour un terminal (envois Ran, sans réponse) ? Aujourd'hui, un terminal n'a pas d'onglets.</li>
+      <li><span class="font-medium text-foreground">Cloche.</span> Les notifications sont aujourd'hui des rappels de carte. Il faut un nouveau type (agent fini, agent en échec). Le menu les mélange par date, comme proposé ici ?</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+}
+
+// S1: Load more adds the older sends once.
+const OLDER = [
+  ['Oct 17', 'Add history tab spec', '17:10 · 9 min'],
+  [null, 'Map agent sessions', '14:45 · 7 min'],
+  [null, 'Queue drag e2e', '09:30 · 12 min'],
+];
+const historyList = document.getElementById('history');
+const emptyFilter = historyList.querySelector('[data-empty-filter]');
+document.querySelector('[data-load-more]').addEventListener('click', (e) => {
+  for (const [day, title, time] of OLDER) {
+    if (day) historyList.insertBefore(Object.assign(document.createElement('p'), { className: 'day', textContent: day }), emptyFilter).dataset.day = '';
+    const row = document.createElement('div');
+    row.className = 'h-row';
+    row.dataset.status = 'replied';
+    row.tabIndex = 0;
+    row.innerHTML = `<div class="h-line"><span class="chip chip-ok"><i data-lucide="check" class="size-3"></i>Replied</span><p class="h-title">${title}</p><span class="h-time">${time}</span></div>
+      <div class="h-actions"><button type="button" class="icon-btn" title="Open card" aria-label="Open card"><i data-lucide="eye" class="size-3.5"></i></button><button type="button" class="icon-btn" title="Show reply" aria-label="Show reply"><i data-lucide="message-square-text" class="size-3.5"></i></button><button type="button" class="icon-btn" title="Send again" aria-label="Send again"><i data-lucide="rotate-cw" class="size-3.5"></i></button></div>`;
+    historyList.insertBefore(row, emptyFilter);
+  }
+  e.currentTarget.remove();
+  document.querySelector('[data-older-label]').textContent = 'All 12 sends shown.';
+  applyFilter(currentFilter);
+  lucide.createIcons();
+});
+
+// S1: filter. A day title hides when none of its rows shows.
+let currentFilter = 'all';
+function applyFilter(filter) {
+  currentFilter = filter;
+  let day = null;
+  let dayShown = false;
+  let any = false;
+  const closeDay = () => { if (day) day.classList.toggle('hidden', !dayShown); };
+  for (const el of historyList.children) {
+    if (el.hasAttribute('data-day')) { closeDay(); day = el; dayShown = false; continue; }
+    const status = el.dataset.status;
+    if (!status) continue;
+    const shown = filter === 'all' || status === filter;
+    el.classList.toggle('hidden', !shown);
+    if (shown && status !== 'marker') { dayShown = true; any = true; }
+  }
+  closeDay();
+  emptyFilter.classList.toggle('hidden', any);
+}
+document.querySelector('[data-filter]').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-f]');
+  if (!b) return;
+  b.parentElement.querySelectorAll('button').forEach((x) => {
+    x.classList.toggle('on', x === b);
+    x.setAttribute('aria-pressed', String(x === b));
+  });
+  applyFilter(b.dataset.f);
+});
+
+// S2: a click on a bell row opens the card and marks the row as read.
+const bellCount = document.querySelector('[data-bell-count]');
+function markRead(row) {
+  if (!row.hasAttribute('data-unread')) return;
+  row.removeAttribute('data-unread');
+  row.querySelector('[data-unread-dot]').classList.replace('bg-danger', 'bg-transparent');
+  const title = row.querySelector('[data-n-title]');
+  title.classList.remove('font-medium');
+  title.classList.add('text-muted-foreground');
+  const left = document.querySelectorAll('[data-bell] [data-unread]').length;
+  bellCount.textContent = String(left);
+  bellCount.classList.toggle('hidden', left === 0);
+}
+document.querySelector('[data-bell]').addEventListener('click', (e) => {
+  if (e.target.closest('[data-mark-all]')) {
+    document.querySelectorAll('[data-bell] [data-unread]').forEach(markRead);
+    return;
+  }
+  const open = e.target.closest('[data-open-n]');
+  if (!open) return;
+  const row = open.closest('.n-row');
+  markRead(row);
+  document.querySelector('[data-opened]').textContent = `Opened: ${row.querySelector('[data-n-title]').textContent}. The line is now read.`;
+});
+
+// S2: desktop notification checkbox.
+document.querySelector('[data-desktop]').addEventListener('click', (e) => {
+  const box = e.currentTarget;
+  box.setAttribute('aria-checked', String(box.getAttribute('aria-checked') !== 'true'));
+});
+
+lucide.createIcons();
+</script>
+</body>
+</html>

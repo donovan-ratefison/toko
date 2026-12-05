@@ -1,0 +1,7 @@
+{
+  "name": "Hello",
+  "version": "0.2.0",
+  "kind": "view",
+  "description": "The boards with their card count, and a form that creates a card.",
+  "permissions": ["read", "write"]
+}

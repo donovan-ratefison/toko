@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko: tag styles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',
+      card: 'hsl(var(--card))', canvas: 'hsl(var(--canvas))',
+      muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
+      accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--foreground))' },
+      primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
+      border: 'hsl(var(--border))', ring: 'hsl(var(--ring))'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root { --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%; }
+  .dark { --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%; }
+  body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+  .dot-grid { background-color: hsl(var(--canvas)); background-image: radial-gradient(hsl(var(--border)) 1px, transparent 1px); background-size: 20px 20px; }
+
+  /* ---------- Effect host ----------
+   * .fxc is on every card (medium .card, far .card-far, mini .card.mini).
+   * Each slot reads its own color: --c-sil, --c-ctr, --c-halo, --c-mark, --c-surf.
+   * A card with one tag sets only --tag. A card with many tags sets one color per slot. */
+  .fxc {
+    --sil: var(--c-sil, var(--tag, #a1a1aa));
+    --ctr: var(--c-ctr, var(--tag, #a1a1aa));
+    --halo: var(--c-halo, var(--tag, #a1a1aa));
+    --mk: var(--c-mark, var(--tag, #a1a1aa));
+    --sf: var(--c-surf, var(--tag, #a1a1aa));
+    /* Ink: the tag color pulled to the text color. Darker in light mode, lighter in dark mode. */
+    --sil-ink: color-mix(in oklab, var(--sil) 72%, hsl(var(--foreground)));
+    --mk-ink: color-mix(in oklab, var(--mk) 72%, hsl(var(--foreground)));
+    --bw: 1px; --bwl: var(--bw); --bs: solid; --bc: hsl(var(--border));
+    --card-bg: hsl(var(--card));
+    position: relative; isolation: isolate;
+    background-color: var(--card-bg);
+    box-shadow: var(--sh-pres, 0 1px 2px 0 rgb(0 0 0 / 0.05));
+  }
+  .fxc > :not(.fx) { position: relative; z-index: 1; }
+  .fx { position: absolute; pointer-events: none; }
+  .fx-mark, .fx-badge { display: none; }
+
+  /* Medium card: same box as CardNodeMedium (w-60 rounded-lg border p-3 shadow-sm). */
+  .card { --pad-y: 12px; --pad-l: 12px; --pad-r: 12px; width: 15rem;
+    padding: var(--pad-y) var(--pad-r) var(--pad-y) var(--pad-l);
+    border: var(--bw) var(--bs) var(--bc); border-radius: 8px; }
+  /* Far card: same box as CardNodeFar (h-7 w-60 rounded-md border px-2 text-xs, status on the left border). */
+  .card-far { width: 15rem; height: 1.75rem; display: flex; align-items: center; gap: 6px; padding: 0 8px;
+    border: var(--bw) var(--bs) var(--bc); border-left: 3px solid var(--status, #a1a1aa);
+    border-radius: 6px; font-size: 12px; font-weight: 500; }
+  /* Mini card: a medium card at small scale, for choice tiles, tag rows and the legend. */
+  .card.mini { width: 120px; }
+  .mini-wrap { display: block; position: relative; flex-shrink: 0; width: calc(120px * var(--s)); height: calc(84px * var(--s)); }
+  .mini-wrap > .card { position: absolute; left: 0; top: 0; transform: scale(var(--s)); transform-origin: 0 0; }
+  .mini-line { display: block; height: 5px; margin-top: 6px; border-radius: 3px; background: color-mix(in oklab, hsl(var(--foreground)) 14%, transparent); }
+  .mini-chip { display: block; width: 34px; height: 10px; border-radius: 3px; background: hsl(var(--muted)); }
+  .mini .card-foot { margin-top: 8px; }
+
+  /* ---------- 1. Silhouette ---------- */
+  /* Note: square corners, folded corner, no shadow. The cut corner shows the canvas color. */
+  .sil-note { --sh-pres: none; }
+  .card.sil-note { border-radius: 2px; }
+  .card-far.sil-note { border-radius: 2px; }
+  .sil-note > .fx-sil { right: calc(-1 * var(--bw)); bottom: calc(-1 * var(--bw)); width: 18px; height: 18px;
+    background: linear-gradient(to top left, hsl(var(--canvas)) calc(50% - 0.5px), var(--bc) calc(50% - 0.5px) calc(50% + 0.6px),
+      color-mix(in oklab, var(--sil) 22%, hsl(var(--card))) calc(50% + 0.6px));
+    filter: drop-shadow(-1px -1px 1px rgb(0 0 0 / 0.06)); }
+  .card-far.sil-note > .fx-sil { width: 10px; height: 10px; }
+
+  /* Bubble: round corners, a tail under the card. Left: message received. Right: message sent. */
+  .card.sil-bubble-left { border-radius: 14px 14px 14px 4px; }
+  .card.sil-bubble-right { border-radius: 14px 14px 4px 14px; }
+  .card-far.sil-bubble-left { border-radius: 12px 12px 12px 3px; }
+  .card-far.sil-bubble-right { border-radius: 12px 12px 3px 12px; }
+  .sil-bubble-left > .fx-sil, .sil-bubble-right > .fx-sil { top: 100%; width: 16px; height: 12px; }
+  .sil-bubble-left > .fx-sil { left: 6px; }
+  .sil-bubble-right > .fx-sil { right: 6px; }
+  .card-far.sil-bubble-left > .fx-sil, .card-far.sil-bubble-right > .fx-sil { width: 10px; height: 8px; }
+  .sil-bubble-left > .fx-sil::before, .sil-bubble-left > .fx-sil::after,
+  .sil-bubble-right > .fx-sil::before, .sil-bubble-right > .fx-sil::after { content: ""; position: absolute; top: 0; }
+  /* ::before draws the outline, ::after the fill. The fill covers the border segment so the bubble opens into the tail. */
+  .sil-bubble-left > .fx-sil::before, .sil-bubble-right > .fx-sil::before { inset: 0; background: var(--bc); }
+  .sil-bubble-left > .fx-sil::after, .sil-bubble-right > .fx-sil::after { width: calc(100% - 2.6px); height: calc(100% - 2.1px); background: var(--card-bg); }
+  .sil-bubble-left > .fx-sil::before, .sil-bubble-left > .fx-sil::after { clip-path: polygon(0 0, 100% 0, 0 100%); }
+  .sil-bubble-left > .fx-sil::after { left: 1px; }
+  .sil-bubble-right > .fx-sil::before, .sil-bubble-right > .fx-sil::after { clip-path: polygon(0 0, 100% 0, 100% 100%); }
+  .sil-bubble-right > .fx-sil::after { right: 1px; }
+
+  /* Letter: a V flap in a thin line at the top. The card gets 12 px more top padding, the width stays. */
+  .card.sil-letter { border-radius: 4px; padding-top: calc(var(--pad-y) + 12px); }
+  .card-far.sil-letter { border-radius: 4px; }
+  .sil-letter > .fx-sil { top: 0; left: 0; right: 0; height: 18px; border-radius: 3px 3px 0 0;
+    --flap-line: color-mix(in oklab, var(--sil) 55%, var(--bc));
+    --flap-fill: color-mix(in oklab, var(--sil) 7%, transparent);
+    background:
+      linear-gradient(to top right, transparent calc(50% - 0.6px), var(--flap-line) calc(50% - 0.6px) calc(50% + 0.6px), var(--flap-fill) calc(50% + 0.6px)) left / 50% 100% no-repeat,
+      linear-gradient(to top left, transparent calc(50% - 0.6px), var(--flap-line) calc(50% - 0.6px) calc(50% + 0.6px), var(--flap-fill) calc(50% + 0.6px)) right / 50% 100% no-repeat; }
+  .card-far.sil-letter > .fx-sil { height: 9px; }
+
+  /* Ticket: two half-circle notches and a perforated line above the footer (the stub). */
+  .card.sil-ticket { border-radius: 6px; }
+  .card.sil-ticket .card-foot { margin: 12px calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l)); padding: 10px var(--pad-r) 0 var(--pad-l);
+    background: linear-gradient(to right, color-mix(in oklab, hsl(var(--muted-foreground)) 45%, transparent) 50%, transparent 0) 0 0 / 6px 1px repeat-x; }
+  .card.sil-ticket .card-foot::before, .card.sil-ticket .card-foot::after,
+  .card-far.sil-ticket > .fx-sil::before, .card-far.sil-ticket > .fx-sil::after {
+    content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%;
+    background: hsl(var(--canvas)); border: 1px solid var(--bc); }
+  .card.sil-ticket .card-foot::before { top: -9px; left: calc(-9px - var(--bwl) / 2); clip-path: inset(0 0 0 calc(9px - var(--bwl) / 2)); }
+  .card.sil-ticket .card-foot::after { top: -9px; right: calc(-9px - var(--bw) / 2); clip-path: inset(0 calc(9px - var(--bw) / 2) 0 0); }
+  .card-far.sil-ticket { border-radius: 4px; }
+  .card-far.sil-ticket > .fx-sil { inset: 0; }
+  .card-far.sil-ticket > .fx-sil::before, .card-far.sil-ticket > .fx-sil::after { width: 10px; height: 10px; top: calc(50% - 5px); }
+  .card-far.sil-ticket > .fx-sil::before { left: -6.5px; clip-path: inset(0 0 0 3.5px); }
+  .card-far.sil-ticket > .fx-sil::after { right: -5.5px; clip-path: inset(0 5px 0 0); }
+
+  /* Tab: a folder tab above the top edge, on the left, with the tag name. */
+  .card.sil-tab, .card-far.sil-tab { border-top-left-radius: 0; }
+  .sil-tab > .fx-sil { left: calc(-1 * var(--bw)); bottom: 100%; height: 18px; padding: 0 8px; white-space: nowrap;
+    border: var(--bw) var(--bs) var(--bc); border-bottom: 0; border-radius: 6px 6px 0 0;
+    background: var(--card-bg); box-shadow: inset 0 2px 0 var(--sil);
+    font-size: 10.5px; font-weight: 500; line-height: 17px; color: var(--sil-ink); }
+  .ctr-rail.sil-tab > .fx-sil { left: -3px; border-left: 3px solid var(--ctr); }
+  .card-far.sil-tab > .fx-sil { height: 13px; padding: 0 6px; font-size: 9px; line-height: 12px; }
+  .card-far.sil-tab > .fx-sil { left: -3px; border-left-width: 3px; }
+
+  /* ---------- 2. Outline ---------- */
+  .ctr-rail { --bwl: 3px; --pad-l: 10px; }
+  .card.ctr-rail { border-left: 3px solid var(--ctr); }
+  .card-far.ctr-rail { border-left-color: var(--ctr); }
+  .ctr-dashed { --bs: dashed; --bc: color-mix(in oklab, var(--ctr) 65%, hsl(var(--border))); }
+  .ctr-double { --bw: 3px; --bs: double; --pad-y: 10px; --pad-l: 10px; --pad-r: 10px; --bc: color-mix(in oklab, var(--ctr) 60%, hsl(var(--border))); }
+  .card-far.ctr-double { --bw: 3px; }
+  /* Halo: a soft glow in the tag color that breathes. Static under reduced motion. */
+  .ctr-halo::before { content: ""; position: absolute; inset: calc(-1 * var(--bw)); border-radius: inherit; pointer-events: none; z-index: -1;
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--halo) 50%, transparent), 0 0 16px 3px color-mix(in oklab, var(--halo) 38%, transparent);
+    opacity: 0.85; }
+  @media (prefers-reduced-motion: no-preference) {
+    .ctr-halo::before { animation: tag-breathe 3.2s ease-in-out infinite; }
+  }
+  @keyframes tag-breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+  /* ---------- 3. Mark ---------- */
+  .fx-mark svg { width: 14px; height: 14px; stroke-width: 2.75; }
+  .mark-bang { font-weight: 700; font-size: 13px; line-height: 1; }
+  .fx-mark .stamp-word { display: none; }
+  /* Stamp: rubber stamp, tilted, ink in the tag color. The text under it stays readable. */
+  .mark-stamp > .fx-mark { display: flex; align-items: center; gap: 5px; left: 50%; top: 50%; z-index: 2;
+    transform: translate(-50%, -50%) rotate(-8deg);
+    padding: 4px 11px 4px 9px; border: 2.5px solid currentColor; border-radius: 6px;
+    color: color-mix(in oklab, var(--mk) 78%, hsl(var(--foreground))); --stamp-op: 0.6; opacity: var(--stamp-op); mix-blend-mode: multiply;
+    font-size: 19px; font-weight: 700; line-height: 1; letter-spacing: 0.14em; text-transform: uppercase;
+    -webkit-mask-image: linear-gradient(105deg, #000 0 35%, rgb(0 0 0 / 0.72) 52%, #000 70%, rgb(0 0 0 / 0.85) 100%);
+    mask-image: linear-gradient(105deg, #000 0 35%, rgb(0 0 0 / 0.72) 52%, #000 70%, rgb(0 0 0 / 0.85) 100%); }
+  .dark .mark-stamp > .fx-mark { mix-blend-mode: normal; --stamp-op: 0.66; }
+  .mark-stamp > .fx-mark svg { width: 18px; height: 18px; stroke-width: 3; }
+  .mark-stamp > .fx-mark .stamp-word { display: inline; }
+  .card-far.mark-stamp { padding-right: 36px; }
+  .card-far.mark-stamp > .fx-mark { left: auto; right: 5px; width: 26px; height: 26px; padding: 0; justify-content: center; border-radius: 50%;
+    transform: translateY(-50%) rotate(-8deg); }
+  .card-far.mark-stamp > .fx-mark svg { width: 15px; height: 15px; }
+  .card-far.mark-stamp > .fx-mark .stamp-word { display: none; }
+  /* Watermark: a large pale icon behind the text. */
+  .mark-watermark > .fx-mark { display: block; top: 10%; bottom: 10%; left: 50%; aspect-ratio: 1; transform: translateX(-50%); z-index: 0;
+    color: var(--mk-ink); opacity: 0.09; }
+  .dark .mark-watermark > .fx-mark { opacity: 0.12; }
+  .mark-watermark > .fx-mark svg { width: 100%; height: 100%; stroke-width: 1.5; }
+  .mark-watermark > .fx-mark .mark-bang { font-size: 72px; }
+  .card-far.mark-watermark > .fx-mark { display: none; }
+  /* Sticker: a round filled dot with a white icon, over the top right corner. */
+  .mark-sticker > .fx-mark { display: flex; align-items: center; justify-content: center; top: -9px; right: -9px; z-index: 3;
+    width: 24px; height: 24px; border-radius: 50%; color: #fff;
+    background: color-mix(in oklab, var(--mk) 88%, #000); border: 2px solid hsl(var(--canvas)); box-shadow: 0 1px 2px rgb(0 0 0 / 0.18); }
+  .mark-sticker > .fx-mark svg { width: 12px; height: 12px; stroke-width: 2.75; }
+  .card-far.mark-sticker > .fx-mark { width: 26px; height: 26px; top: -12px; right: -12px; }
+  .card-far.mark-sticker > .fx-mark svg { width: 14px; height: 14px; }
+  .card-far.mark-sticker .mark-bang { font-size: 15px; }
+  /* Badge: a small icon in the footer, next to the counts. */
+  .mark-badge .fx-badge { display: inline-flex; align-items: center; color: var(--mk-ink); }
+  .fx-badge svg { width: 13px; height: 13px; stroke-width: 2.25; }
+  .card-far .fx-badge { margin-left: auto; }
+  .card-far .fx-badge svg { width: 16px; height: 16px; }
+
+  /* ---------- 4. Surface (textures show at near zoom only) ---------- */
+  .surf-tint { --card-bg: color-mix(in oklab, var(--sf) 9%, hsl(var(--card))); }
+  .dark .surf-tint { --card-bg: color-mix(in oklab, var(--sf) 14%, hsl(var(--card))); }
+  /* Lined: one line under each text line (leading-relaxed of text-xs is 19.5 px). */
+  .card.surf-lined { background-image: repeating-linear-gradient(to bottom, transparent 0 18.5px, color-mix(in oklab, var(--sf) 30%, transparent) 18.5px 19.5px);
+    background-position: 0 -5px; }
+  .card.surf-grid { background-image: linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px); background-size: 12px 12px; background-position: -1px -1px; }
+  .surf-grid { --grid-line: color-mix(in oklab, var(--sf) 13%, transparent); }
+  .dark .surf-grid { --grid-line: color-mix(in oklab, var(--sf) 9%, transparent); }
+  .surf-hatch { --hatch-line: color-mix(in oklab, var(--sf) 24%, transparent); }
+  .dark .surf-hatch { --hatch-line: color-mix(in oklab, var(--sf) 13%, transparent); }
+  .card.surf-hatch { background-image: repeating-linear-gradient(45deg, var(--hatch-line) 0 1.5px, transparent 1.5px 8px); }
+  /* Striped: the stripes of the template band (TEMPLATE_STRIPES in CardNode.tsx), on the whole card. */
+  .surf-stripes { --card-bg: color-mix(in srgb, hsl(var(--muted)) 60%, hsl(var(--card))); }
+  .card.surf-stripes { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, hsl(var(--foreground)) 7%, transparent) 0 1px, transparent 1px 6px); }
+
+  /* ---------- 5. Presence ---------- */
+  /* Faded: the content fades, the frame and the mark stay sharp. Archived cards fade as a whole (opacity-60). */
+  .pres-faded > :not(.fx) { opacity: 0.55; }
+  .pres-strike .card-title { text-decoration: line-through; text-decoration-thickness: 1.5px; text-decoration-color: color-mix(in oklab, hsl(var(--foreground)) 55%, transparent); }
+  .pres-raised { --sh-pres: 0 10px 24px -8px rgb(0 0 0 / 0.22), 0 2px 6px -1px rgb(0 0 0 / 0.08); }
+  .dark .pres-raised { --sh-pres: 0 12px 28px -6px rgb(0 0 0 / 0.75), 0 2px 6px rgb(0 0 0 / 0.5); }
+  .pres-flat { --sh-pres: none; }
+
+  /* ---------- Stamp gesture ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .fxc > :not(.fx) { transition: opacity 200ms ease 120ms; }
+    .stamp-in > .fx-mark { animation: stamp-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  }
+  @keyframes stamp-in {
+    from { transform: translate(-50%, -50%) rotate(-8deg) scale(1.4); opacity: 0; }
+    70% { transform: translate(-50%, -50%) rotate(-8deg) scale(0.96); }
+  }
+
+  /* ---------- Board legend highlight (same values as the board highlight lens) ---------- */
+  [data-hl] { transition: opacity 300ms ease, filter 300ms ease; }
+  [data-hl="dim"] { opacity: 0.2; filter: grayscale(0.9); }
+  [data-hl="match"] { outline: 2px solid var(--hl); outline-offset: 3px; }
+  .card.sil-tab[data-hl="match"] { outline-offset: 22px; }
+</style>
+</head>
+<body class="bg-background text-foreground">
+<main class="mx-auto max-w-[1280px] px-8 py-10">
+
+  <header class="flex items-start justify-between">
+    <div>
+      <h1 class="text-xl font-semibold">Toko: tag styles</h1>
+      <p class="mt-1 text-[13px] text-muted-foreground">Exploration, 2026-10-20. A tag can carry a style that changes how its cards look on the canvas.</p>
+    </div>
+    <button type="button" class="rounded-md border border-border p-2 hover:bg-accent" onclick="toggleTheme()" title="Toggle theme" aria-label="Toggle theme"><i data-lucide="sun-moon" class="size-4"></i></button>
+  </header>
+
+  <!-- 1. Principle -->
+  <section class="mt-10">
+    <h2 class="text-sm font-medium">Principle</h2>
+    <p class="mt-0.5 text-[13px] text-muted-foreground">One visual channel for each kind of meaning. Tags of different kinds add up on one card and do not hide each other.</p>
+    <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+      <div class="rounded-lg border border-border bg-card p-4">
+        <p class="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Nature</p>
+        <p class="mt-1 text-[13px]">What the card is.</p>
+        <p class="mt-3 flex items-center gap-1.5 text-[13px] font-medium"><i data-lucide="arrow-right" class="size-3.5 text-muted-foreground"></i>Silhouette</p>
+        <div class="mt-3 flex flex-wrap gap-1" data-chips="note reply mail todo ref"></div>
+      </div>
+      <div class="rounded-lg border border-border bg-card p-4">
+        <p class="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">State</p>
+        <p class="mt-1 text-[13px]">Where the work is.</p>
+        <p class="mt-3 flex items-center gap-1.5 text-[13px] font-medium"><i data-lucide="arrow-right" class="size-3.5 text-muted-foreground"></i>Mark and presence</p>
+        <div class="mt-3 flex flex-wrap gap-1" data-chips="done blocked waiting"></div>
+      </div>
+      <div class="rounded-lg border border-border bg-card p-4">
+        <p class="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Signal</p>
+        <p class="mt-1 text-[13px]">What needs attention now.</p>
+        <p class="mt-3 flex items-center gap-1.5 text-[13px] font-medium"><i data-lucide="arrow-right" class="size-3.5 text-muted-foreground"></i>Outline</p>
+        <div class="mt-3 flex flex-wrap gap-1" data-chips="urgent"></div>
+      </div>
+    </div>
+    <p class="mt-3 text-[13px] text-muted-foreground">Surface is free: presets use it for texture. When two tags on one card want the same slot, the tag higher in the Tags list wins. Colors come only from the tag palette.</p>
+  </section>
+
+  <!-- 2. Effect catalog -->
+  <section class="mt-10">
+    <h2 class="text-sm font-medium">Effect catalog</h2>
+    <p class="mt-0.5 text-[13px] text-muted-foreground">Five slots. Each choice is a CSS class that reads the tag color from <code class="font-mono text-[12px]">--tag</code>. The first card of each row is the neutral choice.</p>
+    <div class="mt-3 space-y-3" id="catalog"></div>
+  </section>
+
+  <!-- 3. Presets -->
+  <section class="mt-10">
+    <h2 class="text-sm font-medium">Presets</h2>
+    <p class="mt-0.5 text-[13px] text-muted-foreground">Ready-made styles. A preset fills one or two slots and keeps the other slots free.</p>
+    <div class="dot-grid mt-3 rounded-lg border border-border p-8">
+      <p class="text-[12px] font-medium text-muted-foreground">Nature</p>
+      <div class="mt-6 flex flex-wrap items-start gap-x-6 gap-y-12" id="presets-nature"></div>
+      <p class="mt-12 text-[12px] font-medium text-muted-foreground">State and signal</p>
+      <div class="mt-6 flex flex-wrap items-start gap-x-6 gap-y-12" id="presets-state"></div>
+    </div>
+  </section>
+
+  <!-- 4. Combinations -->
+  <section class="mt-10">
+    <h2 class="text-sm font-medium">Combinations</h2>
+    <p class="mt-0.5 text-[13px] text-muted-foreground">Tags of different kinds add up. The caption tells which tag fills which slot.</p>
+    <div class="dot-grid mt-3 flex flex-wrap items-start gap-x-6 gap-y-12 rounded-lg border border-border p-8 pt-12" id="combos"></div>
+  </section>
+
+  <!-- 5. Zoom -->
+  <section class="mt-10">
+    <h2 class="text-sm font-medium">Zoom</h2>
+    <p class="mt-0.5 text-[13px] text-muted-foreground">Near zoom shows all effects. Far zoom keeps silhouette, outline and mark, and the mark gets bigger. Textures and watermarks go away.</p>
+    <div class="dot-grid mt-3 grid grid-cols-1 gap-8 rounded-lg border border-border p-8 lg:grid-cols-[auto_auto_1fr]">
+      <div>
+        <p class="mb-6 text-[12px] font-medium text-muted-foreground">Near: 40 % and up</p>
+        <div class="grid grid-cols-2 gap-x-6 gap-y-10" id="zoom-near"></div>
+      </div>
+      <div>
+        <p class="mb-6 text-[12px] font-medium text-muted-foreground">Far: below 40 %</p>
+        <div class="flex flex-col gap-[22px]" id="zoom-far"></div>
+      </div>
+      <div>
+        <p class="mb-6 text-[12px] font-medium text-muted-foreground">Far, real size on screen at 35 %</p>
+        <div class="origin-top-left scale-[0.35]"><div class="flex flex-col gap-[22px]" id="zoom-far-small"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Settings > Tags -->
+  <section class="mt-10">
+    <h2 class="text-sm font-medium">Settings &gt; Tags</h2>
+    <p class="mt-0.5 text-[13px] text-muted-foreground">New Tags section in the settings page. Select a tag, then change its style: the preview updates at once.</p>
+    <div class="mt-3 rounded-lg border border-border bg-background shadow-sm">
+      <div class="flex">
+        <aside class="flex w-[220px] shrink-0 flex-col rounded-l-lg border-r border-border bg-background">
+          <div class="border-b border-border p-3"><p class="px-2 text-sm font-medium">Settings</p></div>
+          <div class="flex flex-1 flex-col gap-0.5 p-2">
+            <button type="button" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"><i data-lucide="settings-2" class="size-3.5 shrink-0"></i>General</button>
+            <button type="button" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"><i data-lucide="palette" class="size-3.5 shrink-0"></i>Appearance</button>
+            <button type="button" class="flex h-8 w-full items-center gap-2 rounded-md bg-accent px-2 text-sm font-medium" aria-current="page"><i data-lucide="tags" class="size-3.5 shrink-0"></i>Tags</button>
+            <button type="button" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"><i data-lucide="bot" class="size-3.5 shrink-0"></i>AI integration</button>
+            <button type="button" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"><i data-lucide="square-terminal" class="size-3.5 shrink-0"></i>Herdr</button>
+            <button type="button" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"><i data-lucide="database" class="size-3.5 shrink-0"></i>Data</button>
+            <button type="button" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"><i data-lucide="info" class="size-3.5 shrink-0"></i>About</button>
+          </div>
+          <div class="border-t border-border p-3">
+            <button type="button" class="flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-border text-[13px] font-medium hover:bg-accent"><i data-lucide="arrow-left" class="size-3.5"></i>Go back</button>
+          </div>
+        </aside>
+        <div class="flex min-w-0 flex-1 flex-col">
+          <header class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-4">
+            <button type="button" class="flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Back to the board"><i data-lucide="arrow-left" class="size-3.5"></i></button>
+            <h1 class="text-base font-medium">Settings</h1>
+          </header>
+          <div class="mx-auto w-full max-w-5xl px-6 py-6">
+            <div>
+              <h2 class="text-sm font-medium">Tags</h2>
+              <p class="text-xs text-muted-foreground">A style changes how the cards with this tag look on the canvas.</p>
+            </div>
+            <div class="mt-5 grid grid-cols-[236px_1fr] gap-6">
+              <div>
+                <div class="flex flex-col gap-0.5" id="tag-list"></div>
+                <p class="mt-3 px-2 text-xs leading-relaxed text-muted-foreground">Order matters. When two tags on one card set the same slot, the higher tag wins. Drag a tag to move it.</p>
+              </div>
+              <div class="min-w-0 rounded-lg border border-border" id="editor"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Board legend -->
+  <section class="mt-10">
+    <h2 class="text-sm font-medium">Board legend</h2>
+    <p class="mt-0.5 text-[13px] text-muted-foreground">A small panel lists the tag styles on this board. Point at a row: the cards with this tag stand out, the other cards fade.</p>
+    <div class="dot-grid relative mt-3 h-[500px] overflow-hidden rounded-lg border border-border" id="legend-board"></div>
+  </section>
+
+  <!-- 8. Stamp gesture -->
+  <section class="mt-10 pb-4">
+    <h2 class="text-sm font-medium">Stamp gesture</h2>
+    <p class="mt-0.5 text-[13px] text-muted-foreground">When a card gets the done tag, the stamp comes down in about 200 ms with a small bounce. No motion when the system asks for reduced motion.</p>
+    <div class="dot-grid mt-3 flex flex-wrap items-center gap-8 rounded-lg border border-border p-8">
+      <div id="stamp-card"></div>
+      <div class="flex items-center gap-2">
+        <button type="button" class="flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground disabled:opacity-50" id="stamp-add"><i data-lucide="stamp" class="size-4"></i>Add done</button>
+        <button type="button" class="flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-[13px] font-medium hover:bg-accent" id="stamp-reset"><i data-lucide="rotate-ccw" class="size-3.5"></i>Reset</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+<script>
+  try { if (localStorage.getItem('pf-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+  function toggleTheme() {
+    const dark = document.documentElement.classList.toggle('dark');
+    try { localStorage.setItem('pf-theme', dark ? 'dark' : 'light'); } catch (e) {}
+  }
+</script>
+<script>
+// ---------- Data ----------
+// Tag palette: the 500 values of TAG_DOT_CLASS (src/features/common/tag-colors.ts). zinc uses 400.
+const COLORS = { orange: '#f97316', violet: '#8b5cf6', amber: '#f59e0b', teal: '#14b8a6', blue: '#3b82f6', rose: '#f43f5e', emerald: '#10b981', zinc: '#a1a1aa' };
+const DOT = { orange: 'bg-orange-500', violet: 'bg-violet-500', amber: 'bg-amber-500', teal: 'bg-teal-500', blue: 'bg-blue-500', rose: 'bg-rose-500', emerald: 'bg-emerald-500', zinc: 'bg-zinc-400' };
+// Status dot (STATUS_DOT_CLASS) and far border (FAR_BORDER).
+const STATUS = { draft: ['bg-zinc-400', '#a1a1aa'], ready: ['bg-emerald-500', '#10b981'], sent: ['bg-sky-500', '#0ea5e9'] };
+
+const PRESETS = {
+  note:    { sil: 'note', surf: 'lined' },
+  reply:   { sil: 'bubble-left' },
+  mail:    { sil: 'letter' },
+  todo:    { sil: 'ticket' },
+  ref:     { sil: 'tab', ctr: 'double' },
+  done:    { mark: 'stamp', icon: 'check', pres: 'faded' },
+  blocked: { surf: 'hatch', mark: 'sticker', icon: 'lock' },
+  waiting: { ctr: 'dashed', mark: 'sticker', icon: 'hourglass' },
+  urgent:  { ctr: 'rail', halo: true, mark: 'sticker', icon: '!' },
+  idea:    { ctr: 'dashed', mark: 'watermark', icon: 'lightbulb' },
+};
+
+// Tags in the order of the Tags list. Higher wins a slot.
+const TAG_LIST = [
+  { name: 'done', color: 'emerald', count: 14, style: PRESETS.done },
+  { name: 'urgent', color: 'rose', count: 3, style: PRESETS.urgent },
+  { name: 'blocked', color: 'zinc', count: 2, style: PRESETS.blocked },
+  { name: 'waiting', color: 'amber', count: 5, style: PRESETS.waiting },
+  { name: 'idea', color: 'violet', count: 6, style: PRESETS.idea },
+  { name: 'reply', color: 'violet', count: 21, style: PRESETS.reply },
+  { name: 'note', color: 'amber', count: 9, style: PRESETS.note },
+  { name: 'todo', color: 'teal', count: 11, style: PRESETS.todo },
+  { name: 'mail', color: 'blue', count: 4, style: PRESETS.mail },
+  { name: 'ref', color: 'orange', count: 7, style: PRESETS.ref },
+  { name: 'backend', color: 'orange', count: 9, style: {} },
+  { name: 'frontend', color: 'violet', count: 6, style: {} },
+  { name: 'review', color: 'rose', count: 2, style: {} },
+  { name: 'docs', color: 'blue', count: 4, style: {} },
+];
+
+const SLOTS = ['sil', 'ctr', 'halo', 'mark', 'surf', 'pres'];
+
+// Effects of a card: for each slot, the first tag in list order that sets it.
+function resolve(names, list = TAG_LIST) {
+  const fx = { c: {} };
+  for (const tag of list) {
+    if (!names.includes(tag.name)) continue;
+    const s = tag.style;
+    for (const slot of SLOTS) {
+      const v = s[slot];
+      if (!v || v === 'none' || v === 'standard' || v === 'normal' || fx[slot]) continue;
+      fx[slot] = v;
+      if (slot !== 'pres') fx.c[slot] = tag.color;
+      if (slot === 'mark') { fx.icon = s.icon; fx.word = tag.name; }
+      if (slot === 'sil') fx.tab = tag.name;
+    }
+  }
+  return fx;
+}
+
+// ---------- Card markup ----------
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const tagByName = (name, list = TAG_LIST) => list.find((t) => t.name === name);
+const chip = (t) => `<span class="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"><span class="size-1.5 rounded-full ${DOT[t.color]}"></span>${esc(t.name)}</span>`;
+const iconHTML = (icon) => icon === '!' ? '<b class="mark-bang">!</b>' : `<i data-lucide="${icon || 'check'}"></i>`;
+
+function fxAttrs(fx) {
+  const cls = [];
+  if (fx.sil && fx.sil !== 'standard') cls.push('sil-' + fx.sil);
+  if (fx.ctr && fx.ctr !== 'none') cls.push('ctr-' + fx.ctr);
+  if (fx.halo) cls.push('ctr-halo');
+  if (fx.mark && fx.mark !== 'none') cls.push('mark-' + fx.mark);
+  if (fx.surf && fx.surf !== 'none') cls.push('surf-' + fx.surf);
+  if (fx.pres && fx.pres !== 'normal') cls.push('pres-' + fx.pres);
+  let style = fx.color ? `--tag:${COLORS[fx.color]};` : '';
+  for (const [slot, color] of Object.entries(fx.c || {})) style += `--c-${slot}:${COLORS[color]};`;
+  return { cls: cls.join(' '), style };
+}
+
+function fxParts(fx) {
+  return `<span class="fx fx-sil" aria-hidden="true">${fx.sil === 'tab' ? esc(fx.tab || '') : ''}</span>` +
+    `<span class="fx fx-mark" aria-hidden="true">${iconHTML(fx.icon)}<span class="stamp-word">${esc(fx.word || '')}</span></span>`;
+}
+
+// Medium card: markup of CardNodeMedium, StatusDot and CardFooter (card-meta.tsx).
+function cardHTML(c, fx = resolve(c.tags), list = TAG_LIST) {
+  const a = fxAttrs(fx);
+  const tags = c.tags.map((n) => tagByName(n, list)).filter(Boolean);
+  const chips = tags.slice(0, 3).map(chip).join('') + (tags.length > 3 ? `<span class="self-center text-[11px] text-muted-foreground">+${tags.length - 3}</span>` : '');
+  const comments = c.comments ? `<span class="flex items-center gap-1"><i data-lucide="message-square" class="size-3"></i>${c.comments}</span>` : '';
+  return `<div class="card fxc ${a.cls}" style="${a.style}" data-tags="${c.tags.join(' ')}">${fxParts(fx)}
+    <div class="flex items-center gap-2"><span class="size-2 shrink-0 rounded-full ${STATUS[c.status || 'ready'][0]}"></span><p class="card-title truncate text-[13px] font-medium">${esc(c.title)}</p></div>
+    <p class="mt-1.5 line-clamp-3 whitespace-pre-line text-xs leading-relaxed text-muted-foreground">${esc(c.body)}</p>
+    <div class="card-foot mt-2 flex shrink-0 items-end gap-2"><div class="flex min-w-0 flex-1 flex-wrap gap-1 overflow-hidden">${chips}</div>
+      <span class="ml-auto flex shrink-0 items-center gap-2 text-[11px] text-muted-foreground"><span class="fx-badge">${iconHTML(fx.icon)}</span>${comments}</span></div>
+  </div>`;
+}
+
+// Far card: markup of CardNodeFar.
+function farHTML(c, fx = resolve(c.tags)) {
+  const a = fxAttrs(fx);
+  return `<div class="card-far fxc ${a.cls}" style="--status:${STATUS[c.status || 'ready'][1]};${a.style}" data-tags="${c.tags.join(' ')}">${fxParts(fx)}
+    <p class="card-title truncate">${esc(c.title)}</p><span class="fx-badge">${iconHTML(fx.icon)}</span></div>`;
+}
+
+// Mini card: placeholder content, scaled by --s.
+function miniHTML(fx, s) {
+  const a = fxAttrs(fx);
+  return `<span class="mini-wrap" style="--s:${s}" aria-hidden="true"><span class="card mini fxc ${a.cls}" style="${a.style}">${fxParts(fx)}
+    <span class="card-title block truncate text-[13px] font-medium">Card title</span><span class="mini-line"></span><span class="mini-line" style="width:70%"></span>
+    <span class="card-foot flex items-end gap-2"><span class="mini-chip"></span><span class="ml-auto fx-badge">${iconHTML(fx.icon)}</span></span></span></span>`;
+}
+
+const figure = (inner, label, sub) => `<figure class="flex flex-col items-start">${inner}<figcaption class="mt-3"><p class="text-[12px] font-medium">${label}</p>${sub ? `<p class="mt-0.5 max-w-60 text-[11px] leading-relaxed text-muted-foreground">${sub}</p>` : ''}</figcaption></figure>`;
+
+// ---------- Sample cards ----------
+const CARDS = {
+  note:    { title: 'Notes on the auth flow', body: 'Session cookie is httpOnly. The refresh token rotates on each use. Ask why the access token lives 15 min.', tags: ['note'], status: 'draft' },
+  reply:   { title: 'Agent reply: migration plan', body: 'Plan in 3 steps. 1. Add the column with a default. 2. Backfill in batches of 500. 3. Add the NOT NULL constraint.', tags: ['reply', 'backend'], comments: 1 },
+  mail:    { title: 'Mail to Rova: release date', body: 'Hi Rova, the release moves to Friday. The export fix needs one more review. I send the notes on Thursday.', tags: ['mail'], status: 'draft' },
+  todo:    { title: 'Rotate the staging API keys', body: 'Rotate the keys in the vault. Update the CI secrets. Check that the nightly job still passes.', tags: ['todo', 'backend'] },
+  ref:     { title: 'Error codes reference', body: 'API error codes: 4001 invalid token, 4003 locked account, 4090 version conflict, 4290 rate limit.', tags: ['ref', 'docs'] },
+  done:    { title: 'Review the auth middleware', body: 'Review src/middleware/auth.ts. Check token expiry, the refresh path and the error codes. List findings with file:line.', tags: ['done', 'review'], status: 'sent', comments: 2 },
+  blocked: { title: 'Deploy invoice export', body: 'Waits for the S3 bucket policy from ops. Do not merge the deploy script before the policy is live.', tags: ['blocked', 'backend'] },
+  waiting: { title: 'Answer from the design team', body: 'Ask which empty state they want for the library. Two options in the mockup, both ready to build.', tags: ['waiting', 'frontend'], status: 'sent' },
+  urgent:  { title: 'Fix login loop on Safari', body: 'Users on Safari 17 loop on /login after the cookie change. Find the cause in the SameSite setting.', tags: ['urgent', 'frontend'] },
+  idea:    { title: 'Idea: diff view for card history', body: 'Show what changed between two versions of a card, line by line, like a git diff.', tags: ['idea'], status: 'draft' },
+};
+const NEUTRAL = { title: 'Refactor invoice service', body: 'Split PDF generation from persistence. Keep the public REST API unchanged. Add unit tests for each new class.', tags: ['backend'], comments: 2 };
+
+// ---------- 1. Principle chips ----------
+document.querySelectorAll('[data-chips]').forEach((el) => {
+  el.innerHTML = el.dataset.chips.split(' ').map((n) => chip(tagByName(n))).join('');
+});
+
+// ---------- 2. Catalog ----------
+const CATALOG = [
+  { title: 'Silhouette', text: 'One per card. It tells what the card is.', items: [
+    ['Standard', 'The card of today.', {}],
+    ['Note', 'Square corners, folded corner, no shadow. <code>.sil-note</code>', { sil: 'note', color: 'amber' }],
+    ['Bubble, left', 'Message received. <code>.sil-bubble-left</code>', { sil: 'bubble-left', color: 'violet' }],
+    ['Bubble, right', 'Message sent. <code>.sil-bubble-right</code>', { sil: 'bubble-right', color: 'violet' }],
+    ['Letter', 'Thin V flap at the top. <code>.sil-letter</code>', { sil: 'letter', color: 'blue' }],
+    ['Ticket', 'Notches and a perforated line. <code>.sil-ticket</code>', { sil: 'ticket', color: 'teal' }],
+    ['Tab', 'Folder tab with the tag name. <code>.sil-tab</code>', { sil: 'tab', color: 'orange', tab: 'ref' }],
+  ] },
+  { title: 'Outline', text: 'One line style, plus an optional halo.', items: [
+    ['None', 'Plain border.', {}],
+    ['Left rail', '3 px bar in the tag color. <code>.ctr-rail</code>', { ctr: 'rail', color: 'rose' }],
+    ['Dashed', '<code>.ctr-dashed</code>', { ctr: 'dashed', color: 'amber' }],
+    ['Double', '<code>.ctr-double</code>', { ctr: 'double', color: 'orange' }],
+    ['Halo', 'Soft glow that breathes. Static under reduced motion. <code>.ctr-halo</code>', { halo: true, color: 'rose' }],
+  ] },
+  { title: 'Mark', text: 'One icon or word. It tells the state.', items: [
+    ['None', '', {}],
+    ['Stamp', 'Ink at 55 %, tilted. The text stays readable. <code>.mark-stamp</code>', { mark: 'stamp', icon: 'check', word: 'done', color: 'emerald' }],
+    ['Watermark', 'Large pale icon behind the text. <code>.mark-watermark</code>', { mark: 'watermark', icon: 'lightbulb', color: 'violet' }],
+    ['Sticker', 'Filled dot over the corner. <code>.mark-sticker</code>', { mark: 'sticker', icon: 'lock', color: 'zinc' }],
+    ['Badge', 'Small icon in the footer. <code>.mark-badge</code>', { mark: 'badge', icon: 'hourglass', color: 'amber' }],
+  ] },
+  { title: 'Surface', text: 'Background of the card. Textures show at near zoom only.', items: [
+    ['None', '', {}],
+    ['Tint', '<code>.surf-tint</code>', { surf: 'tint', color: 'teal' }],
+    ['Lined', 'Notebook lines under the text. <code>.surf-lined</code>', { surf: 'lined', color: 'amber' }],
+    ['Grid', '<code>.surf-grid</code>', { surf: 'grid', color: 'blue' }],
+    ['Hatched', '<code>.surf-hatch</code>', { surf: 'hatch', color: 'zinc' }],
+    ['Striped', 'Stripes of the template band. <code>.surf-stripes</code>', { surf: 'stripes', color: 'zinc' }],
+  ] },
+  { title: 'Presence', text: 'Weight of the card on the canvas.', items: [
+    ['Normal', '', {}],
+    ['Faded', 'Content at 55 %. Frame and mark stay sharp. <code>.pres-faded</code>', { pres: 'faded' }],
+    ['Struck title', '<code>.pres-strike</code>', { pres: 'strike' }],
+    ['Raised', 'Stronger shadow. <code>.pres-raised</code>', { pres: 'raised' }],
+    ['Flat', 'No shadow. <code>.pres-flat</code>', { pres: 'flat' }],
+  ] },
+];
+document.getElementById('catalog').innerHTML = CATALOG.map((row, i) => `
+  <div class="rounded-lg border border-border">
+    <div class="flex items-baseline gap-2 border-b border-border px-4 py-2.5"><span class="font-mono text-[11px] text-muted-foreground">${i + 1}</span><p class="text-[13px] font-medium">${row.title}</p><p class="text-[12px] text-muted-foreground">${row.text}</p></div>
+    <div class="dot-grid flex flex-wrap items-start gap-x-6 gap-y-12 rounded-b-lg px-8 pb-8 pt-10">
+      ${row.items.map(([label, sub, fx]) => figure(cardHTML(NEUTRAL, fx), label, sub.replace(/<code>/g, '<code class="font-mono text-[10.5px]">'))).join('')}
+    </div>
+  </div>`).join('');
+
+// ---------- 3. Presets ----------
+const presetFigure = (name) => figure(cardHTML(CARDS[name]), name, describe(PRESETS[name]));
+function describe(s) {
+  const parts = [];
+  const name = (slot, v) => (CHOICES[slot].find((ch) => ch[0] === v) || [, v])[1];
+  if (s.sil) parts.push(name('sil', s.sil));
+  if (s.ctr) parts.push(name('ctr', s.ctr));
+  if (s.halo) parts.push('Halo');
+  if (s.mark) parts.push(name('mark', s.mark) + ' ' + ICONS.find((ic) => ic[0] === s.icon)[1].toLowerCase());
+  if (s.surf) parts.push(name('surf', s.surf));
+  if (s.pres) parts.push(name('pres', s.pres));
+  return parts.join(', ');
+}
+
+// ---------- 4. Combinations ----------
+const COMBOS = [
+  [{ title: 'Agent reply: login loop fixed', body: 'Cause: SameSite=Strict on the refresh cookie. Fix in src/auth/cookies.ts:42. Tests pass. Checked by hand on Safari 17.', tags: ['reply', 'urgent', 'done'], status: 'sent' },
+    'reply + urgent + done', 'reply sets the bubble. urgent sets the rail and the halo. done and urgent both set a mark: done is higher in the list, so the stamp shows.'],
+  [{ title: 'Notes: questions for ops', body: 'Who owns the S3 bucket policy? Can staging use the same KMS key? Waiting for an answer from Hery.', tags: ['note', 'waiting'], status: 'draft' },
+    'note + waiting', 'note sets the silhouette and the lines. waiting sets the dashed outline and the hourglass.'],
+  [{ title: 'Deploy invoice export', body: 'Waits for the S3 bucket policy from ops. Do not merge the deploy script before the policy is live.', tags: ['todo', 'blocked', 'backend'] },
+    'todo + blocked', 'todo sets the ticket. blocked sets the hatching and the lock.'],
+  [{ title: 'Mail to the client: outage report', body: 'Short report of the outage of 14 October: cause, impact, fix and next steps. Send before 17:00.', tags: ['mail', 'urgent'], status: 'draft' },
+    'mail + urgent', 'mail sets the flap. urgent sets the rail, the halo and the sticker.'],
+  [{ title: 'Agent reply: notes on the schema', body: 'The orders table has no index on customer_id. Two queries scan the full table. Add the index first.', tags: ['reply', 'note'], status: 'sent' },
+    'Conflict: reply + note', 'Both tags set a silhouette. reply is higher in the Tags list, so the card is a bubble. note still adds its lines: the surface slot is free.'],
+];
+
+// ---------- 6. Settings editor ----------
+const CHOICES = {
+  sil: [['standard', 'Standard'], ['note', 'Note'], ['bubble-left', 'Bubble, left'], ['bubble-right', 'Bubble, right'], ['letter', 'Letter'], ['ticket', 'Ticket'], ['tab', 'Tab']],
+  ctr: [['none', 'None'], ['rail', 'Left rail'], ['dashed', 'Dashed'], ['double', 'Double']],
+  mark: [['none', 'None'], ['stamp', 'Stamp'], ['watermark', 'Watermark'], ['sticker', 'Sticker'], ['badge', 'Badge']],
+  surf: [['none', 'None'], ['tint', 'Tint'], ['lined', 'Lined'], ['grid', 'Grid'], ['hatch', 'Hatched'], ['stripes', 'Striped']],
+  pres: [['normal', 'Normal'], ['faded', 'Faded'], ['strike', 'Struck title'], ['raised', 'Raised'], ['flat', 'Flat']],
+};
+const SLOT_LABELS = { sil: ['Silhouette', 'What the card is.'], ctr: ['Outline', 'A signal around the card.'], mark: ['Mark', 'An icon for the state.'], surf: ['Surface', 'Background of the card.'], pres: ['Presence', 'Weight of the card.'] };
+const ICONS = [['check', 'Check'], ['lock', 'Lock'], ['hourglass', 'Hourglass'], ['lightbulb', 'Light bulb'], ['!', 'Exclamation mark']];
+
+const ed = { list: TAG_LIST.map((t) => ({ ...t, style: { ...t.style } })), sel: 'done' };
+const selTag = () => ed.list.find((t) => t.name === ed.sel) || ed.list[0];
+const tagFx = (t) => ({ ...t.style, color: t.color, word: t.name, tab: t.name });
+const hasStyle = (s) => SLOTS.some((k) => s[k] && !['none', 'standard', 'normal'].includes(s[k]));
+
+function renderList() {
+  document.getElementById('tag-list').innerHTML = ed.list.map((t) => `
+    <button type="button" data-tag="${esc(t.name)}" class="flex h-10 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] ${t.name === ed.sel ? 'bg-accent font-medium' : 'hover:bg-accent'}">
+      <i data-lucide="grip-vertical" class="size-3.5 shrink-0 cursor-grab text-muted-foreground"></i>
+      <span class="size-1.5 shrink-0 rounded-full ${DOT[t.color]}"></span>
+      <span class="truncate">${esc(t.name)}</span>
+      <span class="ml-auto text-xs tabular-nums text-muted-foreground">${t.count}</span>
+      <span class="flex w-11 shrink-0 justify-end pt-1">${hasStyle(t.style) ? miniHTML(tagFx(t), 0.3) : '<span class="text-[11px] text-muted-foreground">No style</span>'}</span>
+    </button>`).join('');
+}
+
+function tile(slot, [value, label], t) {
+  const cur = t.style[slot] || CHOICES[slot][0][0];
+  const fx = { [slot]: value, color: t.color, icon: t.style.icon || 'check', word: t.name, tab: t.name };
+  return `<button type="button" data-slot="${slot}" data-value="${value}" aria-pressed="${cur === value}"
+    class="flex flex-col items-center gap-2 rounded-md border border-border bg-background px-1 pb-1.5 pt-4 text-[11px] text-muted-foreground hover:bg-accent aria-pressed:border-ring aria-pressed:bg-accent aria-pressed:font-medium aria-pressed:text-foreground">
+    <span class="flex h-[52px] items-start justify-center">${miniHTML(fx, 0.6)}</span>${label}</button>`;
+}
+
+function previewHTML(t) {
+  const sample = { title: 'Review the auth middleware', body: 'Review src/middleware/auth.ts. Check token expiry, the refresh path and the error codes.', tags: [t.name, 'backend'], comments: 2 };
+  return `<div><p class="mb-5 text-[11px] text-muted-foreground">Near zoom</p>${cardHTML(sample, tagFx(t), ed.list)}</div>
+    <div><p class="mb-5 text-[11px] text-muted-foreground">Far zoom</p>${farHTML(sample, tagFx(t))}</div>`;
+}
+
+function renderEditor() {
+  const t = selTag();
+  const s = t.style;
+  const slotBlock = (slot) => `
+    <div class="border-t border-border pt-4">
+      <div class="flex items-baseline justify-between gap-2"><p class="text-[13px] font-medium">${SLOT_LABELS[slot][0]}</p><p class="text-xs text-muted-foreground">${SLOT_LABELS[slot][1]}</p></div>
+      <div class="mt-2 grid grid-cols-7 gap-1.5">${CHOICES[slot].map((ch) => tile(slot, ch, t)).join('')}</div>
+      ${slot === 'ctr' ? `<label class="mt-2.5 flex items-center justify-between gap-2 text-[13px]">Halo<span class="text-xs text-muted-foreground">Soft glow in the tag color.</span>
+        <button type="button" role="switch" aria-checked="${!!s.halo}" data-halo class="ml-auto inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${s.halo ? 'bg-primary' : 'bg-muted'}">
+        <span class="size-4 rounded-full bg-background shadow-sm transition-transform ${s.halo ? 'translate-x-4' : ''}"></span></button></label>` : ''}
+      ${slot === 'mark' && s.mark && s.mark !== 'none' ? `<label class="mt-2.5 flex items-center justify-between gap-2 text-[13px]">Icon
+        <select data-icon class="h-8 w-44 rounded-md border border-border bg-background px-2 text-[13px]">${ICONS.map(([v, l]) => `<option value="${v}" ${s.icon === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        ${s.mark === 'stamp' ? '<p class="mt-1.5 text-xs text-muted-foreground">The stamp shows the icon and the tag name.</p>' : ''}` : ''}
+    </div>`;
+  document.getElementById('editor').innerHTML = `
+    <div class="sticky top-0 z-20 rounded-t-lg border-b border-border bg-background p-4">
+      <p class="text-[13px] font-medium">Preview</p>
+      <div class="dot-grid mt-2 flex items-start gap-10 rounded-md border border-border px-6 pb-6 pt-4" id="ed-preview">${previewHTML(t)}</div>
+    </div>
+    <div class="space-y-4 p-4">
+      <div class="grid grid-cols-[1fr_auto] items-end gap-3">
+        <label class="block text-[13px] font-medium">Name<input data-name value="${esc(t.name)}" class="mt-1.5 h-8 w-full rounded-md border border-border bg-background px-2.5 text-[13px] font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"></label>
+        <button type="button" data-reset class="flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-[13px] font-medium hover:bg-accent"><i data-lucide="rotate-ccw" class="size-3.5"></i>Reset style</button>
+      </div>
+      <div class="grid grid-cols-[auto_1fr] items-end gap-6">
+        <div>
+          <p class="text-[13px] font-medium">Color</p>
+          <div class="mt-2.5 flex gap-2">${Object.keys(COLORS).map((c) => `<button type="button" data-color="${c}" aria-label="${c}" aria-pressed="${c === t.color}" class="size-5 rounded-full ${DOT[c]} ${c === t.color ? 'ring-2 ring-ring ring-offset-2 ring-offset-background' : ''}"></button>`).join('')}</div>
+        </div>
+        <label class="block text-[13px] font-medium">Start from a preset
+          <select data-preset class="mt-1.5 h-8 w-full rounded-md border border-border bg-background px-2 text-[13px] font-normal">
+            <option value="">Choose a preset</option>
+            <optgroup label="Nature">${['note', 'reply', 'mail', 'todo', 'ref'].map((p) => `<option value="${p}">${p}: ${describe(PRESETS[p])}</option>`).join('')}</optgroup>
+            <optgroup label="State and signal">${['done', 'blocked', 'waiting', 'urgent', 'idea'].map((p) => `<option value="${p}">${p}: ${describe(PRESETS[p])}</option>`).join('')}</optgroup>
+          </select>
+        </label>
+      </div>
+      ${['sil', 'ctr', 'mark', 'surf', 'pres'].map(slotBlock).join('')}
+    </div>`;
+}
+
+function renderSettings() { renderList(); renderEditor(); lucide.createIcons(); }
+
+document.getElementById('tag-list').addEventListener('click', (e) => {
+  const row = e.target.closest('[data-tag]');
+  if (row) { ed.sel = row.dataset.tag; renderSettings(); }
+});
+document.getElementById('editor').addEventListener('click', (e) => {
+  const t = selTag();
+  const el = e.target.closest('[data-slot],[data-color],[data-halo],[data-reset]');
+  if (!el) return;
+  if (el.dataset.slot) {
+    t.style[el.dataset.slot] = el.dataset.value;
+    if (el.dataset.slot === 'mark' && !t.style.icon) t.style.icon = 'check';
+  }
+  if (el.dataset.color) t.color = el.dataset.color;
+  if (el.hasAttribute('data-halo')) t.style.halo = !t.style.halo;
+  if (el.hasAttribute('data-reset')) t.style = {};
+  renderSettings();
+});
+document.getElementById('editor').addEventListener('change', (e) => {
+  const t = selTag();
+  if (e.target.matches('[data-preset]') && e.target.value) t.style = { ...PRESETS[e.target.value] };
+  else if (e.target.matches('[data-icon]')) t.style.icon = e.target.value;
+  else return;
+  renderSettings();
+});
+// The name changes the list and the preview, but keeps the focus in the field.
+document.getElementById('editor').addEventListener('input', (e) => {
+  if (!e.target.matches('[data-name]')) return;
+  const t = selTag();
+  t.name = e.target.value;
+  ed.sel = t.name;
+  renderList();
+  document.getElementById('ed-preview').innerHTML = previewHTML(t);
+  lucide.createIcons();
+});
+
+// ---------- 7. Board legend ----------
+const BOARD = [
+  [40, 40, CARDS.done], [312, 56, CARDS.urgent], [584, 40, CARDS.reply], [856, 64, CARDS.blocked],
+  [312, 268, CARDS.todo],
+  [584, 252, { title: 'Agent reply: test failures', body: 'Two specs fail on CI: invoice-export and login-redirect. Both time out on the same fixture.', tags: ['reply', 'urgent'], status: 'sent' }],
+  [856, 280, CARDS.note],
+];
+const LEGEND = ['done', 'urgent', 'blocked', 'reply', 'todo', 'note'];
+document.getElementById('legend-board').innerHTML =
+  BOARD.map(([x, y, c]) => `<div class="absolute" style="left:${x}px; top:${y}px">${cardHTML(c)}</div>`).join('') + `
+  <div class="absolute bottom-4 left-4 z-10 w-56 rounded-md border border-border bg-card p-1 shadow-sm">
+    <div class="flex items-center gap-2 px-2 pb-1 pt-1.5"><p class="text-[11px] font-medium text-muted-foreground">Tag styles on this board</p>
+      <button type="button" class="ml-auto flex size-5 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground" title="Hide the legend"><i data-lucide="x" class="size-3"></i></button></div>
+    ${LEGEND.map((n) => { const t = tagByName(n); const count = BOARD.filter(([, , c]) => c.tags.includes(n)).length; return `
+    <button type="button" data-legend="${n}" class="flex h-9 w-full items-center gap-2 rounded-sm px-2 text-left text-[13px] hover:bg-accent focus-visible:bg-accent focus-visible:outline-none">
+      <span class="flex w-10 justify-center pt-1">${miniHTML(tagFx(t), 0.3)}</span>
+      <span class="size-1.5 shrink-0 rounded-full ${DOT[t.color]}"></span>${n}<span class="ml-auto text-xs tabular-nums text-muted-foreground">${count}</span></button>`; }).join('')}
+  </div>`;
+function lens(name) {
+  document.querySelectorAll('#legend-board .card[data-tags]').forEach((card) => {
+    if (!name) { card.removeAttribute('data-hl'); return; }
+    const match = card.dataset.tags.split(' ').includes(name);
+    card.dataset.hl = match ? 'match' : 'dim';
+    card.style.setProperty('--hl', COLORS[tagByName(name).color]);
+  });
+}
+document.querySelectorAll('[data-legend]').forEach((row) => {
+  ['mouseenter', 'focus'].forEach((ev) => row.addEventListener(ev, () => lens(row.dataset.legend)));
+  ['mouseleave', 'blur'].forEach((ev) => row.addEventListener(ev, () => lens(null)));
+});
+
+// ---------- 8. Stamp gesture ----------
+const stampCard = { title: 'Review the auth middleware', body: 'Review src/middleware/auth.ts. Check token expiry, the refresh path and the error codes. List findings with file:line.', tags: ['review'], status: 'sent', comments: 2 };
+function renderStamp(animate) {
+  const host = document.getElementById('stamp-card');
+  host.innerHTML = cardHTML(stampCard);
+  if (animate) {
+    const card = host.firstElementChild;
+    card.classList.add('stamp-in');
+    // Start the content fade from full opacity, so it runs as a transition.
+    card.classList.remove('pres-faded');
+    void card.offsetWidth;
+    card.classList.add('pres-faded');
+  }
+  document.getElementById('stamp-add').disabled = stampCard.tags.includes('done');
+  lucide.createIcons();
+}
+document.getElementById('stamp-add').addEventListener('click', () => {
+  stampCard.tags = ['done', 'review'];
+  renderStamp(true);
+});
+document.getElementById('stamp-reset').addEventListener('click', () => { stampCard.tags = ['review']; renderStamp(false); });
+
+// ---------- Render ----------
+document.getElementById('presets-nature').innerHTML = ['note', 'reply', 'mail', 'todo', 'ref'].map(presetFigure).join('');
+document.getElementById('presets-state').innerHTML = ['done', 'blocked', 'waiting', 'urgent', 'idea'].map(presetFigure).join('');
+document.getElementById('combos').innerHTML = COMBOS.map(([c, label, sub]) => figure(cardHTML(c), label, sub)).join('');
+const ZOOM = ['note', 'reply', 'mail', 'todo', 'ref', 'done', 'blocked', 'waiting', 'urgent', 'idea'];
+document.getElementById('zoom-near').innerHTML = ZOOM.map((n) => cardHTML(CARDS[n])).join('');
+document.getElementById('zoom-far').innerHTML = ZOOM.map((n) => farHTML(CARDS[n])).join('');
+document.getElementById('zoom-far-small').innerHTML = ZOOM.map((n) => farHTML(CARDS[n])).join('');
+renderSettings();
+renderStamp(false);
+</script>
+</body>
+</html>

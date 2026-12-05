@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko Shift : trois lectures du run</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: { extend: {
+    colors: {
+      background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',
+      card: 'hsl(var(--card))', canvas: 'hsl(var(--canvas))',
+      muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
+      accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--foreground))' },
+      primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
+      border: 'hsl(var(--border))', ring: 'hsl(var(--ring))'
+    },
+    fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] }
+  } }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root { --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --canvas: 240 5% 96.5%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%; --accent: 240 4.8% 95.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%; --border: 240 5.9% 90%; --ring: 240 5.9% 10%; }
+  .dark { --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 8% 8%; --canvas: 240 8% 5.5%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%; --accent: 240 3.7% 15.9%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%; --border: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%; }
+  body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+</style>
+</head>
+<body class="bg-background text-foreground">
+<main class="mx-auto max-w-[960px] px-6 py-12">
+
+  <header class="flex items-start justify-between">
+    <div>
+      <h1 class="text-xl font-semibold">Shift : trois lectures du run</h1>
+      <p class="mt-1 text-[13px] text-muted-foreground">Suite de l'exploration, 2026-10-26. Le concept « suivre un run, pas des machines » décliné en trois maquettes plein écran. Mêmes données, mêmes features (dépendances, hold en cascade, rétrospection Plan/Réel/Les deux, pics tarifaires, création rapide). Choisis la lecture.</p>
+    </div>
+    <button class="rounded-md border border-border p-2 hover:bg-accent" onclick="toggleTheme()" title="Changer de thème"><i data-lucide="sun-moon" class="size-4"></i></button>
+  </header>
+
+  <div class="mt-8 grid grid-cols-1 gap-4">
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="shift-run-arbre.html">
+      <p class="text-[14px] font-medium">1 · Arbre &amp; frise</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Un écran, deux lectures : à gauche l'arbre des runs pour décider (tâches, états, dépendances), à droite la frise de la nuit pour vérifier. Clic sur un run : le reste s'estompe.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">shift-run-arbre.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="shift-run-cascade.html">
+      <p class="text-[14px] font-medium">2 · Cascade narrative</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Le run se lit comme une phrase : groupes empilés par run, tâches en cascade reliées par leur dépendance, règle horaire fine en filigrane, récit de la nuit en trois lignes.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">shift-run-cascade.html</p>
+    </a>
+    <a class="block rounded-lg border border-border bg-card p-4 shadow-sm hover:border-ring" href="shift-run-focus.html">
+      <p class="text-[14px] font-medium">3 · Focus, un run à la fois</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">Un seul run occupe l'écran, posé sur la nuit comme un graphe de dépendances vivant ; les autres patientent en onglets et en pile. Clic droit pour le menu d'un bloc.</p>
+      <p class="mt-2 font-mono text-xs text-muted-foreground">shift-run-focus.html</p>
+    </a>
+  </div>
+
+  <p class="mt-6 text-[13px] text-muted-foreground">Partagé par les trois : dépendances dure/souple, hold en cascade, rétrospection Plan/Réel/Les deux (envois manuels compris), pics DeepSeek en calque, bandeau « Déplacer hors pic », création rapide sans board. <a class="underline hover:text-foreground" href="shift.html">Retour aux mockups</a>.</p>
+
+</main>
+<script>
+  try { if (localStorage.getItem('pf-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+  function toggleTheme() {
+    const dark = document.documentElement.classList.toggle('dark');
+    try { localStorage.setItem('pf-theme', dark ? 'dark' : 'light'); } catch (e) {}
+  }
+  lucide.createIcons();
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+[package]
+name = "toko"
+version = "0.10.1"
+description = "Toko: prompt cards on boards"
+authors = ["Donovan"]
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/donovan-ratefison/toko"
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "toko_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-sql = { version = "2.4.1", features = ["sqlite"] }
+tauri-plugin-dialog = "2.7.3"
+tauri-plugin-fs = "2.5.2"
+tauri-plugin-clipboard-manager = "2.3.3"
+tauri-plugin-http = "2"
+tauri-plugin-notification = "2.4.0"
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["macros", "rt", "process", "time", "sync", "io-util"] }
+base64 = "0.22"
+png = "0.18"
+serde_json = "1"
+tiny_http = { version = "0.12", features = ["ssl-rustls"] }
+rcgen = { version = "0.14", features = ["pem", "x509-parser"] }
+time = "0.3"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+# The system keyring: Secret Service on Linux (through libdbus, which Tauri links already), Credential Manager on
+# Windows, Keychain on macOS. Without a store feature, keyring uses a memory store and a moved key is lost.
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust", "windows-native", "apple-native"] }
+
+
+# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
+
+# All the dependencies optimized in tauri dev (SQLite, sqlx, serde_json, Tauri): unoptimized, each board load
+# and each IPC answer is many times slower. The code of Toko stays a debug build.
+[profile.dev.package."*"]
+opt-level = 2
+
+# The PNG of a pasted image (clipboard.rs): unoptimized, a big screenshot takes seconds in tauri dev.
+[profile.dev.package.png]
+opt-level = 3
+[profile.dev.package.fdeflate]
+opt-level = 3
+[profile.dev.package.miniz_oxide]
+opt-level = 3
+[profile.dev.package.crc32fast]
+opt-level = 3
+
+[dev-dependencies]
+sqlx = { version = "0.8.6", default-features = false, features = ["sqlite", "runtime-tokio"] }
+tokio = { version = "1.53.1", features = ["macros", "rt"] }

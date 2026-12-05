@@ -1,0 +1,7 @@
+{
+  "name": "Confetti",
+  "version": "0.1.0",
+  "kind": "overlay",
+  "description": "A short confetti burst over Toko when an agent is done.",
+  "permissions": ["read"]
+}
