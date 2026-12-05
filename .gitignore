@@ -39,3 +39,6 @@ CLAUDE.md
 .agents/
 skills-lock.json
 openspec/
+
+# Local build of the site
+site/_out/

@@ -1,0 +1,51 @@
+name: Pages
+
+# The site of Toko and toko.el. The media come from the two repositories at
+# build time; the weekly run takes the new media of toko.el.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "docs/showcase/**"
+      - "docs/brand/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: donovan-ratefison/toko.el
+          path: toko.el
+      - name: ffmpeg
+        run: command -v ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+      - name: Build the site
+        run: site/build.sh toko.el _site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en" data-product="toko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko, a prompt board for coding agents</title>
+<meta name="description" content="Capture ideas on a board. Send them to your coding agents. Toko is a desktop app for Linux, Windows and macOS. toko.el is its port for Emacs.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Toko">
+<meta property="og:title" content="Toko, a prompt board for coding agents">
+<meta property="og:description" content="Capture ideas on a board. Send them to your coding agents. For the desktop and for Emacs.">
+<meta property="og:url" content="https://donovan-ratefison.github.io/toko/">
+<meta property="og:image" content="https://donovan-ratefison.github.io/toko/media/toko/send-to-agent.jpg">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="swap brand">
+    <picture data-for="toko">
+      <source media="(prefers-color-scheme: dark)" srcset="media/toko/toko-logo-dark.svg">
+      <img src="media/toko/toko-logo-light.svg" alt="Toko" width="112" height="32">
+    </picture>
+    <picture data-for="toko-el">
+      <source media="(prefers-color-scheme: dark)" srcset="media/toko-el/toko-logo-dark.svg">
+      <img src="media/toko-el/toko-logo-light.svg" alt="toko.el" width="112" height="32">
+    </picture>
+  </div>
+
+  <div class="switch" role="group" aria-label="Product">
+    <button type="button" data-product="toko" aria-pressed="true">Toko</button>
+    <button type="button" data-product="toko-el" aria-pressed="false">toko.el</button>
+  </div>
+
+  <div class="swap end">
+    <a class="icon-button" data-for="toko" href="https://github.com/donovan-ratefison/toko" aria-label="Toko on GitHub" title="Toko on GitHub">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+    </a>
+    <a class="icon-button" data-for="toko-el" href="https://github.com/donovan-ratefison/toko.el" aria-label="toko.el on GitHub" title="toko.el on GitHub">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+    </a>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="intro">
+    <div class="swap">
+      <h1 data-for="toko">Capture ideas on a board. Send them to your coding agents.</h1>
+      <h1 data-for="toko-el">A prompt board for coding agents, in Emacs.</h1>
+    </div>
+    <div class="swap">
+      <p class="lead" data-for="toko">Toko is a desktop app for Linux, Windows and macOS. All data stays in a local SQLite database, and the answer of any CLI coding agent comes back as a card.</p>
+      <p class="lead" data-for="toko-el">toko.el is the Emacs port of Toko. You send prompt cards to Claude Code, pi or another command line agent, and the answers come back as cards on the same board.</p>
+    </div>
+    <div class="swap">
+      <div class="actions" data-for="toko">
+        <button type="button" class="button primary" data-panel="download" aria-controls="download" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          Download
+        </button>
+        <a class="button" href="https://github.com/donovan-ratefison/toko">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+          View on GitHub
+        </a>
+      </div>
+      <div class="actions" data-for="toko-el">
+        <button type="button" class="button primary" data-panel="install" aria-controls="install" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>
+          Install
+        </button>
+        <a class="button" href="https://github.com/donovan-ratefison/toko.el">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+          View on GitHub
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <nav class="features">
+    <div class="tablist" role="tablist" aria-orientation="vertical" aria-label="Toko features" data-for="toko">
+      <button type="button" role="tab" id="tab-send" aria-selected="true" aria-controls="player" tabindex="0"
+        data-video="media/toko/send-to-agent"
+        data-alt="A card goes to a coding agent. Its answer streams, then shows as a reply card linked to the card.">
+        <span class="tab-title">Send to an agent</span>
+        <span class="tab-line">Live output, then a reply card.</span>
+        <span class="tab-caption" hidden>Show output streams the tool uses and the answer. The answer comes back as a reply card, with the model, the time, the tokens and the cost.</span>
+      </button>
+      <button type="button" role="tab" id="tab-threads" aria-selected="false" aria-controls="player" tabindex="-1"
+        data-video="media/toko/threads"
+        data-alt="The Threads view: a reply to the agent, then its answer streams in.">
+        <span class="tab-title">Threads</span>
+        <span class="tab-line">Talk with your agents.</span>
+        <span class="tab-caption" hidden>Each agent conversation is a chat. Reply with <kbd>Enter</kbd>: the agent continues the same session.</span>
+      </button>
+      <button type="button" role="tab" id="tab-board" aria-selected="false" aria-controls="player" tabindex="-1"
+        data-video="media/toko/board"
+        data-alt="A new card on the board, then four cards grouped in a frame.">
+        <span class="tab-title">Capture on a board</span>
+        <span class="tab-line">One note is one card.</span>
+        <span class="tab-caption" hidden>Double-click to create a card. Select cards and press <kbd>g</kbd> to group them in a frame.</span>
+      </button>
+      <button type="button" role="tab" id="tab-search" aria-selected="false" aria-controls="player" tabindex="-1"
+        data-video="media/toko/search"
+        data-alt="The search palette finds the cards with the word review on two boards.">
+        <span class="tab-title">Find any note</span>
+        <span class="tab-line">One search for all your notes.</span>
+        <span class="tab-caption" hidden>Full text search on all the boards and the library, with a preview.</span>
+      </button>
+    </div>
+
+    <div class="tablist" role="tablist" aria-orientation="vertical" aria-label="toko.el features" data-for="toko-el">
+      <button type="button" role="tab" id="tab-tour" aria-selected="true" aria-controls="player" tabindex="0"
+        data-video="media/toko-el/toko"
+        data-alt="A board with colored cards and tag styles: the Send dialog, the live node with the answer as it comes, the answer card with its cost footer, the thread of the card, a stack, the command palette and the tag panel.">
+        <span class="tab-title">Overview</span>
+        <span class="tab-line">A tour of the board in 53 s.</span>
+        <span class="tab-caption" hidden>A card goes to claude, the answer comes as a card, then the thread view, a stack, the command palette and the tag panel.</span>
+      </button>
+      <button type="button" role="tab" id="tab-choices" aria-selected="false" aria-controls="player" tabindex="-1"
+        data-video="media/toko-el/choices"
+        data-alt="An answer card asks to choose between three fixes, the panel Choose sends a reply, and the agent answers it.">
+        <span class="tab-title">Choose with one click</span>
+        <span class="tab-line">The agent asks, you click.</span>
+        <span class="tab-caption" hidden>The answer ends with three choices. A click in the panel Choose sends a reply to claude in the same conversation.</span>
+      </button>
+      <button type="button" role="tab" id="tab-review" aria-selected="false" aria-controls="player" tabindex="-1"
+        data-video="media/toko-el/review"
+        data-alt="An agent fixes report.py, the answer card shows 2 files changed, and the diff buffer shows the fix in red and green.">
+        <span class="tab-title">See what changed</span>
+        <span class="tab-line">A diff of the work of the agent.</span>
+        <span class="tab-caption" hidden>The footer of the answer ends with "2 files changed". Review changes shows the changed lines in red and green.</span>
+      </button>
+      <button type="button" role="tab" id="tab-plan" aria-selected="false" aria-controls="player" tabindex="-1"
+        data-video="media/toko-el/plan"
+        data-alt="claude puts a plan of 3 step cards under the prompt card, E sends each one to the agent of its tag, and the 3 answers come back on the board.">
+        <span class="tab-title">The board as a plan</span>
+        <span class="tab-line">One plan, several agents.</span>
+        <span class="tab-caption" hidden>claude adds 3 step cards with the tag <code>agent-pi</code> or <code>agent-claude</code>. <kbd>E</kbd> (Send each) sends each card to the agent of its tag.</span>
+      </button>
+      <button type="button" role="tab" id="tab-links" aria-selected="false" aria-controls="player" tabindex="-1"
+        data-video="media/toko-el/links"
+        data-alt="The context menu of a card copies its link, C-y pastes it as an Org link in notes.org, and C-c C-o on the link selects the card on the board.">
+        <span class="tab-title">Links to cards</span>
+        <span class="tab-line">Cards in your Org notes.</span>
+        <span class="tab-caption" hidden>Copy link in the context menu of a card, <kbd>C-y</kbd> in an Org note, then <kbd>C-c C-o</kbd> on the link opens the card.</span>
+      </button>
+      <button type="button" role="tab" id="tab-thread" aria-selected="false" aria-controls="player" tabindex="-1"
+        data-video="media/toko-el/thread"
+        data-alt="The thread view: TAB folds one message, S-TAB folds all of them, M-g i jumps to a message, and a click on report.py:7 opens the file at line 7.">
+        <span class="tab-title">Fold a thread</span>
+        <span class="tab-line">Read a long conversation fast.</span>
+        <span class="tab-caption" hidden><kbd>TAB</kbd> and <kbd>S-TAB</kbd> fold the messages, <kbd>M-g i</kbd> goes to one, and a file reference opens at its line.</span>
+      </button>
+      <button type="button" role="tab" id="tab-emacs" aria-selected="false" aria-controls="player" tabindex="-1"
+        data-video="media/toko-el/emacs"
+        data-alt="The Org agenda of the day shows a reminder and a scheduled send, a click on the reminder selects its card, then C-x p p opens the board of a project.">
+        <span class="tab-title">Agenda and projects</span>
+        <span class="tab-line">Part of your Emacs day.</span>
+        <span class="tab-caption" hidden>The line <code>%%(toko-diary)</code> puts the reminders and the scheduled sends in the Org agenda. "Toko board" in <kbd>C-x p p</kbd> opens the board of a project.</span>
+      </button>
+    </div>
+  </nav>
+
+  <section class="stage" data-view="player">
+    <figure class="player" id="player" role="tabpanel" aria-labelledby="tab-send">
+      <div class="frame">
+        <video src="media/toko/send-to-agent.mp4" poster="media/toko/send-to-agent.jpg"
+          aria-label="A card goes to a coding agent. Its answer streams, then shows as a reply card linked to the card."
+          autoplay muted loop playsinline controls preload="metadata" width="1440" height="900"></video>
+      </div>
+      <figcaption>Show output streams the tool uses and the answer. The answer comes back as a reply card, with the model, the time, the tokens and the cost.</figcaption>
+    </figure>
+
+    <section class="panel" id="download" data-for="toko" aria-labelledby="download-title" hidden>
+      <div class="panel-head">
+        <h2 id="download-title">Download Toko <span class="version"></span></h2>
+        <button type="button" class="icon-button" data-close aria-label="Close" title="Close">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <p class="status" role="status">Loading the latest release.</p>
+      <div class="systems"></div>
+      <p class="note">The macOS and Windows packages are not signed. The system shows a warning at the first start.</p>
+      <a class="link" href="https://github.com/donovan-ratefison/toko/releases">Releases page on GitHub</a>
+    </section>
+
+    <section class="panel" id="install" data-for="toko-el" aria-labelledby="install-title" hidden>
+      <div class="panel-head">
+        <h2 id="install-title">Install toko.el</h2>
+        <button type="button" class="icon-button" data-close aria-label="Close" title="Close">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <p>On Debian or Ubuntu, one command installs Emacs 32 with canvas, rary and toko.el.</p>
+      <div class="code">
+<pre><code id="install-commands">git clone https://github.com/donovan-ratefison/toko.el.git
+cd toko.el
+scripts/install.sh --deps</code></pre>
+        <button type="button" class="icon-button copy" aria-label="Copy" title="Copy">
+          <svg class="icon icon-copy" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          <svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        </button>
+      </div>
+      <p class="note">The first run builds Emacs (about 20 minutes, once). You need Rust 1.92 or later. For agents, put <code>claude</code> or <code>pi</code> on the <code>PATH</code>.</p>
+      <a class="link" href="https://github.com/donovan-ratefison/toko.el/blob/main/docs/manual.md#install">Install options and setup in your own Emacs</a>
+    </section>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="swap">
+    <p data-for="toko">
+      <a href="https://github.com/donovan-ratefison/toko/blob/main/LICENSE">AGPL-3.0-or-later</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/donovan-ratefison/toko/blob/main/CHANGELOG.md">Changelog</a>
+    </p>
+    <p data-for="toko-el">
+      <a href="https://github.com/donovan-ratefison/toko.el/blob/main/LICENSE">GPL-3.0-or-later</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/donovan-ratefison/toko.el/blob/main/docs/manual.md">Manual</a>
+    </p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
