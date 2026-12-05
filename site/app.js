@@ -59,7 +59,8 @@ function setProduct() {
   for (const button of document.querySelectorAll(".switch button")) {
     button.setAttribute("aria-pressed", String(button.dataset.product === root.dataset.product));
   }
-  showPanel(null);
+  // #download (link of the release notes) opens the download panel of Toko.
+  showPanel(name === "download" ? "download" : null);
 }
 
 document.querySelector(".switch").addEventListener("click", (event) => {

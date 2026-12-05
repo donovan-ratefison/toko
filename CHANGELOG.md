@@ -4,6 +4,8 @@
 
 ### Added
 
+- Release workflow: a version tag builds the packages for Linux x64 and arm64 (`.deb`, `.rpm`, AppImage), macOS universal (`.dmg`) and Windows x64 (`.exe`, `.msi`), adds `SHA256SUMS.txt`, and publishes the release with the notes of its CHANGELOG section. Windows arm64 is not built: the HTTPS server of mobile access uses ring 0.16, which has no build for this target.
+- Website on GitHub Pages (https://donovan-ratefison.github.io/toko/): one page for Toko and toko.el with a switch, the feature videos, a download panel from the latest release, the install commands of toko.el and a theme button.
 - Showcase videos in the README: `make showcase` records 4 short videos with mock data (send to an agent, Threads, board, search) and converts them to MP4 and GIF in `docs/showcase`. The fake direct agent of the browser build takes a scripted reply (`setReply`: text, model and tool uses).
 - Start guide: on a new install, a dialog of 3 steps adds a direct agent (claude or pi), offers Herdr 2, and sends a first card on the board Start here. The palette command Open start guide opens it again.
 - One reply contract with toko.el: each send (reply file, or direct claude and pi) asks the agent for a reply that starts with a front matter (`title`, `status`, `choices`). Toko also reads a JSON reply with the same keys and `body`, and the older format (`# TITLE` line, `toko-choices` block). The reply card shows the title and the body, never the raw front matter.

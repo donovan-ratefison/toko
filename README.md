@@ -7,7 +7,8 @@
 
 <p align="center">
   <b>Capture ideas on a board. Send them to your coding agents.</b><br>
-  The original Toko, for the desktop. Prefer Emacs? Try <a href="https://github.com/donovan-ratefison/toko.el">toko.el</a>.
+  The original Toko, for the desktop. Prefer Emacs? Try <a href="https://github.com/donovan-ratefison/toko.el">toko.el</a>.<br>
+  <a href="https://donovan-ratefison.github.io/toko/">Website</a>
 </p>
 
 <p align="center">
@@ -77,10 +78,16 @@ A new install starts with the optional features off. Turn them on in **Settings 
 
 ## Install
 
-Download a package from the [releases page](https://github.com/donovan-ratefison/toko/releases): `.deb`, `.rpm` and AppImage for Linux, `.dmg` for macOS, `.exe` installer for Windows.
+Download a package from the [website](https://donovan-ratefison.github.io/toko/#download) or the [releases page](https://github.com/donovan-ratefison/toko/releases). Each release has `SHA256SUMS.txt`.
+
+| System | Packages |
+|---|---|
+| Linux x64 and arm64 | `.deb`, `.rpm`, AppImage |
+| macOS (Apple Silicon and Intel) | `.dmg` (universal) |
+| Windows x64 | `.exe` installer, `.msi` |
 
 ```sh
-sudo apt install ./toko_<version>_amd64.deb
+sudo apt install ./Toko_<version>_amd64.deb
 ```
 
 Toko is developed and tested on Linux (Debian, KDE Wayland). The macOS and Windows packages are built but not tested, and not signed: the system shows a warning at the first start.
