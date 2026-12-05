@@ -109,6 +109,8 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # ring 0.16 (tiny_http TLS) needs clang for Windows arm64: MSVC has no 128-bit integer.
+          CC_aarch64_pc_windows_msvc: clang
         with:
           args: ${{ matrix.args }}
           releaseId: ${{ needs.create-release.outputs.id }}
