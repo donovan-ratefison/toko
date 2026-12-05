@@ -18,6 +18,7 @@
 
 ### Changed
 
+- README: a shorter tagline ("Capture ideas on a board. Send them to your coding agents."), and a link to toko.el, the Emacs port of Toko.
 - The inbox board is named Default (it was TokoTany). Migration 0048 renames it, and a user board already named Default gets the suffix 2.
 - README: shorter, with What Toko is first. Toko is a capture board that hands notes to any CLI coding agent. The full feature list, the data and the privacy details moved to `docs/features.md`, the tech stack and the project layout to `CONTRIBUTING.md`.
 

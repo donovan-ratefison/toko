@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <b>Capture your ideas on a board. Hand them to your coding agents when they are ready.</b><br>
-  Toko is a desktop board for notes and prompts that flows into the CLI coding agents: Claude Code, pi, omp, OpenCode, Codex and more.
+  <b>Capture ideas on a board. Send them to your coding agents.</b><br>
+  The original Toko, for the desktop. Prefer Emacs? Try <a href="https://github.com/donovan-ratefison/toko.el">toko.el</a>.
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-C4602F" alt="License: AGPL-3.0-or-later"></a>
   <img src="https://img.shields.io/badge/desktop-Tauri%202-C4602F" alt="Desktop: Tauri 2">
   <img src="https://img.shields.io/badge/agents-any%20CLI%20coding%20agent-C4602F" alt="Agents: any CLI coding agent">
-  <a href="https://github.com/donovan-ratefison/toko.el"><img src="https://img.shields.io/badge/Emacs%20client-toko.el-C4602F" alt="Emacs client: toko.el"></a>
+  <a href="https://github.com/donovan-ratefison/toko.el"><img src="https://img.shields.io/badge/Emacs%20port-toko.el-C4602F" alt="Emacs port: toko.el"></a>
 </p>
 
 ## What Toko is
