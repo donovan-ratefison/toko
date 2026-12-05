@@ -1,4 +1,4 @@
-# Desktop packages of Linux (x64, arm64), macOS (universal) and Windows (x64, arm64).
+# Desktop packages of Linux (x64, arm64), macOS (universal) and Windows (x64).
 # On a version tag (vX.Y.Z): a draft release with the CHANGELOG section of the version,
 # the packages and SHA256SUMS.txt. When all packages are uploaded, the release is published.
 # Started by hand (Run workflow): the packages and SHA256SUMS are artifacts of the run, with no release.
@@ -68,11 +68,7 @@ jobs:
             name: windows
             arch: x64
             args: --bundles nsis,msi
-          - os: windows-latest
-            name: windows
-            arch: arm64
-            targets: aarch64-pc-windows-msvc
-            args: --target aarch64-pc-windows-msvc --bundles nsis
+          # No Windows arm64: ring 0.16 (TLS of tiny_http) has no build for aarch64-pc-windows-msvc.
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -109,8 +105,6 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # ring 0.16 (tiny_http TLS) needs clang for Windows arm64: MSVC has no 128-bit integer.
-          CC_aarch64_pc_windows_msvc: clang
         with:
           args: ${{ matrix.args }}
           releaseId: ${{ needs.create-release.outputs.id }}
