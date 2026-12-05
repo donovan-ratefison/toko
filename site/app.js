@@ -94,6 +94,32 @@ for (const button of document.querySelectorAll("[data-close]")) {
   button.addEventListener("click", () => showPanel(null));
 }
 
+// Theme button: the first theme follows the system, a click saves a choice.
+const themeButton = document.querySelector(".theme");
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+
+function isDark() {
+  return (root.dataset.theme || (systemDark.matches ? "dark" : "light")) === "dark";
+}
+
+function labelThemeButton() {
+  const label = isDark() ? "Light mode" : "Dark mode";
+  themeButton.title = label;
+  themeButton.setAttribute("aria-label", label);
+}
+
+themeButton.addEventListener("click", () => {
+  root.dataset.theme = isDark() ? "light" : "dark";
+  try {
+    localStorage.setItem("theme", root.dataset.theme);
+  } catch {
+    // No storage (private mode): the choice lasts until the page closes.
+  }
+  labelThemeButton();
+});
+systemDark.addEventListener("change", labelThemeButton);
+labelThemeButton();
+
 // Copy the install commands.
 const copy = document.querySelector(".copy");
 copy.addEventListener("click", async () => {

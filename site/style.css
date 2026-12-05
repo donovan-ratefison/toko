@@ -1,5 +1,8 @@
-/* Tokens from src/styles.css of Toko (shadcn zinc palette). */
+/* Tokens from src/styles.css of Toko (shadcn zinc palette). The dark
+   tokens apply with the system theme, or with the choice of the theme
+   button (data-theme on <html>). */
 :root {
+  color-scheme: light;
   --background: hsl(0 0% 100%);
   --foreground: hsl(240 10% 3.9%);
   --card: hsl(0 0% 100%);
@@ -8,19 +11,26 @@
   --border: hsl(240 5.9% 90%);
   --radius: 0.5rem;
   --shadow: 0 1px 2px hsl(240 10% 3.9% / 8%);
+  --accent: var(--accent-light);
+  --accent-foreground: var(--background);
   --header: 64px;
   --footer: 41px;
   --gap: 24px;
 }
-
-/* Accent of each product. #C4602F is 4.15:1 on white, so the light
-   variant of Toko is darker to pass AA (4.99:1). */
-html[data-product="toko"] { --accent: #B4532A; }
-html[data-product="toko-el"] { --accent: #6B3FA0; }
-:root { --accent-foreground: var(--background); }
-
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: hsl(240 10% 3.9%);
+  --foreground: hsl(0 0% 98%);
+  --card: hsl(240 8% 8%);
+  --muted: hsl(240 3.7% 15.9%);
+  --muted-foreground: hsl(240 5% 64.9%);
+  --border: hsl(240 3.7% 15.9%);
+  --shadow: 0 1px 2px hsl(0 0% 0% / 40%);
+  --accent: var(--accent-dark);
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --background: hsl(240 10% 3.9%);
     --foreground: hsl(0 0% 98%);
     --card: hsl(240 8% 8%);
@@ -28,16 +38,28 @@ html[data-product="toko-el"] { --accent: #6B3FA0; }
     --muted-foreground: hsl(240 5% 64.9%);
     --border: hsl(240 3.7% 15.9%);
     --shadow: 0 1px 2px hsl(0 0% 0% / 40%);
+    --accent: var(--accent-dark);
   }
-  /* Lighter accents for the dark background (7:1 or more). */
-  html[data-product="toko"] { --accent: #E0875A; }
-  html[data-product="toko-el"] { --accent: #B794E6; }
+}
+
+/* Accent of each product. #C4602F is 4.15:1 on white, so the light
+   variant of Toko is darker to pass AA (4.99:1). The dark variants are
+   lighter (7:1 or more on the dark background). */
+html[data-product="toko"] { --accent-light: #B4532A; --accent-dark: #E0875A; }
+html[data-product="toko-el"] { --accent-light: #6B3FA0; --accent-dark: #B794E6; }
+
+/* Images and icons of one theme. */
+.dark-only { display: none; }
+:root[data-theme="dark"] .light-only { display: none; }
+:root[data-theme="dark"] .dark-only { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .light-only { display: none; }
+  :root:not([data-theme="light"]) .dark-only { display: block; }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-html { color-scheme: light dark; }
 body {
   margin: 0;
   min-height: 100dvh;
@@ -95,8 +117,8 @@ html[data-product="toko-el"] .swap > [data-for="toko"] { visibility: hidden; }
   border-bottom: 1px solid var(--border);
   background: var(--background);
 }
-.brand img { display: block; width: auto; height: 32px; }
-.end { justify-self: end; }
+.brand img { width: auto; height: 32px; }
+.end { justify-self: end; display: flex; gap: 4px; }
 
 .switch {
   display: flex;
@@ -149,12 +171,29 @@ html[data-product="toko-el"] .swap > [data-for="toko"] { visibility: hidden; }
   grid-template-areas: "intro" "stage" "features";
   align-content: start;
 }
-.intro { grid-area: intro; display: grid; gap: 16px; }
+.intro { grid-area: intro; display: grid; gap: 12px; }
 .features { grid-area: features; }
 .stage { grid-area: stage; position: relative; }
 
 h1 { font-size: 27px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
 .lead { color: var(--muted-foreground); }
+.family { font-size: 13px; color: var(--muted-foreground); }
+
+.steps, .facts { margin: 0; padding: 0; list-style: none; }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.steps li { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: start; gap: 2px 8px; font-size: 13px; }
+.steps .icon { color: var(--accent); }
+.steps strong { font-size: 14px; font-weight: 600; }
+.steps span { grid-column: 1 / -1; color: var(--muted-foreground); }
+.facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.facts li {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
 
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .button {
@@ -184,7 +223,7 @@ h1 { font-size: 27px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02e
 [role="tab"] {
   display: grid;
   gap: 1px;
-  padding: 6px 12px;
+  padding: 5px 12px;
   border: 0;
   border-radius: calc(var(--radius) - 2px);
   background: transparent;
@@ -293,6 +332,9 @@ h2 { font-size: 18px; font-weight: 600; }
   .switch button { min-width: 0; padding: 5px 10px; }
   .brand img { height: 28px; }
   h1 { font-size: 26px; }
+  .steps { grid-template-columns: minmax(0, 1fr); }
+  .steps span { grid-column: auto; }
+  .steps li { grid-template-columns: auto auto 1fr; }
 }
 
 /* Wide screens: two columns, the window does not scroll. */
