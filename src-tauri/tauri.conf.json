@@ -53,6 +53,10 @@
   "bundle": {
     "active": true,
     "targets": ["deb"],
+    "linux": {
+      "deb": { "desktopTemplate": "linux/toko.desktop" },
+      "rpm": { "desktopTemplate": "linux/toko.desktop" }
+    },
     "resources": {
       "../mods/examples/": "mods/examples/",
       "../mods/template/": "mods/template/",
