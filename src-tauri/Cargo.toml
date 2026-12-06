@@ -27,6 +27,10 @@ tauri-plugin-fs = "2.5.2"
 tauri-plugin-clipboard-manager = "2.3.3"
 tauri-plugin-http = "2"
 tauri-plugin-notification = "2.4.0"
+# toko://mod/install links (Open in Toko on the website). ~2.4: the 2.5 and later versions need tauri 2.12.
+tauri-plugin-deep-link = "~2.4.10"
+# A toko:// link starts a second Toko on Linux and Windows: the plugin gives the link to the first one.
+tauri-plugin-single-instance = { version = "~2.4.5", features = ["deep-link"] }
 serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["macros", "rt", "process", "time", "sync", "io-util"] }
 base64 = "0.22"

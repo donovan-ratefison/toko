@@ -71,7 +71,7 @@ The videos use mock data. Click a video to open it in full size (MP4).
 **Optional**
 
 - Robots: AI prompts with a face that run on selected cards, with your OpenRouter key.
-- Mods: change the board, the look or the cards with plain web files.
+- Mods: change the board, the look or the cards with plain web files. See the gallery: https://donovan-ratefison.github.io/toko/#mods
 - Shift planner (with Herdr): plan agent sends on a timeline, with dependencies.
 
 A new install starts with the optional features off. Turn them on in **Settings > Features**. See [docs/features.md](docs/features.md) for the full list.

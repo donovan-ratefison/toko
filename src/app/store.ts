@@ -181,6 +181,7 @@ function initialData(): DataState {
     modBoardShown: false,
     modsOn: [],
     buildModOpen: false,
+    modLink: null,
     modsRevision: 0,
     modChat: null,
   };

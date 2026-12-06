@@ -796,6 +796,16 @@ pub fn inbox_take(home: &Path) -> Result<Vec<String>, String> {
     Ok(texts)
 }
 
+/// The text of a mod bundle file (a `.tokomod` file of the website). Refuses a file larger than 2 * MAX_BUNDLE_BYTES
+/// (base64 makes a bundle 4/3 larger than its files) or not UTF-8.
+pub fn read_bundle(path: &Path) -> Result<String, String> {
+    if fs::metadata(path).map_err(text)?.len() > 2 * MAX_BUNDLE_BYTES {
+        return Err("The file is larger than 40 MB.".into());
+    }
+    String::from_utf8(fs::read(path).map_err(text)?)
+        .map_err(|_| "This file is not a Toko mod.".into())
+}
+
 /// The bundled example mods.
 #[tauri::command(async)]
 pub fn mods_examples(app: AppHandle) -> Result<Vec<ModInfo>, String> {
@@ -843,6 +853,12 @@ pub fn mods_unpack(app: AppHandle, bundle: String, replace: bool) -> Result<ModI
 #[tauri::command(async)]
 pub fn mods_inbox_take(app: AppHandle) -> Result<Vec<String>, String> {
     inbox_take(&app.path().home_dir().map_err(text)?)
+}
+
+/// The text of a mod bundle file (Import... in Settings > Mods). See read_bundle.
+#[tauri::command(async)]
+pub fn mods_read_bundle(path: String) -> Result<String, String> {
+    read_bundle(Path::new(&path))
 }
 
 #[cfg(test)]
@@ -1643,6 +1659,30 @@ mod tests {
             pack(&root, "m").unwrap_err(),
             "The mod m is larger than 20 MB."
         );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn read_bundle_checks_size_and_text() {
+        let root = temp("read-bundle");
+        let file = root.join("m.tokomod");
+        fs::write(&file, r#"{"id":"m","files":[]}"#).unwrap();
+        assert_eq!(read_bundle(&file).unwrap(), r#"{"id":"m","files":[]}"#);
+        fs::write(&file, [0xff, 0xfe]).unwrap();
+        assert_eq!(
+            read_bundle(&file).unwrap_err(),
+            "This file is not a Toko mod."
+        );
+        // A sparse file: no 40 MB write.
+        fs::File::create(&file)
+            .unwrap()
+            .set_len(2 * MAX_BUNDLE_BYTES + 1)
+            .unwrap();
+        assert_eq!(
+            read_bundle(&file).unwrap_err(),
+            "The file is larger than 40 MB."
+        );
+        assert!(read_bundle(&root.join("none.tokomod")).is_err());
         fs::remove_dir_all(root).unwrap();
     }
 

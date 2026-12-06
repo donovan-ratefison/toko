@@ -96,6 +96,14 @@ Each mod is one subfolder of the mods folder. Toko creates the mods folder the f
 
 The name of the subfolder is the mod id: 1 to 64 characters, lowercase letters, digits and `-`, and the first character is a letter or a digit (`^[a-z0-9][a-z0-9-]{0,63}$`). Toko ignores a folder with an invalid id.
 
+## Install a mod from the website
+
+The Mods page of the website (https://donovan-ratefison.github.io/toko/#mods) has **Open in Toko** on each mod. The button opens a `toko://mod/install?id=<id>` link. Toko starts, or comes to the front, and shows **Settings > Mods** with the install dialog of the mod: its name, version, kind, description and permissions. Nothing is installed before you click **Install** (or **Replace** for an installed mod). A new mod is off.
+
+## Import a mod file
+
+**Download** on the Mods page of the website gives a `.tokomod` file: the files of one mod in one JSON text. In **Settings > Mods**, click **Import...** and select the file. The install dialog of the mod opens. When a mod with the same id is installed, **Replace** puts the files of the file in its place, and moves the old files to the folder `.old` of the mods folder.
+
 ## The manifest `mod.json`
 
 ```json

@@ -43,6 +43,13 @@
       "dangerousDisableAssetCspModification": ["style-src"]
     }
   },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["toko"]
+      }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": ["deb"],

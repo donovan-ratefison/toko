@@ -39,6 +39,7 @@ import { HerdrRuntime } from "@/features/herdr/HerdrRuntime";
 import { ShiftPage } from "@/features/shift/ShiftPage";
 import { HerdrSendDialogs } from "@/features/herdr/HerdrSendDialogs";
 import { INBOX_POLL_MS, OUTBOX_RETRY_MS } from "@/domain/card-transfer";
+import { parseModLink } from "@/domain/mods";
 import { NewAgentDialog } from "@/features/herdr/NewAgentDialog";
 import { StartGuide } from "@/features/shell/StartGuide";
 import { TerminalPreviews } from "@/features/herdr/TerminalPreviews";
@@ -88,6 +89,27 @@ export default function App() {
   // Mods: the mods that are on, and their windows, once the settings are loaded.
   useEffect(() => {
     if (ready) void useAppStore.getState().refreshMods();
+  }, [ready]);
+  // Open in Toko on the website (desktop only): a toko://mod/install link shows Settings > Mods with the install dialog
+  // of the mod. The other URLs do nothing.
+  useEffect(() => {
+    if (!ready) return;
+    let stop: (() => void) | null = null;
+    let gone = false;
+    void platform.mods
+      .onOpenUrl((url) => {
+        const id = parseModLink(url);
+        if (id !== null) useAppStore.getState().openModLink(id);
+      })
+      .then((unlisten) => {
+        if (gone) unlisten();
+        else stop = unlisten;
+      })
+      .catch((caught: unknown) => console.error("mod links failed", caught));
+    return () => {
+      gone = true;
+      stop?.();
+    };
   }, [ready]);
   // Window mods: the requests, the events and the close button of their windows.
   useEffect(() => (hasWindowMod ? serveModWindows(platform.modWindows, useAppStore.getState) : undefined), [hasWindowMod]);

@@ -1316,6 +1316,12 @@ export interface AppState {
   /** Opens Settings > Mods with the Build a mod with an agent dialog (the palette command). */
   openBuildMod(): void;
   setBuildModOpen(open: boolean): void;
+  /** The mod id of a toko://mod/install link: Settings > Mods shows its install dialog. null: no link waits. */
+  modLink: string | null;
+  /** Opens Settings > Mods with the install dialog of the mod (a toko://mod/install link). */
+  openModLink(id: string): void;
+  /** The install dialog of the link closed, or the link has no mod. */
+  closeModLink(): void;
   /** Goes up each time a mod is installed or received out of Settings > Mods: the tab reads the folder again. */
   modsRevision: number;
   /** Installs the template as a new mod, turns it on, puts a card that asks to build it in the Inbox, shows the

@@ -46,6 +46,13 @@ export interface ModsPlatform {
   download(entry: CatalogMod): Promise<string>;
   /** Reads and deletes the bundles that other computers wrote into the mod inbox. */
   inboxTake(): Promise<string[]>;
+  /** The path of the .tokomod file that the user picks in the system dialog, or null on Cancel. */
+  pickBundle(): Promise<string | null>;
+  /** The text of a bundle file. Rejects for a file larger than 40 MB or not UTF-8. */
+  readBundle(path: string): Promise<string>;
+  /** Calls listener with the URL that started Toko, then with each URL that the system gives to Toko (toko:// links).
+   * Returns the unsubscribe function. Browser: no URL. */
+  onOpenUrl(listener: (url: string) => void): Promise<() => void>;
 }
 
 export const modsPlatform: ModsPlatform = {
@@ -94,5 +101,21 @@ export const modsPlatform: ModsPlatform = {
   },
   async inboxTake() {
     return isTauri() ? invoke<string[]>("mods_inbox_take") : [];
+  },
+  async pickBundle() {
+    if (!isTauri()) throw new Error(DESKTOP_ONLY);
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    return open({ multiple: false, directory: false, filters: [{ name: "Toko mod", extensions: ["tokomod"] }] });
+  },
+  async readBundle(path) {
+    if (!isTauri()) throw new Error(DESKTOP_ONLY);
+    return invoke<string>("mods_read_bundle", { path });
+  },
+  async onOpenUrl(listener) {
+    if (!isTauri()) return () => undefined;
+    const { getCurrent, onOpenUrl } = await import("@tauri-apps/plugin-deep-link");
+    const stop = await onOpenUrl((urls) => urls.forEach(listener));
+    (await getCurrent())?.forEach(listener);
+    return stop;
   },
 };

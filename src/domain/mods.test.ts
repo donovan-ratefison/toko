@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { version } from "../../package.json";
 import { agentProject } from "./mobile";
 import {
+  bundleManifest,
   gainsRisk,
   isModId,
   mergeOffers,
@@ -11,6 +12,7 @@ import {
   modRequestError,
   newerVersion,
   parseCatalog,
+  parseModLink,
   parseModMessage,
   type CatalogMod,
   type ModInfo,
@@ -230,5 +232,82 @@ describe("mods: catalog", () => {
     ]);
     expect(offers[1].entry?.id).toBe("fire");
     expect(offers[2].entry).toBeUndefined();
+  });
+});
+
+describe("mods: bundle file", () => {
+  const base64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+  const bundle = (manifest: string, id: unknown = "clock", path = "mod.json") =>
+    JSON.stringify({ id, files: [{ path: "index.html", data: base64("<p>Hi</p>") }, { path, data: base64(manifest) }] });
+
+  it("reads the mod.json fields, with UTF-8 text", () => {
+    const manifest = JSON.stringify({ name: "Horloge à l'heure", version: "1.2.0", kind: "view", description: "Shows the time.", permissions: ["read", "network"] });
+    expect(bundleManifest(bundle(manifest))).toEqual({
+      id: "clock",
+      name: "Horloge à l'heure",
+      version: "1.2.0",
+      kind: "view",
+      description: "Shows the time.",
+      permissions: ["read", "network"],
+    });
+  });
+
+  it("gives defaults for the fields that are not name or kind", () => {
+    expect(bundleManifest(bundle(JSON.stringify({ name: "A", kind: "skin", permissions: "read" })))).toEqual({
+      id: "clock",
+      name: "A",
+      version: "",
+      kind: "skin",
+      description: "",
+      permissions: [],
+    });
+  });
+
+  it("is null for a text that is not a mod bundle", () => {
+    const good = JSON.stringify({ name: "A", kind: "view" });
+    for (const text of [
+      "",
+      "not json",
+      "null",
+      "[]",
+      JSON.stringify({ id: "clock" }),
+      bundle(good, "../clock"),
+      bundle(good, 3),
+      bundle(good, "clock", "sub/mod.json"),
+      bundle(JSON.stringify({ kind: "view" })),
+      bundle(JSON.stringify({ name: "A" })),
+      bundle("null"),
+      bundle("{not json"),
+      JSON.stringify({ id: "clock", files: [{ path: "mod.json", data: "%%" }] }),
+      JSON.stringify({ id: "clock", files: [{ path: "mod.json", data: btoa(String.fromCharCode(0xff, 0xfe)) }] }),
+      JSON.stringify({ id: "clock", files: [null] }),
+    ]) {
+      expect(bundleManifest(text), text).toBeNull();
+    }
+  });
+});
+
+describe("mods: website link", () => {
+  it("gives the id of toko://mod/install?id=<id>", () => {
+    expect(parseModLink("toko://mod/install?id=clock")).toBe("clock");
+    expect(parseModLink("toko://mod/install?id=my-clock-2&from=site")).toBe("my-clock-2");
+  });
+
+  it("is null for an id that is not valid", () => {
+    for (const id of ["Clock", "-clock", "a%2Fb", "..", "a".repeat(65), ""]) expect(parseModLink(`toko://mod/install?id=${id}`), id).toBeNull();
+    expect(parseModLink("toko://mod/install?id=a&id=b")).toBeNull();
+  });
+
+  it("is null for another path, host or scheme", () => {
+    for (const url of ["toko://mod/remove?id=clock", "toko://mod/install/x?id=clock", "toko://board/install?id=clock", "https://mod/install?id=clock", "tokomod://mod/install?id=clock"]) {
+      expect(parseModLink(url), url).toBeNull();
+    }
+  });
+
+  it("is null without an id and for an empty text", () => {
+    expect(parseModLink("toko://mod/install")).toBeNull();
+    expect(parseModLink("toko://mod/install?name=clock")).toBeNull();
+    expect(parseModLink("")).toBeNull();
+    expect(parseModLink("clock")).toBeNull();
   });
 });

@@ -1,32 +1,34 @@
-// Settings, Mods tab (change view-mods): the mods folder, New mod and Build a mod with an agent, the mods with their
-// kind, permissions, switch, Ask an agent and Send to host, and Get mods: the examples that come with Toko and the
-// mods of the online catalog (Install, Update).
+// Settings, Mods tab (change view-mods): the mods folder, New mod, Build a mod with an agent and Import..., the mods
+// with their kind, permissions, switch, Ask an agent and Send to host, and Get mods: the examples that come with Toko
+// and the mods of the online catalog (Install, Update). A toko://mod/install link opens the install dialog of its mod.
 import { useCallback, useEffect, useState } from "react";
-import { Bot, Check, Copy, Loader2, Plus, Puzzle, RefreshCw, Send } from "lucide-react";
+import { Bot, Check, Copy, FileDown, Loader2, Plus, Puzzle, RefreshCw, Send } from "lucide-react";
 import { modIdOf } from "@/app/actions/mod-tools";
 import { useAppStore } from "@/app/store";
 import { errorText } from "@/app/context";
 import { notify } from "@/app/notify";
-import { gainsRisk, mergeOffers, newerVersion, type CatalogMod, type ModInfo, type ModOffer, type ModsListing } from "@/domain/mods";
+import {
+  bundleManifest,
+  gainsRisk,
+  mergeOffers,
+  newerVersion,
+  type CatalogMod,
+  type ModInfo,
+  type ModOffer,
+  type ModsListing,
+  type ModSummary,
+} from "@/domain/mods";
 import { useCopyFlash } from "@/features/common/copy-flash";
 import { AskModDialog } from "@/features/mods/AskModDialog";
 import { BuildModDialog, type ModFields } from "@/features/mods/BuildModDialog";
+import { InstallModDialog, KindBadge, PERMISSION_TEXT } from "@/features/mods/InstallModDialog";
 import { SendModDialog } from "@/features/mods/SendModDialog";
 import { platform } from "@/platform";
-import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog";
 import { Switch } from "@/ui/switch";
 
-const PERMISSION_TEXT: Record<string, string> = {
-  read: "Reads your boards, cards and threads",
-  write: "Creates cards and sends to agents",
-  network: "Uses the internet",
-};
-
 const WEBSITE_MODS_URL = "https://donovan-ratefison.github.io/toko/#mods";
-
-const KIND_TEXT: Record<string, string> = { view: "View", overlay: "Overlay", skin: "Skin", window: "Window", card: "Card" };
 
 const EXAMPLE = `{
   "name": "Hello",
@@ -35,14 +37,6 @@ const EXAMPLE = `{
   "entry": "index.html",
   "permissions": ["read"]
 }`;
-
-function KindBadge({ kind }: { kind: string }) {
-  return (
-    <Badge variant="secondary" data-testid="mod-kind-badge" className="font-normal">
-      {KIND_TEXT[kind] ?? kind}
-    </Badge>
-  );
-}
 
 function ModRow({
   mod,
@@ -169,10 +163,14 @@ export function ModsTab() {
   const buildOpen = useAppStore((s) => s.buildModOpen);
   const setBuildOpen = useAppStore((s) => s.setBuildModOpen);
   const revision = useAppStore((s) => s.modsRevision);
+  const modLink = useAppStore((s) => s.modLink);
+  const closeModLink = useAppStore((s) => s.closeModLink);
   const [listing, setListing] = useState<ModsListing | null>(null);
   const [examples, setExamples] = useState<ModInfo[]>([]);
   const [catalog, setCatalog] = useState<CatalogMod[]>([]);
   const [offline, setOffline] = useState(false);
+  // The examples and the catalog are read (or the catalog is not reachable).
+  const [offersRead, setOffersRead] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [copied, flash] = useCopyFlash();
@@ -184,6 +182,8 @@ export function ModsTab() {
   // The offer to update and the installed mod, while the update dialog is open.
   const [updating, setUpdating] = useState<{ example: ModOffer; installed: ModInfo } | null>(null);
   const [updateBusy, setUpdateBusy] = useState(false);
+  // The mod of a .tokomod file and its bundle text, while its install dialog is open.
+  const [imported, setImported] = useState<{ mod: ModSummary; bundle: string } | null>(null);
 
   function change(mod: ModInfo, on: boolean): void {
     if (!on) turnModOff(mod.id);
@@ -209,12 +209,13 @@ export function ModsTab() {
   }, [load, revision]);
 
   useEffect(() => {
-    platform.mods.examples().then(setExamples, (caught: unknown) => console.error("mods examples failed", caught));
+    const examples = platform.mods.examples().then(setExamples, (caught: unknown) => console.error("mods examples failed", caught));
     // No toast: offline, the list keeps the examples that come with Toko.
-    platform.mods.catalog().then(setCatalog, (caught: unknown) => {
+    const catalog = platform.mods.catalog().then(setCatalog, (caught: unknown) => {
       console.error("mod catalog failed", caught);
       setOffline(true);
     });
+    void Promise.all([examples, catalog]).then(() => setOffersRead(true));
   }, []);
 
   async function refresh(): Promise<void> {
@@ -227,38 +228,60 @@ export function ModsTab() {
   const mods = listing?.mods ?? [];
   const ids = mods.map((mod) => mod.id);
   const offers = mergeOffers(examples, catalog);
+  // A toko://mod/install link: its offer, once the mods, the examples and the catalog are read.
+  const linkRead = modLink !== null && offersRead && listing !== null;
+  const linked = linkRead ? offers.find((offer) => offer.id === modLink) : undefined;
+  const missing = linkRead && linked === undefined;
+
+  useEffect(() => {
+    if (!missing) return;
+    notify(offline ? "Can't reach the mod catalog. Try again later." : `The mod ${modLink} is not in the catalog.`);
+    closeModLink();
+  }, [missing, offline, modLink, closeModLink]);
 
   async function createMod({ name, kind }: ModFields): Promise<void> {
     await platform.mods.install("template", modIdOf(name, ids), name, kind);
     await load();
   }
 
-  async function installExample(example: ModOffer): Promise<void> {
-    try {
-      if (example.entry === undefined) await platform.mods.install(`example:${example.id}`, modIdOf(example.id, ids), null, null);
-      else await platform.mods.unpack(await platform.mods.download(example.entry), false);
-      await load();
-    } catch (caught) {
-      notify(`Can't install ${example.name}: ${errorText(caught)}`);
-    }
+  /** Installs the offer, or replaces the installed mod with it. */
+  async function getOffer(offer: ModOffer, installed: ModInfo | undefined): Promise<ModInfo> {
+    if (offer.entry !== undefined) return platform.mods.unpack(await platform.mods.download(offer.entry), installed !== undefined);
+    if (installed !== undefined) return platform.mods.update(offer.id);
+    return platform.mods.install(`example:${offer.id}`, modIdOf(offer.id, ids), null, null);
   }
 
-  // A new version can ask for more permissions: an active mod then turns off until the user turns it on again.
-  async function updateExample(example: ModOffer, installed: ModInfo): Promise<void> {
+  // Runs the install (installed undefined) or the replace, then reads the folder again. Never rejects. A new version
+  // can ask for more permissions: an active mod then turns off until the user turns it on again.
+  async function apply(mod: ModSummary, installed: ModInfo | undefined, run: () => Promise<ModInfo>): Promise<void> {
     try {
-      const next =
-        example.entry === undefined
-          ? await platform.mods.update(example.id)
-          : await platform.mods.unpack(await platform.mods.download(example.entry), true);
-      if (activeMods.includes(example.id) && gainsRisk(installed.permissions, next.permissions)) {
-        turnModOff(example.id);
-        notify(`${example.name} is off: the new version asks for more permissions. Turn it on to accept them.`);
+      const next = await run();
+      if (installed !== undefined && activeMods.includes(installed.id) && gainsRisk(installed.permissions, next.permissions)) {
+        turnModOff(installed.id);
+        notify(`${mod.name} is off: the new version asks for more permissions. Turn it on to accept them.`);
       }
       await load();
     } catch (caught) {
-      notify(`Can't update ${example.name}: ${errorText(caught)}`);
+      notify(`Can't ${installed === undefined ? "install" : "update"} ${mod.name}: ${errorText(caught)}`);
     }
   }
+
+  async function importFile(): Promise<void> {
+    try {
+      const path = await platform.mods.pickBundle();
+      if (path === null) return;
+      const bundle = await platform.mods.readBundle(path);
+      const mod = bundleManifest(bundle);
+      if (mod === null) notify("This file is not a Toko mod.");
+      else setImported({ mod, bundle });
+    } catch (caught) {
+      notify(errorText(caught));
+    }
+  }
+
+  // The install dialog: the imported file first, else the mod of the link.
+  const installing = imported?.mod ?? linked ?? null;
+  const installingInstalled = installing === null ? undefined : mods.find((mod) => mod.id === installing.id);
 
   return (
     <div className="flex flex-col gap-6" data-testid="settings-mods">
@@ -279,6 +302,10 @@ export function ModsTab() {
           <Button variant="outline" size="sm" data-testid="mods-build" disabled={dir === ""} onClick={() => setBuildOpen(true)}>
             <Bot aria-hidden />
             Build a mod with an agent
+          </Button>
+          <Button variant="outline" size="sm" data-testid="mods-import" disabled={dir === ""} onClick={() => void importFile()}>
+            <FileDown aria-hidden />
+            Import...
           </Button>
           <Button variant="outline" size="sm" data-testid="mods-refresh" disabled={loading} onClick={() => void refresh()}>
             {loading ? <Loader2 aria-hidden className="animate-spin" /> : <RefreshCw aria-hidden />}
@@ -358,7 +385,7 @@ export function ModsTab() {
                   key={example.id}
                   example={example}
                   installed={installed}
-                  onInstall={() => installExample(example)}
+                  onInstall={() => apply(example, undefined, () => getOffer(example, undefined))}
                   onUpdate={() => installed !== undefined && setUpdating({ example, installed })}
                 />
               );
@@ -398,6 +425,16 @@ export function ModsTab() {
         onAsk={(text) => (asking === null ? Promise.resolve() : useAppStore.getState().askAgentAboutMod(asking, text))}
       />
       <SendModDialog mod={sending} onClose={() => setSending(null)} />
+      <InstallModDialog
+        mod={installing}
+        installed={installingInstalled}
+        onConfirm={() => {
+          if (imported !== null) return apply(imported.mod, installingInstalled, () => platform.mods.unpack(imported.bundle, installingInstalled !== undefined));
+          if (linked !== undefined) return apply(linked, installingInstalled, () => getOffer(linked, installingInstalled));
+          return Promise.resolve();
+        }}
+        onClose={() => (imported !== null ? setImported(null) : closeModLink())}
+      />
 
       <Dialog
         open={confirming !== null}
@@ -457,7 +494,8 @@ export function ModsTab() {
               onClick={() => {
                 if (updating === null) return;
                 setUpdateBusy(true);
-                void updateExample(updating.example, updating.installed).finally(() => {
+                const { example, installed } = updating;
+                void apply(example, installed, () => getOffer(example, installed)).finally(() => {
                   setUpdateBusy(false);
                   setUpdating(null);
                 });

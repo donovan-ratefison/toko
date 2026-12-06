@@ -302,3 +302,45 @@ export function mergeOffers(bundled: ModInfo[], catalog: CatalogMod[]): ModOffer
   }
   return [...offers.values()].sort((a, b) => a.name.localeCompare(b.name, "en"));
 }
+
+/** The fields of a mod that the install dialog shows. A ModOffer and a ModInfo have them. */
+export type ModSummary = Pick<ModInfo, "id" | "name" | "version" | "kind" | "description" | "permissions">;
+
+/** The mod.json fields of a bundle text (mods_pack: {"id", "files": [{"path", "data"}]}, data in base64). null: not
+ * JSON, an id that is not valid, no mod.json at the root, or a mod.json without a name or a kind. */
+export function bundleManifest(text: string): ModSummary | null {
+  try {
+    const { id, files } = JSON.parse(text) as { id?: unknown; files?: unknown };
+    if (!isModId(id) || !Array.isArray(files)) return null;
+    const file = (files as { path?: unknown; data?: unknown }[]).find((entry) => entry?.path === "mod.json");
+    if (typeof file?.data !== "string") return null;
+    const bytes = Uint8Array.from(atob(file.data), (char) => char.charCodeAt(0));
+    const manifest = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as Record<string, unknown>;
+    const { name, version, kind, description, permissions } = manifest;
+    if (typeof name !== "string" || typeof kind !== "string") return null;
+    return {
+      id,
+      name,
+      version: typeof version === "string" ? version : "",
+      kind,
+      description: typeof description === "string" ? description : "",
+      permissions: Array.isArray(permissions) ? permissions.filter((permission) => typeof permission === "string") : [],
+    };
+  } catch {
+    // JSON.parse, atob and TextDecoder throw on a bad text; a null manifest throws on the destructuring.
+    return null;
+  }
+}
+
+/** The mod id of a link toko://mod/install?id=<id> (Open in Toko on the website), else null. */
+export function parseModLink(url: string): string | null {
+  let link: URL;
+  try {
+    link = new URL(url);
+  } catch {
+    return null;
+  }
+  const ids = link.searchParams.getAll("id");
+  const valid = link.protocol === "toko:" && link.host === "mod" && link.pathname === "/install" && ids.length === 1;
+  return valid && isModId(ids[0]) ? ids[0] : null;
+}

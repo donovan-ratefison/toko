@@ -3,6 +3,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use tauri::Manager;
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 pub mod agent_term;
@@ -404,6 +405,16 @@ pub fn run() {
     ];
 
     tauri::Builder::default()
+        // First plugin: a second start (a toko:// link on Linux and Windows) gives its link to the deep-link plugin of
+        // the first Toko, then stops. The window of the first Toko comes to the front.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -414,6 +425,19 @@ pub fn run() {
                 .add_migrations("sqlite:toko.db", migrations)
                 .build(),
         )
+        .setup(|_app| {
+            // The packages declare the toko scheme, but the .desktop file of the deb has no %u: the link would not
+            // reach Toko. register_all writes a handler file with %u (Linux) or the registry key (Windows) for this
+            // executable. An AppImage or a copied executable also needs it.
+            #[cfg(any(target_os = "linux", windows))]
+            {
+                use tauri_plugin_deep_link::DeepLinkExt;
+                if let Err(error) = _app.deep_link().register_all() {
+                    eprintln!("Toko: the toko:// links could not be registered: {error}");
+                }
+            }
+            Ok(())
+        })
         .manage(herdr::Jobs::default())
         .manage(mobile::MobileState::default())
         .register_asynchronous_uri_scheme_protocol("toko-mod", |context, request, responder| {
@@ -455,6 +479,7 @@ pub fn run() {
             mods::mods_pack,
             mods::mods_unpack,
             mods::mods_inbox_take,
+            mods::mods_read_bundle,
             secrets::secret_get,
             secrets::secret_set,
             secrets::secret_delete

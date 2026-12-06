@@ -47,6 +47,8 @@ Read AGENTS.md in this folder first. ${start}Edit only the files of this folder.
 type ModToolKeys =
   | "openBuildMod"
   | "setBuildModOpen"
+  | "openModLink"
+  | "closeModLink"
   | "buildModWithAgent"
   | "askAgentAboutMod"
   | "sendModToHost"
@@ -136,6 +138,11 @@ export function createModToolActions(ctx: StoreContext): Pick<AppState, ModToolK
       ctx.get().setView("settings");
     },
     setBuildModOpen: (open) => ctx.set({ buildModOpen: open }),
+    openModLink: (id) => {
+      ctx.set({ settingsSection: "mods", modLink: id });
+      ctx.get().setView("settings");
+    },
+    closeModLink: () => ctx.set({ modLink: null }),
     buildModWithAgent,
     askAgentAboutMod,
     sendModToHost,
