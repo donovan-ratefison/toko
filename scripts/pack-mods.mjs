@@ -96,6 +96,7 @@ for (const entry of readdirSync(source, { withFileTypes: true })) {
     preview,
   });
 }
-mods.sort((a, b) => a.name.localeCompare(b.name, "en"));
+// The mods with a preview come first in the gallery, then by name.
+mods.sort((a, b) => (a.preview === null) - (b.preview === null) || a.name.localeCompare(b.name, "en"));
 writeFileSync(join(out, "catalog.json"), `${JSON.stringify({ format: 1, mods }, null, 2)}\n`);
 console.log(`Packed ${mods.length} mods in ${out}`);
