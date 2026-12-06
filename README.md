@@ -29,7 +29,7 @@ When a note is ready to act on, send it to a coding agent. The agent works in it
 Toko works with the CLI coding agents, not with one vendor:
 
 - **Direct agents**: Toko runs Claude Code or pi itself, with no other tool.
-- **[Herdr](https://herdr.dev)**: Toko sends cards to the agents of your terminals, on this computer or on SSH hosts. Herdr runs Claude Code, pi, omp, Codex, OpenCode, Gemini, Amp and more.
+- **[Herdr](https://herdr.dev)**: Toko sends cards to the agents of your terminals, on this computer or on SSH hosts. It works with Herdr 2 (`hc`, herdr-core and the Herdr app) and with Herdr 1. Herdr runs Claude Code, pi, omp, Codex, OpenCode, Gemini, Amp and more.
 
 All data stays on your computer, in a local SQLite database. The app works offline.
 
