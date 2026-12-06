@@ -237,3 +237,68 @@ export function newerVersion(candidate: string, installed: string): boolean {
 export function gainsRisk(before: readonly string[], after: readonly string[]): boolean {
   return after.some((permission) => (permission === "write" || permission === "network") && !before.includes(permission));
 }
+
+/** A mod of the online catalog (mods/catalog.json of the website, see scripts/pack-mods.mjs). bundle and preview: relative
+ * to the URL of the catalog. sha256: the hex digest of the bundle file. */
+export interface CatalogMod {
+  id: string;
+  name: string;
+  version: string;
+  kind: string;
+  description: string;
+  permissions: string[];
+  bundle: string;
+  sha256: string;
+  size: number;
+  preview: string | null;
+}
+
+/** The valid entries of a catalog. A format other than 1 or an unexpected shape: no entry. */
+export function parseCatalog(json: unknown): CatalogMod[] {
+  if (json === null || typeof json !== "object") return [];
+  const { format, mods } = json as Record<string, unknown>;
+  if (format !== 1 || !Array.isArray(mods)) return [];
+  return mods.flatMap((value: unknown) => {
+    if (value === null || typeof value !== "object") return [];
+    const entry = value as Record<string, unknown>;
+    const { id, name, version, kind, description, permissions, bundle, sha256, size, preview } = entry;
+    const valid =
+      isModId(id) &&
+      [name, version, kind, description, bundle].every((field) => typeof field === "string") &&
+      Array.isArray(permissions) &&
+      permissions.every((permission) => typeof permission === "string") &&
+      typeof sha256 === "string" &&
+      /^[0-9a-f]{64}$/i.test(sha256) &&
+      typeof size === "number" &&
+      (preview === null || typeof preview === "string");
+    return valid ? [entry as unknown as CatalogMod] : [];
+  });
+}
+
+/** A mod that Settings > Mods offers to install: a bundled example, or a catalog entry (entry set). */
+export interface ModOffer {
+  id: string;
+  name: string;
+  version: string;
+  kind: string;
+  description: string;
+  permissions: string[];
+  source: "bundled" | "catalog";
+  entry?: CatalogMod;
+}
+
+/** One offer per id, sorted by name. For an id in both lists, the catalog entry wins only when its version is newer:
+ * the bundled example needs no download. */
+export function mergeOffers(bundled: ModInfo[], catalog: CatalogMod[]): ModOffer[] {
+  const offers = new Map<string, ModOffer>();
+  for (const { id, name, version, kind, description, permissions } of bundled) {
+    offers.set(id, { id, name, version, kind, description, permissions, source: "bundled" });
+  }
+  for (const entry of catalog) {
+    const local = offers.get(entry.id);
+    if (local !== undefined && !newerVersion(entry.version, local.version)) continue;
+    const { id, name, version, kind, description, permissions } = entry;
+    offers.set(id, { id, name, version, kind, description, permissions, source: "catalog", entry });
+  }
+  return [...offers.values()].sort((a, b) => a.name.localeCompare(b.name, "en"));
+}

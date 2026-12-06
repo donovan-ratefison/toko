@@ -286,6 +286,8 @@ export function createFakePlatform(): FakePlatform {
       update: async () => Promise.reject(new Error("Mods need the desktop app.")),
       pack: async () => Promise.reject(new Error("Mods need the desktop app.")),
       unpack: async () => Promise.reject(new Error("Mods need the desktop app.")),
+      catalog: async () => [],
+      download: async () => Promise.reject(new Error("Mods need the desktop app.")),
       inboxTake: async () => [],
     },
     cardInbox: createFakeCardInbox(),

@@ -117,7 +117,7 @@ export function createModToolActions(ctx: StoreContext): Pick<AppState, ModToolK
     }
     for (const bundle of bundles) {
       try {
-        const mod = await ctx.platform.mods.unpack(bundle);
+        const mod = await ctx.platform.mods.unpack(bundle, false);
         notify(
           ctx.get().settings.features.mods
             ? `Mod ${mod.name} received. Turn it on in Settings > Mods.`

@@ -1,8 +1,25 @@
 // View mods (change view-mods). Desktop: the Rust commands of src-tauri/src/mods.rs. Browser: no mods folder.
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import type { ModInfo, ModsListing } from "@/domain/mods";
+import { parseCatalog, type CatalogMod, type ModInfo, type ModsListing } from "@/domain/mods";
 
 const DESKTOP_ONLY = "Mods need the desktop app.";
+
+/** The mod catalog of the website (scripts/pack-mods.mjs). */
+export const MOD_CATALOG_URL = "https://donovan-ratefison.github.io/toko/mods/catalog.json";
+
+/** GET with the Tauri http plugin (no CORS). Rejects with a short text on a network error, a time out or a status
+ * that is not 2xx. what: the name of the file in the text. */
+async function get(url: string, what: string, timeoutMs: number): Promise<Response> {
+  const { fetch } = await import("@tauri-apps/plugin-http");
+  let response: Response;
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+  } catch {
+    throw new Error(`Can't reach ${what}.`);
+  }
+  if (!response.ok) throw new Error(`Can't get ${what}: status ${response.status}.`);
+  return response;
+}
 
 export interface ModsPlatform {
   /** The mods folder and its mods. Rust creates the folder. Rejects with the Rust error text. */
@@ -19,8 +36,14 @@ export interface ModsPlatform {
   update(id: string): Promise<ModInfo>;
   /** The bundle JSON of the mod: its files in base64. */
   pack(id: string): Promise<string>;
-  /** Writes the mod of a bundle into the mods folder (a free id when its id exists). The mod is off. */
-  unpack(bundle: string): Promise<ModInfo>;
+  /** Writes the mod of a bundle into the mods folder. When its id exists: replace moves the old folder to .old
+   * and takes its place, else the mod gets a free id. A new mod is off. */
+  unpack(bundle: string, replace: boolean): Promise<ModInfo>;
+  /** The valid entries of the online catalog. Browser: no entry. Rejects when the catalog is not reachable. */
+  catalog(): Promise<CatalogMod[]>;
+  /** The bundle JSON of a catalog entry. Rejects when the download fails or the SHA-256 is not the one of the
+   * catalog. */
+  download(entry: CatalogMod): Promise<string>;
   /** Reads and deletes the bundles that other computers wrote into the mod inbox. */
   inboxTake(): Promise<string[]>;
 }
@@ -47,9 +70,24 @@ export const modsPlatform: ModsPlatform = {
     if (!isTauri()) throw new Error(DESKTOP_ONLY);
     return invoke<string>("mods_pack", { id });
   },
-  async unpack(bundle) {
+  async unpack(bundle, replace) {
     if (!isTauri()) throw new Error(DESKTOP_ONLY);
-    return invoke<ModInfo>("mods_unpack", { bundle });
+    return invoke<ModInfo>("mods_unpack", { bundle, replace });
+  },
+  async catalog() {
+    if (!isTauri()) return [];
+    const response = await get(MOD_CATALOG_URL, "the mod catalog", 10_000);
+    return parseCatalog(await response.json());
+  },
+  async download(entry) {
+    if (!isTauri()) throw new Error(DESKTOP_ONLY);
+    // A bundle has at most 20 MB.
+    const response = await get(new URL(entry.bundle, MOD_CATALOG_URL).href, `the file of ${entry.name}`, 120_000);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const hex = Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    if (hex !== entry.sha256.toLowerCase()) throw new Error(`The file of ${entry.name} is damaged. Try again later.`);
+    return new TextDecoder().decode(bytes);
   },
   async inboxTake() {
     return isTauri() ? invoke<string[]>("mods_inbox_take") : [];

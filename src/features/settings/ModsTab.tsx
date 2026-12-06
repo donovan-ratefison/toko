@@ -1,12 +1,13 @@
 // Settings, Mods tab (change view-mods): the mods folder, New mod and Build a mod with an agent, the mods with their
-// kind, permissions, switch, Ask an agent and Send to host, and the examples that come with Toko (Install, Update).
+// kind, permissions, switch, Ask an agent and Send to host, and Get mods: the examples that come with Toko and the
+// mods of the online catalog (Install, Update).
 import { useCallback, useEffect, useState } from "react";
 import { Bot, Check, Copy, Loader2, Plus, Puzzle, RefreshCw, Send } from "lucide-react";
 import { modIdOf } from "@/app/actions/mod-tools";
 import { useAppStore } from "@/app/store";
 import { errorText } from "@/app/context";
 import { notify } from "@/app/notify";
-import { gainsRisk, newerVersion, type ModInfo, type ModsListing } from "@/domain/mods";
+import { gainsRisk, mergeOffers, newerVersion, type CatalogMod, type ModInfo, type ModOffer, type ModsListing } from "@/domain/mods";
 import { useCopyFlash } from "@/features/common/copy-flash";
 import { AskModDialog } from "@/features/mods/AskModDialog";
 import { BuildModDialog, type ModFields } from "@/features/mods/BuildModDialog";
@@ -22,6 +23,8 @@ const PERMISSION_TEXT: Record<string, string> = {
   write: "Creates cards and sends to agents",
   network: "Uses the internet",
 };
+
+const WEBSITE_MODS_URL = "https://donovan-ratefison.github.io/toko/#mods";
 
 const KIND_TEXT: Record<string, string> = { view: "View", overlay: "Overlay", skin: "Skin", window: "Window", card: "Card" };
 
@@ -111,8 +114,8 @@ function ExampleRow({
   onInstall,
   onUpdate,
 }: {
-  example: ModInfo;
-  /** The installed mod with the id of the example, else undefined. */
+  example: ModOffer;
+  /** The installed mod with the id of the offer, else undefined. */
   installed: ModInfo | undefined;
   onInstall(): Promise<void>;
   onUpdate(): void;
@@ -168,6 +171,8 @@ export function ModsTab() {
   const revision = useAppStore((s) => s.modsRevision);
   const [listing, setListing] = useState<ModsListing | null>(null);
   const [examples, setExamples] = useState<ModInfo[]>([]);
+  const [catalog, setCatalog] = useState<CatalogMod[]>([]);
+  const [offline, setOffline] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [copied, flash] = useCopyFlash();
@@ -176,8 +181,8 @@ export function ModsTab() {
   const [newOpen, setNewOpen] = useState(false);
   const [asking, setAsking] = useState<ModInfo | null>(null);
   const [sending, setSending] = useState<ModInfo | null>(null);
-  // The example to update and the installed mod, while the update dialog is open.
-  const [updating, setUpdating] = useState<{ example: ModInfo; installed: ModInfo } | null>(null);
+  // The offer to update and the installed mod, while the update dialog is open.
+  const [updating, setUpdating] = useState<{ example: ModOffer; installed: ModInfo } | null>(null);
   const [updateBusy, setUpdateBusy] = useState(false);
 
   function change(mod: ModInfo, on: boolean): void {
@@ -205,6 +210,11 @@ export function ModsTab() {
 
   useEffect(() => {
     platform.mods.examples().then(setExamples, (caught: unknown) => console.error("mods examples failed", caught));
+    // No toast: offline, the list keeps the examples that come with Toko.
+    platform.mods.catalog().then(setCatalog, (caught: unknown) => {
+      console.error("mod catalog failed", caught);
+      setOffline(true);
+    });
   }, []);
 
   async function refresh(): Promise<void> {
@@ -216,15 +226,17 @@ export function ModsTab() {
   const dir = listing?.dir ?? "";
   const mods = listing?.mods ?? [];
   const ids = mods.map((mod) => mod.id);
+  const offers = mergeOffers(examples, catalog);
 
   async function createMod({ name, kind }: ModFields): Promise<void> {
     await platform.mods.install("template", modIdOf(name, ids), name, kind);
     await load();
   }
 
-  async function installExample(example: ModInfo): Promise<void> {
+  async function installExample(example: ModOffer): Promise<void> {
     try {
-      await platform.mods.install(`example:${example.id}`, modIdOf(example.id, ids), null, null);
+      if (example.entry === undefined) await platform.mods.install(`example:${example.id}`, modIdOf(example.id, ids), null, null);
+      else await platform.mods.unpack(await platform.mods.download(example.entry), false);
       await load();
     } catch (caught) {
       notify(`Can't install ${example.name}: ${errorText(caught)}`);
@@ -232,9 +244,12 @@ export function ModsTab() {
   }
 
   // A new version can ask for more permissions: an active mod then turns off until the user turns it on again.
-  async function updateExample(example: ModInfo, installed: ModInfo): Promise<void> {
+  async function updateExample(example: ModOffer, installed: ModInfo): Promise<void> {
     try {
-      const next = await platform.mods.update(example.id);
+      const next =
+        example.entry === undefined
+          ? await platform.mods.update(example.id)
+          : await platform.mods.unpack(await platform.mods.download(example.entry), true);
       if (activeMods.includes(example.id) && gainsRisk(installed.permissions, next.permissions)) {
         turnModOff(example.id);
         notify(`${example.name} is off: the new version asks for more permissions. Turn it on to accept them.`);
@@ -325,11 +340,18 @@ export function ModsTab() {
         )}
       </section>
 
-      {examples.length > 0 && (
+      {(offers.length > 0 || offline) && (
         <section data-testid="mods-examples" className="flex flex-col gap-3">
-          <h3 className="text-sm font-medium">Examples</h3>
+          <div className="flex flex-col gap-1">
+            <h3 className="text-sm font-medium">Get mods</h3>
+            {offline && (
+              <p data-testid="mods-catalog-offline" className="text-xs text-muted-foreground">
+                Can't reach the mod catalog. You see the mods that come with Toko.
+              </p>
+            )}
+          </div>
           <div className="flex flex-col divide-y divide-border rounded-lg border border-border">
-            {examples.map((example) => {
+            {offers.map((example) => {
               const installed = mods.find((mod) => mod.id === example.id);
               return (
                 <ExampleRow
@@ -342,6 +364,24 @@ export function ModsTab() {
               );
             })}
           </div>
+          <p className="text-xs text-muted-foreground">
+            More mods and previews:{" "}
+            {/* The webview cannot open a browser: a click copies the address, as the Herdr install guide. */}
+            <Button
+              variant="link"
+              data-testid="mods-website"
+              title="Copy the address of the Mods page of the toko website"
+              className="h-auto p-0 text-xs"
+              onClick={() =>
+                void platform
+                  .writeClipboardText(WEBSITE_MODS_URL)
+                  .then(() => notify(`Link copied: ${WEBSITE_MODS_URL}`, undefined, { success: true }))
+                  .catch((reason: unknown) => notify(errorText(reason)))
+              }
+            >
+              toko website
+            </Button>
+          </p>
         </section>
       )}
 

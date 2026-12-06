@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { version } from "../../package.json";
 import { agentProject } from "./mobile";
-import { gainsRisk, isModId, modEntryUrl, modEventAllowed, modReadyData, modRequestError, newerVersion, parseModMessage } from "./mods";
+import {
+  gainsRisk,
+  isModId,
+  mergeOffers,
+  modEntryUrl,
+  modEventAllowed,
+  modReadyData,
+  modRequestError,
+  newerVersion,
+  parseCatalog,
+  parseModMessage,
+  type CatalogMod,
+  type ModInfo,
+} from "./mods";
 
 describe("mods: id rule", () => {
   it("accepts lower case letters, digits and dashes, 1 to 64 characters, not a leading dash", () => {
@@ -137,5 +150,85 @@ describe("mods: example update", () => {
     expect(gainsRisk(["read", "write"], ["write"])).toBe(false);
     expect(gainsRisk([], ["read"])).toBe(false);
     expect(gainsRisk([], [])).toBe(false);
+  });
+});
+
+// Two entries of the catalog.json that scripts/pack-mods.mjs writes for mods/examples.
+const CATALOG = {
+  format: 1,
+  mods: [
+    {
+      id: "aquarium",
+      name: "Aquarium",
+      version: "0.2.2",
+      kind: "view",
+      description: "A calm planted tank: each agent is a fish.",
+      permissions: ["read", "write"],
+      bundle: "aquarium.tokomod",
+      sha256: "98cf84a6fa776d9e8d81d30e3a8dfc2fcf9fc175f75207a2e5a9d6a7b5a5a3d4",
+      size: 736658,
+      preview: "aquarium.png",
+    },
+    {
+      id: "hello",
+      name: "Hello",
+      version: "0.2.0",
+      kind: "view",
+      description: "The boards with their card count, and a form that creates a card.",
+      permissions: ["read", "write"],
+      bundle: "hello.tokomod",
+      sha256: "23380cc1772b45cb2057ae40ff11173e21d7f436eea822b4d2f75f8609e28296",
+      size: 36799,
+      preview: "hello.png",
+    },
+  ],
+};
+
+describe("mods: catalog", () => {
+  it("parseCatalog reads the catalog of scripts/pack-mods.mjs", () => {
+    const mods = parseCatalog(CATALOG);
+    expect(mods.map((mod) => mod.id)).toEqual(["aquarium", "hello"]);
+    expect(mods[1]).toMatchObject({ bundle: "hello.tokomod", size: 36799, preview: "hello.png" });
+  });
+
+  it("parseCatalog keeps only the valid entries", () => {
+    const [good] = CATALOG.mods;
+    const bad = [
+      { ...good, id: "../x" },
+      { ...good, name: 3 },
+      { ...good, permissions: "read" },
+      { ...good, permissions: [1] },
+      { ...good, sha256: "abc" },
+      { ...good, sha256: "z".repeat(64) },
+      { ...good, size: "1" },
+      { ...good, preview: 1 },
+      null,
+      "x",
+    ];
+    expect(parseCatalog({ format: 1, mods: [...bad, { ...good, preview: null }] })).toEqual([{ ...good, preview: null }]);
+  });
+
+  it("parseCatalog returns no entry for another format or shape", () => {
+    expect(parseCatalog({ ...CATALOG, format: 2 })).toEqual([]);
+    expect(parseCatalog({ format: 1, mods: {} })).toEqual([]);
+    expect(parseCatalog(null)).toEqual([]);
+    expect(parseCatalog([])).toEqual([]);
+  });
+
+  it("mergeOffers keeps the bundled example unless the catalog has a newer version", () => {
+    const example = (id: string, name: string, version: string) => ({ id, name, version, kind: "view", description: "", permissions: [] }) as unknown as ModInfo;
+    const entry = (id: string, name: string, version: string): CatalogMod => ({ ...CATALOG.mods[0], id, name, version });
+    const offers = mergeOffers(
+      [example("hello", "Hello", "0.2.0"), example("fire", "Fire", "1.0.0"), example("neon", "Neon", "1.0.0")],
+      [entry("hello", "Hello", "0.2.0"), entry("fire", "Fire", "1.1.0"), entry("neon", "Neon", "0.9.0"), entry("zen", "Aa zen", "0.1.0")],
+    );
+    expect(offers.map((offer) => [offer.id, offer.source, offer.version])).toEqual([
+      ["zen", "catalog", "0.1.0"],
+      ["fire", "catalog", "1.1.0"],
+      ["hello", "bundled", "0.2.0"],
+      ["neon", "bundled", "1.0.0"],
+    ]);
+    expect(offers[1].entry?.id).toBe("fire");
+    expect(offers[2].entry).toBeUndefined();
   });
 });

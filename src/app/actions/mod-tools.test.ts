@@ -163,7 +163,7 @@ describe("checkModInbox", () => {
       .mockResolvedValueOnce(mod("radar", { name: "Radar" }))
       .mockRejectedValueOnce("The path ../x is not valid.");
     await app.store.getState().checkModInbox();
-    expect(unpack.mock.calls).toEqual([["one"], ["two"]]);
+    expect(unpack.mock.calls).toEqual([["one", false], ["two", false]]);
     expect(vi.mocked(toast).mock.calls.map((call) => call[0])).toEqual([
       "Mod Radar received. Turn it on in Settings > Mods.",
       "Can't receive a mod: The path ../x is not valid.",

@@ -691,8 +691,10 @@ pub fn pack(root: &Path, id: &str) -> Result<String, String> {
     .map_err(text)
 }
 
-/// Writes the mod of the bundle into `<root>/<id>`, or `<id>-2`, `<id>-3`... when the id exists.
-pub fn unpack(root: &Path, bundle: &str) -> Result<ModInfo, String> {
+/// Writes the mod of the bundle into `<root>/<id>`, then adds AGENTS.md and CLAUDE.md (see add_agent_files).
+/// When `<root>/<id>` exists: `replace` moves it to `.old` (see back_up) and writes in its place, and puts it back
+/// when the write fails. Else the mod gets `<id>-2`, `<id>-3`... `bundled`: see bundled_dir.
+pub fn unpack(bundled: &Path, root: &Path, bundle: &str, replace: bool) -> Result<ModInfo, String> {
     let invalid = || "The mod bundle is not valid.".to_string();
     let bundle: Bundle = serde_json::from_str(bundle).map_err(|_| invalid())?;
     if !valid_id(&bundle.id) {
@@ -716,6 +718,10 @@ pub fn unpack(root: &Path, bundle: &str) -> Result<ModInfo, String> {
     }
     fs::create_dir_all(root).map_err(text)?;
     let mut id = bundle.id.clone();
+    let mut backup = None;
+    if replace && fs::symlink_metadata(root.join(&id)).is_ok() {
+        backup = Some(back_up(root, &id)?);
+    }
     for n in 2.. {
         if fs::symlink_metadata(root.join(&id)).is_err() {
             break;
@@ -726,20 +732,29 @@ pub fn unpack(root: &Path, bundle: &str) -> Result<ModInfo, String> {
         return Err(format!("The mod id {id} is not valid."));
     }
     let dir = root.join(&id);
-    fs::create_dir(&dir).map_err(text)?;
-    let write = || -> io::Result<()> {
+    let put_back = || {
+        if let Some(backup) = &backup {
+            let _ = fs::rename(backup, &dir);
+        }
+    };
+    if let Err(error) = fs::create_dir(&dir) {
+        put_back();
+        return Err(text(error));
+    }
+    let write = || -> Result<(), String> {
         for (path, bytes) in &files {
             let target = dir.join(path);
             if let Some(parent) = target.parent() {
-                fs::create_dir_all(parent)?;
+                fs::create_dir_all(parent).map_err(text)?;
             }
-            fs::write(target, bytes)?;
+            fs::write(target, bytes).map_err(text)?;
         }
-        Ok(())
+        add_agent_files(bundled, &dir)
     };
     if let Err(error) = write() {
         let _ = fs::remove_dir_all(&dir);
-        return Err(text(error));
+        put_back();
+        return Err(error);
     }
     Ok(read_mod(&id, &dir))
 }
@@ -820,8 +835,8 @@ pub fn mods_pack(app: AppHandle, id: String) -> Result<String, String> {
 
 /// Writes the mod of a bundle into the mods folder. See unpack.
 #[tauri::command(async)]
-pub fn mods_unpack(app: AppHandle, bundle: String) -> Result<ModInfo, String> {
-    unpack(&mods_dir(&app)?, &bundle)
+pub fn mods_unpack(app: AppHandle, bundle: String, replace: bool) -> Result<ModInfo, String> {
+    unpack(&bundled_dir(&app)?, &mods_dir(&app)?, &bundle, replace)
 }
 
 /// The mod bundles that other computers sent to this computer. See inbox_take.
@@ -1494,14 +1509,23 @@ mod tests {
         assert_eq!(paths, ["index.html", "lib/deep/a.js", "mod.json"]);
         assert_eq!(json["files"][0]["data"], STANDARD.encode("<p>Hello</p>"));
 
+        let bundled = bundled(&root);
         let other = root.join("other");
-        assert_eq!(unpack(&other, &bundle).unwrap().id, "m");
+        assert_eq!(unpack(&bundled, &other, &bundle, false).unwrap().id, "m");
         assert_eq!(
             fs::read_to_string(other.join("m/lib/deep/a.js")).unwrap(),
             "a"
         );
-        assert_eq!(unpack(&other, &bundle).unwrap().id, "m-2");
-        assert_eq!(unpack(&other, &bundle).unwrap().id, "m-3");
+        assert_eq!(
+            fs::read_to_string(other.join("m/AGENTS.md")).unwrap(),
+            "# Guide"
+        );
+        assert_eq!(
+            fs::read_to_string(other.join("m/CLAUDE.md")).unwrap(),
+            CLAUDE_MD
+        );
+        assert_eq!(unpack(&bundled, &other, &bundle, false).unwrap().id, "m-2");
+        assert_eq!(unpack(&bundled, &other, &bundle, false).unwrap().id, "m-3");
         assert_eq!(
             pack(&mods, "none").unwrap_err(),
             "The mod none does not exist."
@@ -1510,19 +1534,77 @@ mod tests {
     }
 
     #[test]
+    fn unpack_replace() {
+        let root = temp("unpack-replace");
+        let bundled = bundled(&root);
+        let mods = root.join("mods");
+        make_mod(
+            &mods,
+            "m",
+            r#"{"name":"A","version":"2.0.0","kind":"view"}"#,
+        );
+        let bundle = pack(&mods, "m").unwrap();
+        let dir = make_mod(
+            &mods,
+            "m",
+            r#"{"name":"A","version":"1.0.0","kind":"view"}"#,
+        );
+        fs::write(dir.join("index.html"), "<p>Mine</p>").unwrap();
+        fs::write(dir.join("extra.js"), "x").unwrap();
+
+        let info = unpack(&bundled, &mods, &bundle, true).unwrap();
+        assert_eq!((info.id.as_str(), info.version.as_str()), ("m", "2.0.0"));
+        assert_eq!(
+            fs::read_to_string(dir.join("index.html")).unwrap(),
+            "<p>Hello</p>"
+        );
+        assert!(!dir.join("extra.js").exists());
+        assert!(dir.join("AGENTS.md").exists() && dir.join("CLAUDE.md").exists());
+        let backups: Vec<_> = fs::read_dir(mods.join(".old"))
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .collect();
+        assert_eq!(backups.len(), 1);
+        assert_eq!(
+            fs::read_to_string(backups[0].join("index.html")).unwrap(),
+            "<p>Mine</p>"
+        );
+        assert!(backups[0].join("extra.js").exists());
+
+        // No mod with the id: replace writes it, with no backup.
+        fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(unpack(&bundled, &mods, &bundle, true).unwrap().id, "m");
+        assert_eq!(fs::read_dir(mods.join(".old")).unwrap().count(), 1);
+
+        // A failed write puts the old folder back.
+        let missing = root.join("none");
+        assert!(unpack(&missing, &mods, &bundle, true).is_err());
+        assert!(dir.join("index.html").exists());
+        let ids: Vec<_> = list_mods(&mods)
+            .unwrap()
+            .into_iter()
+            .map(|m| m.id)
+            .collect();
+        assert_eq!(ids, ["m"]);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn unpack_rejects_bad_bundles() {
         let root = temp("unpack");
+        // Not created: the checks fail before Toko reads it.
+        let bundled = root.join("bundled");
         let data = STANDARD.encode("x");
         for path in ["../x", "/etc/x", "./x", "a/../../x", ""] {
             let bundle = format!(r#"{{"id":"m","files":[{{"path":"{path}","data":"{data}"}}]}}"#);
             assert_eq!(
-                unpack(&root, &bundle).unwrap_err(),
+                unpack(&bundled, &root, &bundle, false).unwrap_err(),
                 format!("The path {path} in the mod bundle is not valid.")
             );
         }
         let bad_id = format!(r#"{{"id":"../m","files":[{{"path":"x","data":"{data}"}}]}}"#);
         assert_eq!(
-            unpack(&root, &bad_id).unwrap_err(),
+            unpack(&bundled, &root, &bad_id, false).unwrap_err(),
             "The mod id ../m is not valid."
         );
         for bad in [
@@ -1531,14 +1613,14 @@ mod tests {
             r#"{"id":"m","files":[{"path":"x","data":"%%"}]}"#,
         ] {
             assert_eq!(
-                unpack(&root, bad).unwrap_err(),
+                unpack(&bundled, &root, bad, false).unwrap_err(),
                 "The mod bundle is not valid."
             );
         }
         let big = STANDARD.encode(vec![0u8; MAX_BUNDLE_BYTES as usize + 1]);
         let bundle = format!(r#"{{"id":"m","files":[{{"path":"x","data":"{big}"}}]}}"#);
         assert_eq!(
-            unpack(&root, &bundle).unwrap_err(),
+            unpack(&bundled, &root, &bundle, false).unwrap_err(),
             "The mod bundle is larger than 20 MB."
         );
         assert!(
