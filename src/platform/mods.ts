@@ -87,7 +87,10 @@ export const modsPlatform: ModsPlatform = {
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
     const hex = Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
     if (hex !== entry.sha256.toLowerCase()) throw new Error(`The file of ${entry.name} is damaged. Try again later.`);
-    return new TextDecoder().decode(bytes);
+    const text = new TextDecoder().decode(bytes);
+    // An update replaces the mod of the bundle id: it must be the mod of the entry.
+    if ((JSON.parse(text) as { id?: unknown }).id !== entry.id) throw new Error(`The file of ${entry.name} is not the mod ${entry.id}.`);
+    return text;
   },
   async inboxTake() {
     return isTauri() ? invoke<string[]>("mods_inbox_take") : [];
