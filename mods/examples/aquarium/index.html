@@ -3,23 +3,333 @@
   <head>
     <meta charset="utf-8">
     <title>Aquarium</title>
+    <link rel="stylesheet" href="/_sdk/ui.css">
     <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2233; }
-      canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
-      #label {
-        position: fixed; margin: 0; padding: 4px 10px; border-radius: 6px;
-        font: 13px/1.4 system-ui, sans-serif; color: #e8f4fa; background: rgb(0 0 0 / 55%);
-        pointer-events: none; transform: translate(-50%, -150%);
-      }
+      :root { --panel: min(384px, calc(100vw - 24px)); --fish: #6fa8e8; --ink: #e3eef2; --soft: #8fb3c2; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #03111a; }
+      canvas { display: block; width: 100%; height: 100%; cursor: default; touch-action: none; }
+      canvas.point { cursor: pointer; }
+      canvas.grabbing { cursor: grabbing; }
+      html:fullscreen body:not(.awake):not(.chatting) canvas { cursor: none; }
       #empty {
         position: fixed; inset: 0; display: grid; place-items: center; margin: 0;
         font: 14px/1.5 system-ui, sans-serif; color: #9cc3d6; pointer-events: none;
       }
+      /* display: grid above beats the hidden attribute without this rule. */
+      #empty[hidden] { display: none; }
+      [data-mode="light"] #empty { color: #e8f4fa; }
+
+      button { font: inherit; }
+      .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      #controls {
+        position: fixed; top: 10px; right: 10px; display: flex; gap: 6px;
+        transition: right 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      /* The buttons fade after 2.5 s without a move. With a focus, the filter button stays half visible (not in full screen). */
+      #controls > .ctl { opacity: 0; transition: opacity 0.5s; }
+      body.awake #controls > .ctl, body.filtering #controls > .ctl, #controls:focus-within > .ctl { opacity: 1; }
+      html:not(:fullscreen) body.focused:not(.awake):not(.filtering) #controls:not(:focus-within) > #filter-open { opacity: 0.55; }
+      body.chatting #controls { right: calc(var(--panel) + 24px); }
+      .ctl {
+        position: relative; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 8px; cursor: pointer;
+        color: #e8f4fa; background: rgb(4 18 27 / 45%); border: 1px solid rgb(255 255 255 / 14%);
+      }
+      .ctl:hover { background: rgb(4 18 27 / 70%); }
+      .ctl[hidden] { display: none; }
+      .ctl:focus-visible, #chat button:focus-visible, #jar:focus-visible { outline: 2px solid #9cc3d6; outline-offset: 2px; }
+      .ctl[aria-pressed="true"] .tk-icon, .ctl.on .tk-icon { fill: currentColor; }
+      /* A focus is on: a small dot in the primary color on the filter icon. */
+      #filter-open .badge {
+        position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; display: none;
+        background: var(--toko-primary, #9cc3d6); box-shadow: 0 0 0 1.5px rgb(4 18 27 / 80%);
+      }
+      body.focused #filter-open .badge { display: block; }
+
+      /* A glass panel: the list "Feed a card", and the SDK popovers and menu (the filter of the fish, the jar, the fish menu). */
+      .pop, .tk-pop {
+        display: flex; flex-direction: column; gap: 6px; padding: 8px; box-sizing: border-box; border-radius: 14px;
+        color: var(--ink); font: 13px/1.5 system-ui, sans-serif;
+        background: rgb(6 24 34 / 88%); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2);
+        border: 1px solid rgb(255 255 255 / 12%); box-shadow: 0 18px 50px rgb(0 0 0 / 40%); animation: rise 0.25s ease both;
+        scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 15%) transparent;
+      }
+      .pop[hidden] { display: none; }
+      .pop button:focus-visible, .tk-pop button:focus-visible { outline: 2px solid #9cc3d6; outline-offset: -2px; box-shadow: none; }
+      .tk-pop h3 { margin: 4px 9px 0; font-size: 11.5px; font-weight: 600; color: var(--soft); }
+      .tk-row, .tk-menu-item {
+        gap: 8px; padding: 7px 9px; color: var(--ink); border-radius: 9px;
+      }
+      .tk-row:hover:not(:disabled), .tk-menu-item:hover:not(:disabled) { background: rgb(255 255 255 / 8%); }
+      .tk-row[aria-pressed="true"] { background: rgb(255 255 255 / 10%); }
+      .tk-row .tk-icon, .tk-menu-item .tk-icon { opacity: 0.75; }
+      .tk-row > .tk-count { color: var(--soft); }
+      .list { display: flex; flex-direction: column; gap: 6px; }
+      /* The filter of the fish: under the buttons, at their right edge (see openFilter). */
+      .tk-pop:has(> .filter-list) { max-height: calc(100vh - 64px); }
+      .filter-list { width: calc(min(280px, calc(100vw - 20px)) - 18px); }
+      .filter-list .tick { opacity: 1; visibility: hidden; }
+      .filter-list [aria-pressed="true"] .tick { visibility: visible; }
+      .filter-list .all {
+        margin-top: 2px; padding: 7px 9px; color: var(--ink); cursor: pointer; border-radius: 9px;
+        background: rgb(255 255 255 / 6%); border: 1px solid rgb(255 255 255 / 10%);
+      }
+      .filter-list .all:hover:not(:disabled) { background: rgb(255 255 255 / 11%); }
+      .filter-list .all:disabled { opacity: 0.4; cursor: default; }
+      /* The jar of the read pearls: a transparent button on the jar of the canvas, and its list above the jar. */
+      #jar { position: fixed; padding: 0; cursor: pointer; background: none; border: 0; border-radius: 10px; }
+      .jar-list { width: calc(min(320px, calc(100vw - 24px)) - 18px); gap: 0; }
+      .jar-list h3 { margin-bottom: 6px; }
+      .jar-list .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+      .jar-list .tk-name > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+      .jar-list .sub { font-size: 11.5px; color: var(--soft); }
+      .jar-list .hint { padding: 14px 8px; }
+      /* The menu of a right-click on a fish. */
+      .tk-menu { min-width: 180px; padding: 4px; }
+      .tk-menu-item.danger { color: #f3a5a5; }
+      .tk-menu-item:disabled { opacity: 0.45; background: none; }
+      /* The tooltip and the error messages: a small dark glass label near the point or the control. */
+      .tk-tooltip, .tk-toast, .tk-toast.error {
+        padding: 6px 10px; border-radius: 8px; font: 12.5px/1.45 system-ui, sans-serif; color: #e8f4fa; background: rgb(4 18 27 / 78%);
+        border: 1px solid rgb(255 255 255 / 10%); box-shadow: 0 6px 24px rgb(0 0 0 / 30%);
+        max-width: min(342px, calc(100vw - 10px)); white-space: pre-line; overflow-wrap: anywhere; animation: none;
+      }
+      .tk-toasts { max-width: min(342px, calc(100vw - 10px)); }
+
+      /* The chat panel: frosted glass over the water. */
+      #chat {
+        position: fixed; top: 12px; right: 12px; bottom: 12px; width: var(--panel); box-sizing: border-box;
+        display: flex; flex-direction: column; color: var(--ink); font: 13px/1.5 system-ui, sans-serif;
+        background: linear-gradient(180deg, rgb(10 34 48 / 58%), rgb(4 18 27 / 66%));
+        backdrop-filter: blur(18px) saturate(1.25); -webkit-backdrop-filter: blur(18px) saturate(1.25);
+        border: 1px solid rgb(255 255 255 / 9%); border-radius: 18px;
+        box-shadow: 0 24px 70px rgb(0 0 0 / 38%), inset 0 1px 0 rgb(255 255 255 / 7%);
+        opacity: 0; transform: translateX(18px); pointer-events: none;
+        transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      #chat.open { opacity: 1; transform: none; pointer-events: auto; }
+      #chat header { display: flex; align-items: center; gap: 10px; padding: 14px 12px 12px 16px; border-bottom: 1px solid rgb(255 255 255 / 7%); }
+      #chat .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--fish); box-shadow: 0 0 10px var(--fish); }
+      #chat .who { min-width: 0; flex: 1; }
+      #chat h2 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #chat-meta { margin: 1px 0 0; font-size: 11.5px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #chat-meta .state { color: var(--ink); }
+      #chat-meta .state.working { color: #f6d27a; }
+      #chat-meta .state.blocked, #chat-meta .state.failed { color: #f3a5a5; }
+      .ghost {
+        width: 28px; height: 28px; padding: 0; display: grid; place-items: center; flex: none; cursor: pointer;
+        color: var(--soft); background: none; border: 0; border-radius: 8px;
+      }
+      .ghost:hover { color: var(--ink); background: rgb(255 255 255 / 8%); }
+      .ghost:disabled { opacity: 0.35; cursor: default; background: none; }
+
+      #chat-log {
+        flex: 1; overflow-y: auto; padding: 14px 14px 6px; display: flex; flex-direction: column; gap: 10px;
+        scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 15%) transparent;
+        mask-image: linear-gradient(180deg, transparent 0, #000 14px, #000 calc(100% - 8px), transparent 100%);
+      }
+      .msg { max-width: 90%; padding: 8px 11px; border-radius: 14px; overflow-wrap: anywhere; animation: rise 0.4s ease both; }
+      .msg.you { align-self: flex-end; background: rgb(255 255 255 / 10%); border-bottom-right-radius: 5px; }
+      .msg.agent {
+        align-self: flex-start; background: rgb(0 0 0 / 20%); border-bottom-left-radius: 5px;
+        box-shadow: inset 2px 0 0 color-mix(in srgb, var(--fish) 75%, transparent);
+      }
+      .msg .meta { font-size: 11px; color: var(--soft); margin-bottom: 2px; }
+      .msg p, .msg ul, .msg ol, .msg pre, .msg h4 { margin: 0 0 6px; }
+      .msg > div > :last-child { margin-bottom: 0; }
+      .msg ul, .msg ol { padding-left: 18px; }
+      .msg h4 { font-size: 13px; }
+      .msg code { font: 12px/1.4 ui-monospace, monospace; background: rgb(0 0 0 / 28%); padding: 1px 4px; border-radius: 4px; }
+      .msg pre { background: rgb(0 0 0 / 30%); padding: 8px 10px; border-radius: 8px; overflow-x: auto; }
+      .msg pre code { background: none; padding: 0; }
+      .typing { display: flex; align-items: center; gap: 8px; color: var(--soft); font-size: 12px; }
+      .typing i { width: 5px; height: 5px; border-radius: 50%; background: var(--fish); opacity: 0.4; animation: breathe 1.8s ease-in-out infinite; }
+      .typing i:nth-child(2) { animation-delay: 0.3s; }
+      .typing i:nth-child(3) { animation-delay: 0.6s; }
+      .hint { margin: auto 0; text-align: center; color: var(--soft); font-size: 12.5px; padding: 0 18px; }
+      @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+      @keyframes breathe { 50% { opacity: 1; transform: translateY(-2px); } }
+
+      .composer { display: flex; align-items: flex-end; gap: 8px; margin: 6px 12px 0; padding: 6px 6px 6px 12px;
+        background: rgb(0 0 0 / 22%); border: 1px solid rgb(255 255 255 / 10%); border-radius: 14px; transition: border-color 0.3s; }
+      .composer:focus-within { border-color: color-mix(in srgb, var(--fish) 55%, transparent); }
+      #chat-input {
+        flex: 1; resize: none; border: 0; outline: 0; background: none; color: var(--ink); font: inherit;
+        max-height: 140px; padding: 5px 0; line-height: 1.45;
+      }
+      #chat-input::placeholder { color: var(--soft); opacity: 0.8; }
+      #chat-send {
+        width: 30px; height: 30px; padding: 0; display: grid; place-items: center; flex: none; cursor: pointer;
+        border: 0; border-radius: 10px; color: #04121b; background: var(--fish); transition: opacity 0.2s, transform 0.2s;
+      }
+      #chat-send:disabled { opacity: 0.35; cursor: default; }
+      #chat-send:not(:disabled):hover { transform: translateY(-1px); }
+      #chat-status { min-height: 18px; margin: 0; padding: 5px 16px 10px; font-size: 11.5px; color: var(--soft); }
+      #chat-status.error { color: #f3a5a5; }
+      .msg { transition: background-color 0.8s ease; }
+      .msg.focus { background: color-mix(in srgb, var(--fish) 24%, rgb(0 0 0 / 20%)); }
+      .ghost[aria-expanded="true"] { color: var(--ink); background: rgb(255 255 255 / 8%); }
+
+      /* The drag handle on the left edge of the panel. */
+      #chat-resize { position: absolute; z-index: 3; left: -4px; top: 18px; bottom: 18px; width: 8px; cursor: col-resize; touch-action: none; outline: 0; }
+      #chat-resize::after {
+        content: ""; position: absolute; left: 3px; top: calc(50% - 22px); height: 44px; width: 2px; border-radius: 1px;
+        background: rgb(255 255 255 / 16%); transition: background 0.2s, height 0.2s, top 0.2s;
+      }
+      #chat-resize:hover::after, #chat-resize:focus-visible::after, body.resizing #chat-resize::after {
+        background: rgb(255 255 255 / 50%); top: calc(50% - 32px); height: 64px;
+      }
+      #chat-resize:focus-visible::after { background: #9cc3d6; }
+      body.resizing, body.resizing * { cursor: col-resize !important; user-select: none; }
+
+      /* The question of a blocked agent, above the message box. */
+      #chat-question {
+        margin: 6px 12px 0; padding: 10px 10px 8px; max-height: 48%; overflow-y: auto; border-radius: 14px;
+        background: rgb(0 0 0 / 18%); border: 1px solid rgb(242 196 122 / 24%); animation: rise 0.4s ease both;
+        scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 15%) transparent;
+      }
+      #chat-question[hidden] { display: none; }
+      .q-head { margin: 0 2px 6px; font-size: 11px; letter-spacing: 0.02em; color: #f2c47a; }
+      .q-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+      .chip {
+        display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; border-radius: 999px; font-size: 11px;
+        color: var(--soft); background: rgb(255 255 255 / 6%); border: 1px solid rgb(255 255 255 / 8%);
+      }
+      .chip.active { color: var(--ink); border-color: rgb(242 196 122 / 45%); }
+      .chip .icon { width: 11px; height: 11px; stroke-width: 2.5; }
+      .q-text { margin: 0 2px 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .q-opt {
+        display: grid; grid-template-columns: 20px 1fr; column-gap: 9px; align-items: start; width: 100%; margin-top: 4px;
+        padding: 7px 9px; text-align: left; color: var(--ink); cursor: pointer; border-radius: 10px;
+        background: rgb(255 255 255 / 6%); border: 1px solid rgb(255 255 255 / 8%); transition: background 0.2s, border-color 0.2s;
+      }
+      .q-opt:hover:not(:disabled) { background: rgb(255 255 255 / 11%); border-color: rgb(255 255 255 / 16%); }
+      .q-opt:disabled { opacity: 0.5; cursor: default; }
+      .q-opt.selected { border-color: color-mix(in srgb, var(--fish) 45%, transparent); }
+      .q-opt .key {
+        grid-row: span 2; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px;
+        font: 11px ui-monospace, monospace; color: var(--soft); background: rgb(0 0 0 / 24%);
+      }
+      .q-opt .label { overflow-wrap: anywhere; }
+      .q-opt .desc { font-size: 11.5px; color: var(--soft); overflow-wrap: anywhere; }
+      .q-screen {
+        margin: 0; padding: 8px 10px; max-height: 160px; overflow: auto; border-radius: 8px; white-space: pre-wrap;
+        font: 11px/1.4 ui-monospace, monospace; color: #cfe0e8; background: rgb(0 0 0 / 28%);
+      }
+
+      /* The list of cards to feed to the agent. */
+      #feed { position: absolute; top: 56px; left: 12px; right: 12px; z-index: 2; max-height: min(440px, calc(100% - 150px)); }
+      #feed-search {
+        padding: 7px 10px; color: var(--ink); font: inherit; outline: 0; border-radius: 10px;
+        background: rgb(0 0 0 / 25%); border: 1px solid rgb(255 255 255 / 10%); transition: border-color 0.3s;
+      }
+      #feed-search:focus { border-color: color-mix(in srgb, var(--fish) 55%, transparent); }
+      #feed-search::placeholder { color: var(--soft); opacity: 0.8; }
+      #feed-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 15%) transparent; }
+      #feed-list button {
+        display: block; width: 100%; padding: 7px 9px; text-align: left; color: var(--ink); cursor: pointer;
+        background: none; border: 0; border-radius: 9px;
+      }
+      #feed-list button:hover:not(:disabled) { background: rgb(255 255 255 / 8%); }
+      #feed-list button:disabled { opacity: 0.5; cursor: default; }
+      #feed-list .title, #feed-list .sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #feed-list .sub { font-size: 11px; color: var(--soft); }
+      #feed .hint { padding: 14px 8px; }
+      #chat input:focus-visible { outline: 0; }
+
+      /* The send options under the message box, and the time editor of a queued send. */
+      .options { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 7px 14px 0; font-size: 11.5px; color: var(--soft); }
+      .options[hidden] { display: none; }
+      .when { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+      .options label, .when label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+      .options label:hover, .when label:hover { color: var(--ink); }
+      #chat input[type="checkbox"], #chat input[type="radio"] { margin: 0; accent-color: var(--fish); }
+      #chat input[type="checkbox"]:focus-visible, #chat input[type="radio"]:focus-visible { outline: 2px solid #9cc3d6; outline-offset: 2px; }
+      #chat input[type="time"] {
+        padding: 1px 6px; color: var(--ink); font: inherit; border-radius: 8px; color-scheme: dark;
+        background: rgb(0 0 0 / 22%); border: 1px solid rgb(255 255 255 / 10%); transition: border-color 0.3s;
+      }
+      #chat input[type="time"]:focus { border-color: color-mix(in srgb, var(--fish) 55%, transparent); }
+
+      /* The queue of the agent, above the message box. */
+      #chat-queue {
+        margin: 6px 12px 0; padding: 6px 8px; max-height: 34%; overflow-y: auto; border-radius: 14px;
+        background: rgb(0 0 0 / 18%); border: 1px solid rgb(255 255 255 / 8%);
+        scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 15%) transparent;
+      }
+      #chat-queue summary { padding: 1px 4px; font-size: 11.5px; color: var(--soft); cursor: pointer; border-radius: 6px; }
+      #chat-queue summary:hover { color: var(--ink); }
+      #chat-queue summary:focus-visible { outline: 2px solid #9cc3d6; outline-offset: 1px; }
+      #queue-list { list-style: none; margin: 6px 0 2px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+      .q-send { padding: 6px 6px 6px 9px; border-radius: 10px; background: rgb(255 255 255 / 5%); }
+      .q-send[inert] { opacity: 0.55; }
+      .q-send .title { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .q-acts, .q-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
+      .q-edit { gap: 6px 10px; font-size: 11.5px; color: var(--soft); }
+      .q-acts .grow { flex: 1; }
+      button.chip { cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+      button.chip:hover { color: var(--ink); background: rgb(255 255 255 / 11%); }
+      button.chip[aria-pressed="true"], button.chip[aria-expanded="true"] {
+        color: var(--ink); border-color: color-mix(in srgb, var(--fish) 55%, transparent); background: color-mix(in srgb, var(--fish) 16%, transparent);
+      }
+      .q-send .ghost { width: 22px; height: 22px; }
+      .q-send .ghost .icon { width: 13px; height: 13px; }
+      #chat .q-opt:focus-visible, #feed-list button:focus-visible { outline: 2px solid #9cc3d6; outline-offset: -2px; }
+      @media (prefers-reduced-motion: reduce) {
+        #chat, #controls, .ctl, .pop, .tk-pop, .msg, #chat-question, button.chip { transition: none; animation: none; }
+      }
     </style>
   </head>
   <body>
-    <canvas id="tank" aria-label="An aquarium. Each agent is a fish. Click a fish to see its name and state, and to open its chat."></canvas>
-    <p id="label" role="status" hidden></p>
+    <canvas id="tank" aria-label="An aquarium. Each agent is a fish. Hover a fish to see its name and state, click it to talk to its agent. Double-click a fish to show only its project, Shift and double-click to show only its kind. Drag a fish or a pearl to move it. Right-click a fish to open its chat or terminate its agent. Each pearl is an unread conversation: hover it to see the agent and the last message, click it to read it in the chat panel. A read pearl goes to the jar at the bottom left: drop a pearl on the jar to mark it read, click the jar to see the conversations read today. A question mark above a fish: the agent waits for an answer."></canvas>
+    <div id="controls">
+      <button id="filter-open" class="ctl" type="button" aria-label="Filter fish" aria-haspopup="dialog" aria-expanded="false" title="Filter fish" hidden>
+        <span class="badge" aria-hidden="true"></span>
+      </button>
+      <button id="keep-tank" class="ctl" type="button" aria-pressed="false" aria-label="Keep this tank" title="Keep this tank" hidden></button>
+      <button id="new-tank" class="ctl" type="button" aria-label="New tank" title="New tank (N)"></button>
+      <button id="full" class="ctl" type="button" aria-label="Full screen" title="Full screen (F)"></button>
+    </div>
+    <button id="jar" type="button" aria-label="Read today: 0 conversations" aria-haspopup="dialog" aria-expanded="false" hidden></button>
+    <aside id="chat" aria-label="Conversation with the agent" inert>
+      <div id="chat-resize" role="separator" aria-orientation="vertical" aria-label="Panel width" aria-valuemin="320" tabindex="0"
+        title="Drag to change the width. Double click: default width."></div>
+      <header>
+        <span class="dot" aria-hidden="true"></span>
+        <div class="who">
+          <h2 id="chat-name"></h2>
+          <p id="chat-meta"></p>
+        </div>
+        <button id="feed-open" class="ghost" type="button" aria-label="Feed a card" title="Feed a card" aria-expanded="false" aria-controls="feed">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h3"/></svg>
+        </button>
+        <button id="threads-open" class="ghost" type="button" aria-label="Open in the Threads view" title="Open in the Threads view">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+        </button>
+        <button id="panel-close" class="ghost" type="button" aria-label="Close" title="Close (Esc)">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </header>
+      <div id="feed" class="pop" role="dialog" aria-label="Feed a card" hidden>
+        <input id="feed-search" type="search" placeholder="Search cards" aria-label="Search cards" autocomplete="off">
+        <ul id="feed-list"></ul>
+      </div>
+      <div id="chat-log" role="log" aria-live="polite"></div>
+      <section id="chat-question" aria-label="Question of the agent" hidden></section>
+      <details id="chat-queue" open hidden>
+        <summary>Queued (0)</summary>
+        <ul id="queue-list" aria-label="Queued sends"></ul>
+      </details>
+      <div class="composer">
+        <textarea id="chat-input" rows="1" aria-label="Message"></textarea>
+        <button id="chat-send" type="button" aria-label="Send" title="Send (Enter)" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+        </button>
+      </div>
+      <div id="chat-options" class="options" hidden>
+        <label><input id="chat-clear" type="checkbox"> Clear context</label>
+      </div>
+      <p id="chat-status" role="status"></p>
+    </aside>
     <p id="empty" hidden>No agent is running.</p>
     <script src="/_sdk/toko.js"></script>
     <script src="/_sdk/ui.js"></script>

@@ -1,7 +1,10 @@
 {
   "name": "Aquarium",
-  "version": "0.1.0",
+  "version": "0.2.2",
   "kind": "view",
-  "description": "Each agent is a fish. Working fish swim fast, idle fish rest near the bottom, blocked fish glow red.",
-  "permissions": ["read"]
+  "description": "A calm planted tank: each agent is a fish. Click a fish to talk to its agent; each unread conversation is a pearl on the sand.",
+  "permissions": [
+    "read",
+    "write"
+  ]
 }

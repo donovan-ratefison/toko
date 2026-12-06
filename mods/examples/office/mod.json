@@ -1,0 +1,7 @@
+{
+  "name": "Office",
+  "version": "0.7.1",
+  "kind": "view",
+  "description": "An office building: each agent is a person at a desk, each project is a room. Pan and zoom the building to see who works, who waits for you and who is done.",
+  "permissions": ["read", "write"]
+}

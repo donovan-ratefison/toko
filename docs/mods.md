@@ -1352,7 +1352,8 @@ The examples:
 | --- | --- | --- |
 | `hello` | `view` | The boards with their card count, and a form that creates a card. |
 | `fire` | `view` | Keep the fire on: a fire that grows with each finished agent and each new card. Palette command **Keep the fire on: Add a log**. |
-| `aquarium` | `view` | Each agent is a fish. Its speed and glow show its state. |
+| `aquarium` | `view` | Each agent is a fish. Its speed and glow show its state. Click a fish to talk to its agent. |
+| `office` | `view` | An office building: each agent is a person at a desk, each project is a room. |
 | `confetti` | `overlay` | A confetti burst when an agent is done. |
 | `neon` | `skin` | A neon look for the dark mode. |
 | `radar` | `window` | A round sonar of the agents, on top of the other apps. |

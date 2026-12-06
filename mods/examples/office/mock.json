@@ -1,0 +1,371 @@
+{
+  "agents": [
+    {
+      "hostId": "local",
+      "paneId": "w1:p1",
+      "name": "shop-api",
+      "hostLabel": "This computer",
+      "place": "shop / main",
+      "kind": "claude",
+      "status": "working",
+      "color": "blue",
+      "colorHex": "#6fa8e8",
+      "queued": 2,
+      "cwd": "/home/me/dev/shop",
+      "project": "shop"
+    },
+    {
+      "hostId": "local",
+      "paneId": "w1:p2",
+      "name": "shop-tests",
+      "hostLabel": "This computer",
+      "place": "shop / main",
+      "kind": "pi",
+      "status": "blocked",
+      "color": "orange",
+      "colorHex": "#f4a259",
+      "queued": 0,
+      "cwd": "/home/me/dev/shop",
+      "project": "shop"
+    },
+    {
+      "hostId": "local",
+      "paneId": "w2:p1",
+      "name": "toko-ui",
+      "hostLabel": "This computer",
+      "place": "toko / main",
+      "kind": "claude",
+      "status": "done",
+      "color": "teal",
+      "colorHex": "#4fc9b8",
+      "queued": 0,
+      "cwd": "/home/me/dev/toko",
+      "project": "toko"
+    },
+    {
+      "hostId": "local",
+      "paneId": "w2:p2",
+      "name": "toko-docs",
+      "hostLabel": "This computer",
+      "place": "toko / main",
+      "kind": "codex",
+      "status": "idle",
+      "color": "purple",
+      "colorHex": "#a993e6",
+      "queued": 0,
+      "cwd": "/home/me/dev/toko",
+      "project": "toko"
+    },
+    {
+      "hostId": "local",
+      "paneId": "w2:p3",
+      "name": "toko-core",
+      "hostLabel": "This computer",
+      "place": "toko / main",
+      "kind": "claude",
+      "status": "working",
+      "color": "green",
+      "colorHex": "#7fd08f",
+      "queued": 1,
+      "cwd": "/home/me/dev/toko",
+      "project": "toko"
+    },
+    {
+      "hostId": "local",
+      "paneId": "w3:p1",
+      "name": "mx-admin",
+      "hostLabel": "This computer",
+      "place": "billing / main",
+      "kind": "claude",
+      "status": "working",
+      "color": "red",
+      "colorHex": "#f08a7e",
+      "queued": 0,
+      "cwd": "/home/me/dev/billing",
+      "project": "billing"
+    },
+    {
+      "hostId": "local",
+      "paneId": "w3:p2",
+      "name": "mx-reports",
+      "hostLabel": "This computer",
+      "place": "billing / main",
+      "kind": "pi",
+      "status": "done",
+      "color": "yellow",
+      "colorHex": "#f2cf5b",
+      "queued": 0,
+      "cwd": "/home/me/dev/billing",
+      "project": "billing"
+    },
+    {
+      "hostId": "local",
+      "paneId": "w4:p1",
+      "name": "aquarium",
+      "hostLabel": "This computer",
+      "place": "aquarium / main",
+      "kind": "claude",
+      "status": "blocked",
+      "color": "gray",
+      "colorHex": "#b4b4bc",
+      "queued": 0,
+      "cwd": "/home/me/dev/aquarium",
+      "project": "aquarium"
+    },
+    {
+      "hostId": "local",
+      "paneId": "w4:p2",
+      "name": "scratch",
+      "hostLabel": "This computer",
+      "place": "scratch / main",
+      "kind": "pi",
+      "status": "unknown",
+      "color": null,
+      "colorHex": "#ee8fb8",
+      "queued": 0,
+      "cwd": null,
+      "project": null
+    },
+    {
+      "hostId": "tower",
+      "paneId": "t1:p1",
+      "name": "ml-trainer",
+      "hostLabel": "Tower",
+      "place": "ml-train / main",
+      "kind": "claude",
+      "status": "working",
+      "color": "blue",
+      "colorHex": "#6fa8e8",
+      "queued": 1,
+      "cwd": "/home/me/dev/ml-train",
+      "project": "ml-train"
+    },
+    {
+      "hostId": "tower",
+      "paneId": "t1:p2",
+      "name": "ml-eval",
+      "hostLabel": "Tower",
+      "place": "ml-train / main",
+      "kind": "pi",
+      "status": "blocked",
+      "color": "orange",
+      "colorHex": "#f4a259",
+      "queued": 0,
+      "cwd": "/home/me/dev/ml-train",
+      "project": "ml-train"
+    },
+    {
+      "hostId": "tower",
+      "paneId": "t2:p1",
+      "name": "infra-ops",
+      "hostLabel": "Tower",
+      "place": "infra / main",
+      "kind": "codex",
+      "status": "done",
+      "color": "teal",
+      "colorHex": "#4fc9b8",
+      "queued": 0,
+      "cwd": "/home/me/dev/infra",
+      "project": "infra"
+    },
+    {
+      "hostId": "tower",
+      "paneId": "t3:p1",
+      "name": "tower-shell",
+      "hostLabel": "Tower",
+      "place": "shell / main",
+      "kind": "claude",
+      "status": "idle",
+      "color": "purple",
+      "colorHex": "#a993e6",
+      "queued": 0,
+      "cwd": null,
+      "project": null
+    }
+  ],
+  "threads": [
+    {
+      "rootCardId": "t1-1",
+      "leafCardId": "t1-4",
+      "title": "Add rate limits to the public API",
+      "lastText": "I added a token bucket per API key. The tests pass. Do you want a limit per IP too?",
+      "lastRole": "shop-api",
+      "agentLabel": "shop-api",
+      "status": "replied",
+      "updatedAt": "2026-11-15T09:42:00Z",
+      "messageCount": 4,
+      "boardId": "board-1",
+      "boardName": "Inbox",
+      "agentStatus": "working",
+      "archived": false,
+      "agent": {
+        "hostId": "local",
+        "paneId": "w1:p1"
+      },
+      "unread": true
+    },
+    {
+      "rootCardId": "t2-1",
+      "leafCardId": "t2-3",
+      "title": "Fix the slow invoice export",
+      "lastText": "The export now streams the rows. 50 000 invoices take 4 s instead of 41 s.",
+      "lastRole": "shop-api",
+      "agentLabel": "shop-api",
+      "status": "replied",
+      "updatedAt": "2026-11-15T08:55:00Z",
+      "messageCount": 3,
+      "boardId": "board-1",
+      "boardName": "Inbox",
+      "agentStatus": "working",
+      "archived": false,
+      "agent": {
+        "hostId": "local",
+        "paneId": "w1:p1"
+      },
+      "unread": true
+    },
+    {
+      "rootCardId": "t3-1",
+      "leafCardId": "t3-2",
+      "title": "Polish the settings page",
+      "lastText": "The tabs and the theme picker are done. I play a little while you look.",
+      "lastRole": "toko-ui",
+      "agentLabel": "toko-ui",
+      "status": "replied",
+      "updatedAt": "2026-11-15T08:20:00Z",
+      "messageCount": 2,
+      "boardId": "board-1",
+      "boardName": "Inbox",
+      "agentStatus": "done",
+      "archived": false,
+      "agent": {
+        "hostId": "local",
+        "paneId": "w2:p1"
+      },
+      "unread": true
+    },
+    {
+      "rootCardId": "t4-1",
+      "leafCardId": "t4-2",
+      "title": "Monthly report for the admin board",
+      "lastText": "The report has the new charts. One query is still slow on the staging data.",
+      "lastRole": "mx-admin",
+      "agentLabel": "mx-admin",
+      "status": "replied",
+      "updatedAt": "2026-11-15T07:48:00Z",
+      "messageCount": 2,
+      "boardId": "board-1",
+      "boardName": "Inbox",
+      "agentStatus": "working",
+      "archived": false,
+      "agent": {
+        "hostId": "local",
+        "paneId": "w3:p1"
+      },
+      "unread": true
+    },
+    {
+      "rootCardId": "t5-1",
+      "leafCardId": "t5-2",
+      "title": "Write the release notes for 0.8",
+      "lastText": "The notes are in docs/releases/0.8.md.",
+      "lastRole": "toko-docs",
+      "agentLabel": "toko-docs",
+      "status": "replied",
+      "updatedAt": "2026-11-15T06:30:00Z",
+      "messageCount": 2,
+      "boardId": "board-1",
+      "boardName": "Inbox",
+      "agentStatus": "idle",
+      "archived": false,
+      "agent": {
+        "hostId": "local",
+        "paneId": "w2:p2"
+      },
+      "unread": false
+    },
+    {
+      "rootCardId": "t6-1",
+      "leafCardId": "t6-2",
+      "title": "Split the sync worker",
+      "lastText": "The worker now has a queue and a retry with backoff.",
+      "lastRole": "toko-core",
+      "agentLabel": "toko-core",
+      "status": "replied",
+      "updatedAt": "2026-11-15T05:10:00Z",
+      "messageCount": 2,
+      "boardId": "board-1",
+      "boardName": "Inbox",
+      "agentStatus": "working",
+      "archived": false,
+      "agent": {
+        "hostId": "local",
+        "paneId": "w2:p3"
+      },
+      "unread": false
+    }
+  ],
+  "messages": {
+    "t1-1": [
+      {
+        "cardId": "t1-1",
+        "role": "You",
+        "side": "you",
+        "text": "Add rate limits to the public API. Keep the limits per API key.",
+        "at": "2026-11-15T09:05:00Z"
+      },
+      {
+        "cardId": "t1-2",
+        "role": "shop-api",
+        "side": "agent",
+        "agent": {
+          "kind": "claude",
+          "hostId": "local",
+          "paneId": "w1:p1"
+        },
+        "at": "2026-11-15T09:21:00Z",
+        "text": "I read the middleware stack. My plan:\n\n- Add a token bucket per API key in Redis.\n- Return `429` with a `Retry-After` header.\n- Add the limits to the config file.\n\nI start now."
+      },
+      {
+        "cardId": "t1-3",
+        "role": "You",
+        "side": "you",
+        "text": "Good plan. Use 120 requests per minute by default.",
+        "at": "2026-11-15T09:24:00Z"
+      },
+      {
+        "cardId": "t1-4",
+        "role": "shop-api",
+        "side": "agent",
+        "agent": {
+          "kind": "claude",
+          "hostId": "local",
+          "paneId": "w1:p1"
+        },
+        "at": "2026-11-15T09:42:00Z",
+        "text": "Done. The default is 120 requests per minute:\n\n```yaml\nrate_limit:\n  per_key: 120\n  window: 60s\n```\n\nThe 14 new tests pass. Do you want a limit per IP too?"
+      }
+    ],
+    "t3-1": [
+      {
+        "cardId": "t3-1",
+        "role": "You",
+        "side": "you",
+        "text": "Polish the settings page: the tabs, the theme picker and the spacing.",
+        "at": "2026-11-15T07:40:00Z"
+      },
+      {
+        "cardId": "t3-2",
+        "role": "toko-ui",
+        "side": "agent",
+        "agent": {
+          "kind": "claude",
+          "hostId": "local",
+          "paneId": "w2:p1"
+        },
+        "at": "2026-11-15T08:20:00Z",
+        "text": "The settings page is done:\n\n1. The tabs keep their place on reload.\n2. The theme picker shows a preview.\n3. The spacing follows the 4 px grid.\n\nThe change is small:\n\n```tsx\n<Tabs defaultValue={saved ?? \"general\"} onValueChange={save}>\n```\n\nI play a little while you look."
+      }
+    ]
+  }
+}
