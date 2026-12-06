@@ -2,8 +2,11 @@
 
 ## Unreleased
 
+## 0.12.0 (2026-12-06)
+
 ### Added
 
+- Two new example mods come with Toko: Office 0.7.1 (an office building: each agent is a person at a desk, each project is a room) and Aquarium 0.2.2 (a click on a fish opens the chat of its agent).
 - Mods from the website: Open in Toko (`toko://mod/install?id=<id>`) opens Toko, or brings it to the front, on Settings > Mods with an install dialog of the mod (name, version, kind, description, permissions). Import... in Settings > Mods installs a `.tokomod` file with the same dialog. Nothing is installed before a click on Install or Replace. Replace moves the old files to the folder `.old`, and an active mod that asks for more permissions turns off. The packages declare the `toko` scheme. On Linux and Windows, Toko also registers it at each start.
 - Settings > Mods, Get mods: Toko reads the online mod catalog of the website and offers its mods with the examples that come with Toko. Install and Update to download the file of the mod and check its SHA-256 before they write it. A catalog mod shows only when it is new or newer than the example. Offline, the list shows the examples and the line `Can't reach the mod catalog. You see the mods that come with Toko.` The link toko website copies the address of the Mods page. A mod received from another computer or the catalog also gets AGENTS.md and CLAUDE.md.
 - Settings > Mods, Examples: an installed example with a newer version in Toko shows Update to and the version. Update asks you to confirm, replaces the files of the mod, and moves the old files to the folder `.old` of the mods folder. An active mod that asks for more permissions (`write`, `network`) turns off until you turn it on again.
