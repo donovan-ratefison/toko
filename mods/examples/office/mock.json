@@ -73,7 +73,7 @@
     {
       "hostId": "local",
       "paneId": "w3:p1",
-      "name": "mx-admin",
+      "name": "billing-api",
       "hostLabel": "This computer",
       "place": "billing / main",
       "kind": "claude",
@@ -87,7 +87,7 @@
     {
       "hostId": "local",
       "paneId": "w3:p2",
-      "name": "mx-reports",
+      "name": "billing-jobs",
       "hostLabel": "This computer",
       "place": "billing / main",
       "kind": "pi",
@@ -127,10 +127,10 @@
       "project": null
     },
     {
-      "hostId": "tower",
+      "hostId": "server",
       "paneId": "t1:p1",
       "name": "ml-trainer",
-      "hostLabel": "Tower",
+      "hostLabel": "Server",
       "place": "ml-train / main",
       "kind": "claude",
       "status": "working",
@@ -141,10 +141,10 @@
       "project": "ml-train"
     },
     {
-      "hostId": "tower",
+      "hostId": "server",
       "paneId": "t1:p2",
       "name": "ml-eval",
-      "hostLabel": "Tower",
+      "hostLabel": "Server",
       "place": "ml-train / main",
       "kind": "pi",
       "status": "blocked",
@@ -155,10 +155,10 @@
       "project": "ml-train"
     },
     {
-      "hostId": "tower",
+      "hostId": "server",
       "paneId": "t2:p1",
       "name": "infra-ops",
-      "hostLabel": "Tower",
+      "hostLabel": "Server",
       "place": "infra / main",
       "kind": "codex",
       "status": "done",
@@ -169,10 +169,10 @@
       "project": "infra"
     },
     {
-      "hostId": "tower",
+      "hostId": "server",
       "paneId": "t3:p1",
-      "name": "tower-shell",
-      "hostLabel": "Tower",
+      "name": "server-shell",
+      "hostLabel": "Server",
       "place": "shell / main",
       "kind": "claude",
       "status": "idle",
@@ -249,8 +249,8 @@
       "leafCardId": "t4-2",
       "title": "Monthly report for the admin board",
       "lastText": "The report has the new charts. One query is still slow on the staging data.",
-      "lastRole": "mx-admin",
-      "agentLabel": "mx-admin",
+      "lastRole": "billing-api",
+      "agentLabel": "billing-api",
       "status": "replied",
       "updatedAt": "2026-11-15T07:48:00Z",
       "messageCount": 2,
