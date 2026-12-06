@@ -1340,7 +1340,7 @@ The top of the page has three buttons, then the path of the mods folder:
 
 **Your mods** has one row per mod of the mods folder: its name, version, id, kind, description, and its permissions in plain words or its error text. Each row has **Ask an agent**, **Send to host** and a switch. You cannot turn on a mod with an error. You can still turn it off.
 
-**Examples** lists the mods that come with Toko. **Install** copies an example into your mods folder, off. An example that is in your mods folder shows **Installed**.
+**Examples** lists the mods that come with Toko. **Install** copies an example into your mods folder, off. An example that is in your mods folder shows **Installed**. When Toko comes with a newer version of an installed example, the row shows **Update to** and the new version. **Update** asks you to confirm, then replaces the files of the mod with the files of the example. The old folder goes to `.old/<id>-<seconds>` in the mods folder, so your changes stay there. If the mod is on and the new version asks for `write` or `network` in addition, Toko turns the mod off. Turn it on again to accept the new permissions.
 
 **New mod** and **Build a mod with an agent** make the mod id from the name: lower case, `a-z`, `0-9` and `-`. If the id exists, Toko adds `-2`, `-3`, and so on. For the kind `card`, `cardTag` is the mod id. For the kind `skin`, `entry` is `style.css`.
 

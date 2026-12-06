@@ -451,6 +451,7 @@ pub fn run() {
             mods::mods_stamp,
             mods::mods_examples,
             mods::mods_install,
+            mods::mods_update,
             mods::mods_pack,
             mods::mods_unpack,
             mods::mods_inbox_take,

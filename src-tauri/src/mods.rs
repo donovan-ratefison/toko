@@ -571,18 +571,64 @@ pub fn install(
     let fill = || -> Result<(), String> {
         crate::copy_dir(&from, &dir).map_err(text)?;
         rewrite_manifest(&dir, name, kind)?;
-        let agents = dir.join("AGENTS.md");
-        if !agents.exists() {
-            fs::copy(bundled.join("AGENTS.md"), agents).map_err(text)?;
-        }
-        let claude = dir.join("CLAUDE.md");
-        if !claude.exists() {
-            fs::write(claude, CLAUDE_MD).map_err(text)?;
-        }
-        Ok(())
+        add_agent_files(bundled, &dir)
     };
     if let Err(error) = fill() {
         let _ = fs::remove_dir_all(&dir);
+        return Err(error);
+    }
+    Ok(read_mod(id, &dir))
+}
+
+/// Writes AGENTS.md (the bundled guide) and CLAUDE.md into the mod folder `dir` when the mod has none.
+fn add_agent_files(bundled: &Path, dir: &Path) -> Result<(), String> {
+    let agents = dir.join("AGENTS.md");
+    if !agents.exists() {
+        fs::copy(bundled.join("AGENTS.md"), agents).map_err(text)?;
+    }
+    let claude = dir.join("CLAUDE.md");
+    if !claude.exists() {
+        fs::write(claude, CLAUDE_MD).map_err(text)?;
+    }
+    Ok(())
+}
+
+/// Moves `<root>/<id>` to `<root>/.old/<id>-<unix seconds>` and returns the new path.
+/// `list_mods` ignores `.old`: not a valid id.
+pub fn back_up(root: &Path, id: &str) -> Result<PathBuf, String> {
+    let old = root.join(".old");
+    fs::create_dir_all(&old).map_err(text)?;
+    let seconds = std::time::SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(text)?
+        .as_secs();
+    let to = old.join(format!("{id}-{seconds}"));
+    fs::rename(root.join(id), &to).map_err(text)?;
+    Ok(to)
+}
+
+/// Replaces the installed mod `<root>/<id>` with the bundled example `id`. The old folder goes to `.old`
+/// (see back_up). When the copy fails, the old folder comes back. `bundled`: see bundled_dir.
+pub fn update(bundled: &Path, root: &Path, id: &str) -> Result<ModInfo, String> {
+    if !valid_id(id) {
+        return Err(format!("The mod id {id} is not valid."));
+    }
+    let from = bundled.join("examples").join(id);
+    if !from.is_dir() {
+        return Err(format!("The example {id} does not exist."));
+    }
+    let dir = root.join(id);
+    if fs::symlink_metadata(&dir).is_err() {
+        return Err(format!("The mod {id} is not installed."));
+    }
+    let backup = back_up(root, id)?;
+    let fill = || -> Result<(), String> {
+        crate::copy_dir(&from, &dir).map_err(text)?;
+        add_agent_files(bundled, &dir)
+    };
+    if let Err(error) = fill() {
+        let _ = fs::remove_dir_all(&dir);
+        let _ = fs::rename(&backup, &dir);
         return Err(error);
     }
     Ok(read_mod(id, &dir))
@@ -758,6 +804,12 @@ pub fn mods_install(
         name.as_deref(),
         kind.as_deref(),
     )
+}
+
+/// Replaces the installed mod `id` with the bundled example `id`. See update.
+#[tauri::command(async)]
+pub fn mods_update(app: AppHandle, id: String) -> Result<ModInfo, String> {
+    update(&bundled_dir(&app)?, &mods_dir(&app)?, &id)
 }
 
 /// The bundle JSON of a mod. See pack.
@@ -1352,6 +1404,67 @@ mod tests {
             "The source example:none does not exist."
         );
         assert!(!mods.join("x").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn update_example() {
+        let root = temp("update");
+        let bundled = bundled(&root);
+        let mods = root.join("mods");
+        let dir = make_mod(
+            &mods,
+            "demo",
+            r#"{"name":"Demo","version":"1.0.0","kind":"view"}"#,
+        );
+        fs::write(dir.join("index.html"), "<p>Mine</p>").unwrap();
+
+        let info = update(&bundled, &mods, "demo").unwrap();
+        assert_eq!((info.version.as_str(), info.error), ("1.2.0", None));
+        assert_eq!(
+            fs::read_to_string(dir.join("index.html")).unwrap(),
+            "<p>Hello</p>"
+        );
+        assert_eq!(fs::read_to_string(dir.join("CLAUDE.md")).unwrap(), "Mine.");
+        assert_eq!(
+            fs::read_to_string(dir.join("AGENTS.md")).unwrap(),
+            "# Guide"
+        );
+        let backups: Vec<_> = fs::read_dir(mods.join(".old"))
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .collect();
+        assert_eq!(backups.len(), 1);
+        assert!(backups[0]
+            .file_name()
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .starts_with("demo-"));
+        assert_eq!(
+            fs::read_to_string(backups[0].join("index.html")).unwrap(),
+            "<p>Mine</p>"
+        );
+        let ids: Vec<_> = list_mods(&mods)
+            .unwrap()
+            .into_iter()
+            .map(|m| m.id)
+            .collect();
+        assert_eq!(ids, ["demo"]);
+
+        assert_eq!(
+            update(&bundled, &mods, "none").unwrap_err(),
+            "The example none does not exist."
+        );
+        fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(
+            update(&bundled, &mods, "demo").unwrap_err(),
+            "The mod demo is not installed."
+        );
+        assert_eq!(
+            update(&bundled, &mods, "../demo").unwrap_err(),
+            "The mod id ../demo is not valid."
+        );
         fs::remove_dir_all(root).unwrap();
     }
 

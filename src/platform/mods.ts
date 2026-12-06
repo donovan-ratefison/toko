@@ -14,6 +14,9 @@ export interface ModsPlatform {
   /** Copies "template" or "example:<name>" into the mods folder as the mod id. name and kind: written into mod.json
    * when not null. Rejects when the id exists. */
   install(source: string, id: string, name: string | null, kind: string | null): Promise<ModInfo>;
+  /** Replaces the installed mod id with the example id that comes with Toko. The old folder goes to .old in the
+   * mods folder. Rejects when the example or the mod does not exist. */
+  update(id: string): Promise<ModInfo>;
   /** The bundle JSON of the mod: its files in base64. */
   pack(id: string): Promise<string>;
   /** Writes the mod of a bundle into the mods folder (a free id when its id exists). The mod is off. */
@@ -35,6 +38,10 @@ export const modsPlatform: ModsPlatform = {
   async install(source, id, name, kind) {
     if (!isTauri()) throw new Error(DESKTOP_ONLY);
     return invoke<ModInfo>("mods_install", { source, id, name, kind });
+  },
+  async update(id) {
+    if (!isTauri()) throw new Error(DESKTOP_ONLY);
+    return invoke<ModInfo>("mods_update", { id });
   },
   async pack(id) {
     if (!isTauri()) throw new Error(DESKTOP_ONLY);

@@ -219,3 +219,21 @@ export function modEntryUrl(id: string, entry: string, windows: boolean): string
   const path = [id, ...entry.split("/")].map(encodeURIComponent).join("/");
   return windows ? `http://toko-mod.localhost/${path}` : `toko-mod://localhost/${path}`;
 }
+
+/** True when the version candidate is newer than installed. Compares the dot parts as numbers: a part that is not a
+ * number and a missing part are 0. An empty candidate is never newer. */
+export function newerVersion(candidate: string, installed: string): boolean {
+  if (candidate === "") return false;
+  const part = (version: string, index: number) => Number(version.split(".")[index]) || 0;
+  const length = Math.max(candidate.split(".").length, installed.split(".").length);
+  for (let index = 0; index < length; index++) {
+    const difference = part(candidate, index) - part(installed, index);
+    if (difference !== 0) return difference > 0;
+  }
+  return false;
+}
+
+/** True when after has the permission write or network and before does not. */
+export function gainsRisk(before: readonly string[], after: readonly string[]): boolean {
+  return after.some((permission) => (permission === "write" || permission === "network") && !before.includes(permission));
+}

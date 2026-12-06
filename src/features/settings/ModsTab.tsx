@@ -1,12 +1,12 @@
 // Settings, Mods tab (change view-mods): the mods folder, New mod and Build a mod with an agent, the mods with their
-// kind, permissions, switch, Ask an agent and Send to host, and the examples that come with Toko.
+// kind, permissions, switch, Ask an agent and Send to host, and the examples that come with Toko (Install, Update).
 import { useCallback, useEffect, useState } from "react";
 import { Bot, Check, Copy, Loader2, Plus, Puzzle, RefreshCw, Send } from "lucide-react";
 import { modIdOf } from "@/app/actions/mod-tools";
 import { useAppStore } from "@/app/store";
 import { errorText } from "@/app/context";
 import { notify } from "@/app/notify";
-import type { ModInfo, ModsListing } from "@/domain/mods";
+import { gainsRisk, newerVersion, type ModInfo, type ModsListing } from "@/domain/mods";
 import { useCopyFlash } from "@/features/common/copy-flash";
 import { AskModDialog } from "@/features/mods/AskModDialog";
 import { BuildModDialog, type ModFields } from "@/features/mods/BuildModDialog";
@@ -105,18 +105,37 @@ function ModRow({
   );
 }
 
-function ExampleRow({ example, installed, onInstall }: { example: ModInfo; installed: boolean; onInstall(): Promise<void> }) {
+function ExampleRow({
+  example,
+  installed,
+  onInstall,
+  onUpdate,
+}: {
+  example: ModInfo;
+  /** The installed mod with the id of the example, else undefined. */
+  installed: ModInfo | undefined;
+  onInstall(): Promise<void>;
+  onUpdate(): void;
+}) {
   const [busy, setBusy] = useState(false);
   return (
     <div data-testid="mod-example" className="flex items-start gap-3 p-3">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="min-w-0 break-words text-sm font-medium">{example.name}</span>
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm font-medium">
+            <span className="min-w-0 break-words">{example.name}</span>
+            {example.version !== "" && <span className="text-xs font-normal text-muted-foreground">{example.version}</span>}
+          </span>
           <KindBadge kind={example.kind} />
         </div>
         {example.description !== "" && <p className="text-xs break-words text-muted-foreground">{example.description}</p>}
       </div>
-      {installed ? (
+      {installed !== undefined && newerVersion(example.version, installed.version) ? (
+        <Button variant="outline" size="sm" data-testid="mod-example-update" className="shrink-0" onClick={onUpdate}>
+          <RefreshCw aria-hidden />
+          Update to {example.version}
+        </Button>
+      ) : installed !== undefined ? (
         <span data-testid="mod-example-installed" className="flex h-8 shrink-0 items-center gap-1 text-xs text-muted-foreground">
           <Check aria-hidden className="size-3.5" />
           Installed
@@ -157,10 +176,13 @@ export function ModsTab() {
   const [newOpen, setNewOpen] = useState(false);
   const [asking, setAsking] = useState<ModInfo | null>(null);
   const [sending, setSending] = useState<ModInfo | null>(null);
+  // The example to update and the installed mod, while the update dialog is open.
+  const [updating, setUpdating] = useState<{ example: ModInfo; installed: ModInfo } | null>(null);
+  const [updateBusy, setUpdateBusy] = useState(false);
 
   function change(mod: ModInfo, on: boolean): void {
     if (!on) turnModOff(mod.id);
-    else if (mod.permissions.some((permission) => permission === "write" || permission === "network")) setConfirming(mod);
+    else if (gainsRisk([], mod.permissions)) setConfirming(mod);
     else void turnModOn(mod.id);
   }
 
@@ -206,6 +228,20 @@ export function ModsTab() {
       await load();
     } catch (caught) {
       notify(`Can't install ${example.name}: ${errorText(caught)}`);
+    }
+  }
+
+  // A new version can ask for more permissions: an active mod then turns off until the user turns it on again.
+  async function updateExample(example: ModInfo, installed: ModInfo): Promise<void> {
+    try {
+      const next = await platform.mods.update(example.id);
+      if (activeMods.includes(example.id) && gainsRisk(installed.permissions, next.permissions)) {
+        turnModOff(example.id);
+        notify(`${example.name} is off: the new version asks for more permissions. Turn it on to accept them.`);
+      }
+      await load();
+    } catch (caught) {
+      notify(`Can't update ${example.name}: ${errorText(caught)}`);
     }
   }
 
@@ -293,14 +329,18 @@ export function ModsTab() {
         <section data-testid="mods-examples" className="flex flex-col gap-3">
           <h3 className="text-sm font-medium">Examples</h3>
           <div className="flex flex-col divide-y divide-border rounded-lg border border-border">
-            {examples.map((example) => (
-              <ExampleRow
-                key={example.id}
-                example={example}
-                installed={ids.includes(example.id)}
-                onInstall={() => installExample(example)}
-              />
-            ))}
+            {examples.map((example) => {
+              const installed = mods.find((mod) => mod.id === example.id);
+              return (
+                <ExampleRow
+                  key={example.id}
+                  example={example}
+                  installed={installed}
+                  onInstall={() => installExample(example)}
+                  onUpdate={() => installed !== undefined && setUpdating({ example, installed })}
+                />
+              );
+            })}
           </div>
         </section>
       )}
@@ -347,6 +387,44 @@ export function ModsTab() {
               }}
             >
               Turn on
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={updating !== null}
+        onOpenChange={(open) => {
+          if (!open && !updateBusy) setUpdating(null);
+        }}
+      >
+        <DialogContent data-testid="mod-update-confirm" className="sm:max-w-[440px]">
+          <DialogHeader>
+            <DialogTitle>
+              Update {updating?.example.name} to {updating?.example.version}?
+            </DialogTitle>
+            <DialogDescription>
+              Toko replaces the files of this mod. Your changes to these files go to the folder .old of the mods folder.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" data-testid="mod-update-cancel" disabled={updateBusy} onClick={() => setUpdating(null)}>
+              Cancel
+            </Button>
+            <Button
+              data-testid="mod-update-confirm-ok"
+              disabled={updateBusy}
+              onClick={() => {
+                if (updating === null) return;
+                setUpdateBusy(true);
+                void updateExample(updating.example, updating.installed).finally(() => {
+                  setUpdateBusy(false);
+                  setUpdating(null);
+                });
+              }}
+            >
+              {updateBusy && <Loader2 aria-hidden className="animate-spin" />}
+              Update
             </Button>
           </DialogFooter>
         </DialogContent>

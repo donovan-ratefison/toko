@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { version } from "../../package.json";
 import { agentProject } from "./mobile";
-import { isModId, modEntryUrl, modEventAllowed, modReadyData, modRequestError, parseModMessage } from "./mods";
+import { gainsRisk, isModId, modEntryUrl, modEventAllowed, modReadyData, modRequestError, newerVersion, parseModMessage } from "./mods";
 
 describe("mods: id rule", () => {
   it("accepts lower case letters, digits and dashes, 1 to 64 characters, not a leading dash", () => {
@@ -116,5 +116,26 @@ describe("mods: agent color and project", () => {
     expect(agentProject(null, "toko / agents")).toBe("toko");
     expect(agentProject("/", "toko / agents")).toBe("toko");
     expect(agentProject(null, "")).toBeNull();
+  });
+});
+
+describe("mods: example update", () => {
+  it("newerVersion compares the dot parts as numbers", () => {
+    expect(newerVersion("0.2.2", "0.1.0")).toBe(true);
+    expect(newerVersion("0.10.0", "0.9.9")).toBe(true);
+    expect(newerVersion("1.0", "1.0.0")).toBe(false);
+    expect(newerVersion("1.0.0", "1.0.0")).toBe(false);
+    expect(newerVersion("0.1.0", "0.2.0")).toBe(false);
+    expect(newerVersion("", "0.1.0")).toBe(false);
+    expect(newerVersion("0.1.0", "")).toBe(true);
+    expect(newerVersion("1.x", "0.9")).toBe(true);
+  });
+
+  it("gainsRisk is true only for a new write or network permission", () => {
+    expect(gainsRisk(["read"], ["read", "write"])).toBe(true);
+    expect(gainsRisk(["write"], ["write", "network"])).toBe(true);
+    expect(gainsRisk(["read", "write"], ["write"])).toBe(false);
+    expect(gainsRisk([], ["read"])).toBe(false);
+    expect(gainsRisk([], [])).toBe(false);
   });
 });
