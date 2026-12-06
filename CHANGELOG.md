@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Website: a Mods panel (link Mods in the header, `#mods`) shows the gallery of the example mods. Each card has the preview, the kind, the permissions in plain words, Open in Toko (`toko://mod/install?id=<id>`) and Download. The site build packs `mods/examples` with `scripts/pack-mods.mjs` into `mods/catalog.json` and one `.tokomod` file per mod, with its SHA-256 and size.
+
 ## 0.11.0 (2026-12-05)
 
 ### Added

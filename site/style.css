@@ -158,6 +158,19 @@ html[data-product="toko-el"] .swap > [data-for="toko"] { visibility: hidden; }
 }
 .icon-button .icon { width: 18px; height: 18px; }
 .icon-button:hover { background: var(--muted); }
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: calc(var(--radius) - 2px);
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.nav-link:hover { background: var(--muted); }
 
 /* Body */
 .layout {
@@ -186,7 +199,7 @@ h1 { font-size: 27px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02e
 .steps strong { font-size: 14px; font-weight: 600; }
 .steps span { grid-column: 1 / -1; color: var(--muted-foreground); }
 .facts { display: flex; flex-wrap: wrap; gap: 6px; }
-.facts li {
+.facts li, .mod .kind {
   padding: 1px 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -306,6 +319,48 @@ h2 { font-size: 18px; font-weight: 600; }
 .copy .icon-check, .copy.done .icon-copy { display: none; }
 .copy.done .icon-check { display: block; color: var(--accent); }
 
+/* Mods panel: one card per mod of mods/catalog.json. */
+#mods { scroll-margin-top: calc(var(--header) + var(--gap)); }
+.mods {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mods:empty { display: none; }
+.mod {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+.mod .preview {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-bottom: 1px solid var(--border);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+}
+.mod-body { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 14px 16px 16px; }
+.mod-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mod h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.mod h3 small { font-size: 12px; font-weight: 500; color: var(--muted-foreground); }
+.mod .kind { flex: none; }
+.mod .description { font-size: 14px; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.mod .permissions { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.mod .actions { margin-top: auto; padding-top: 4px; }
+.mod .actions .button { flex: 1 1 auto; justify-content: center; }
+
 /* Footer */
 .footer {
   display: flex;
@@ -321,7 +376,7 @@ h2 { font-size: 18px; font-weight: 600; }
 .footer a:hover { color: var(--foreground); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .button, .icon-button, [role="tab"], .switch button, .asset { transition: background-color 120ms, color 120ms; }
+  .button, .icon-button, .nav-link, [role="tab"], .switch button, .asset { transition: background-color 120ms, color 120ms; }
 }
 
 /* Small screens: one column, normal page scroll. */
@@ -329,12 +384,20 @@ h2 { font-size: 18px; font-weight: 600; }
   :root { --gap: 16px; }
   .topbar { grid-template-columns: auto 1fr auto; }
   .switch { justify-self: center; }
-  .switch button { min-width: 0; padding: 5px 10px; }
+  .topbar { gap: 8px; }
+  .end { gap: 0; }
+  .switch button { min-width: 0; padding: 5px 8px; }
   .brand img { height: 28px; }
+  /* The Mods link shows only its icon. Its text stays for screen readers. */
+  .nav-link { width: 36px; padding: 0; justify-content: center; }
+  .nav-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   h1 { font-size: 26px; }
   .steps { grid-template-columns: minmax(0, 1fr); }
   .steps span { grid-column: auto; }
   .steps li { grid-template-columns: auto auto 1fr; }
+}
+@media (max-width: 399px) {
+  .brand img { height: 24px; }
 }
 
 /* Wide screens: two columns, the window does not scroll. */

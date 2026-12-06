@@ -17,6 +17,7 @@ out=$2
 rm -rf "$out"
 mkdir -p "$out/media/toko" "$out/media/toko-el"
 cp "$site/index.html" "$site/style.css" "$site/app.js" "$out/"
+node "$toko/scripts/pack-mods.mjs" "$toko/mods/examples" "$out/mods"
 
 cp "$toko"/docs/brand/toko-logo-{light,dark}.svg "$out/media/toko/"
 cp "$tokoel"/docs/toko-logo-{light,dark}.svg "$out/media/toko-el/"

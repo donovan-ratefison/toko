@@ -1,7 +1,8 @@
 name: Pages
 
 # The site of Toko and toko.el. The media come from the two repositories at
-# build time; the weekly run takes the new media of toko.el.
+# build time; the weekly run takes the new media of toko.el. The mod catalog
+# comes from mods/examples (scripts/pack-mods.mjs).
 on:
   push:
     branches: [main]
@@ -9,6 +10,8 @@ on:
       - "site/**"
       - "docs/showcase/**"
       - "docs/brand/**"
+      - "mods/examples/**"
+      - "scripts/pack-mods.mjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
   schedule:
