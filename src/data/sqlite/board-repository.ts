@@ -395,6 +395,8 @@ export function createBoardRepository(db: SqlDatabase): BoardCoreQueries {
       ["label", patch.label?.trim()],
       ["color", patch.color],
       ["ai_status", patch.aiStatus],
+      ["from_card_id", patch.fromCardId],
+      ["to_card_id", patch.toCardId],
     ] as const) {
       if (value !== undefined) {
         values.push(value);

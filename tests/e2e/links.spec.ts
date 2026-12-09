@@ -2,8 +2,8 @@
 import type { Page } from "@playwright/test";
 import { cardNode, closeFloatingEditor, createCard, expect, gotoApp, selectCards, test, toastAction } from "./fixtures";
 
-/** Right-clicks the middle of the link path: a detective string sags, so the center of its box is not on the string. */
-async function rightClickLink(page: Page): Promise<void> {
+/** Clicks the middle of the link path: a detective string sags, so the center of its box is not on the string. */
+async function clickLink(page: Page, button: "left" | "right"): Promise<void> {
   const middle = await page
     .getByTestId("link-edge")
     .locator("path.react-flow__edge-path")
@@ -14,7 +14,11 @@ async function rightClickLink(page: Page): Promise<void> {
       if (matrix === null) throw new Error("The link path is not drawn");
       return { x: point.x * matrix.a + point.y * matrix.c + matrix.e, y: point.x * matrix.b + point.y * matrix.d + matrix.f };
     });
-  await page.mouse.click(middle.x, middle.y, { button: "right" });
+  await page.mouse.click(middle.x, middle.y, { button });
+}
+
+async function rightClickLink(page: Page): Promise<void> {
+  await clickLink(page, "right");
 }
 
 async function linkTwoCards(page: Page, first: string, second: string): Promise<void> {
@@ -102,4 +106,35 @@ test("the link menu sets a label in the middle of the string and a color", async
   await page.getByTestId("link-label-input").fill("");
   await page.getByTestId("link-label-save").click();
   await expect(label).toHaveCount(0);
+});
+
+test("a drag from the end dot of a selected link moves this end to another card; Ctrl+Z puts it back", async ({ page }) => {
+  const marker = Date.now();
+  const [first, second, third] = [`End A ${marker}`, `End B ${marker}`, `End C ${marker}`];
+  await gotoApp(page);
+  await linkTwoCards(page, first, second);
+  await createCard(page, third, { x: 650, y: 650 });
+  await closeFloatingEditor(page);
+  const placementOf = (text: string) => cardNode(page, text).evaluate((element) => element.closest(".react-flow__node")?.getAttribute("data-id"));
+  const [a, b, c] = [await placementOf(first), await placementOf(second), await placementOf(third)];
+  // React Flow names the edge by its two nodes.
+  const edge = page.locator(".react-flow__edge");
+  await expect(edge).toHaveAttribute("aria-label", `Edge from ${a} to ${b}`);
+
+  await clickLink(page, "left");
+  const end = page.getByTestId("link-end-to");
+  await expect(end).toBeVisible();
+  await expect(page.getByTestId("link-end-from")).toBeVisible();
+  const from = await end.boundingBox();
+  const to = await cardNode(page, third).boundingBox();
+  if (from === null || to === null) throw new Error("The end dot or the target card is not visible");
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 });
+  await expect(page.getByTestId("link-end-drag")).toBeVisible();
+  await page.mouse.up();
+  await expect(edge).toHaveAttribute("aria-label", `Edge from ${a} to ${c}`);
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(edge).toHaveAttribute("aria-label", `Edge from ${a} to ${b}`);
 });

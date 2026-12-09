@@ -171,6 +171,9 @@ export interface BoardLinkPatch {
   label?: string;
   color?: LinkColor | null;
   aiStatus?: LinkAiStatus | null;
+  /** Moves one end of the link to another card. The caller checks for a loop or a double. */
+  fromCardId?: string;
+  toCardId?: string;
 }
 
 export interface NewPlacementInput {

@@ -9,7 +9,7 @@ import type { BoardLink, LinkColor, LinkStyle } from "@/domain/types";
 
 export function createLinkActions(
   ctx: StoreContext,
-): Pick<AppState, "linkCards" | "setLinkStyle" | "setLinkLabel" | "setLinkColor" | "setEditingLinkLabel" | "deleteLink"> {
+): Pick<AppState, "linkCards" | "setLinkStyle" | "setLinkLabel" | "setLinkColor" | "moveLinkEnd" | "setEditingLinkLabel" | "deleteLink"> {
   async function linkCards(fromCardId: string, toCardId: string): Promise<void> {
     await guard(ctx, async () => {
       const { repos, board } = ctx.get();
@@ -63,6 +63,22 @@ export function createLinkActions(
     return updateLink(linkId, { color }, "Change link color");
   }
 
+  /** A loop or a pair already linked (in either direction, as linkCards) changes nothing. */
+  async function moveLinkEnd(linkId: string, end: "from" | "to", cardId: string): Promise<void> {
+    const link = ctx.get().boardLinks.find((item) => item.id === linkId);
+    if (link === undefined) return;
+    const from = end === "from" ? cardId : link.fromCardId;
+    const to = end === "to" ? cardId : link.toCardId;
+    if (from === to) return;
+    const pair = [from, to];
+    const taken = ctx.get().boardLinks.some((item) => item.id !== linkId && pair.includes(item.fromCardId) && pair.includes(item.toCardId));
+    if (taken) {
+      notify("These cards are already linked.");
+      return;
+    }
+    await updateLink(linkId, end === "from" ? { fromCardId: cardId } : { toCardId: cardId }, "Move link end");
+  }
+
   function setEditingLinkLabel(linkId: string | null): void {
     ctx.set({ editingLinkLabelId: linkId });
   }
@@ -86,5 +102,5 @@ export function createLinkActions(
     });
   }
 
-  return { linkCards, setLinkStyle, setLinkLabel, setLinkColor, setEditingLinkLabel, deleteLink };
+  return { linkCards, setLinkStyle, setLinkLabel, setLinkColor, moveLinkEnd, setEditingLinkLabel, deleteLink };
 }

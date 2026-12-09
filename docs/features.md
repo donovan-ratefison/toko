@@ -27,6 +27,7 @@ The full list of the features of Toko. The [README](../README.md) gives the shor
 
 - Link two cards with a detective string (red string with pins) or an arrow.
 - Give a link a label and a color.
+- Click a link to select it: a dot shows at each end. Drag a dot to another card to move this end of the link. The label and the color stay, and an agent thread follows the link. Undo puts the end back.
 - Paste an image in a card or on the board. Zoom in on it in the image viewer.
 
 ### Library and history

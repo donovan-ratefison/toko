@@ -872,6 +872,9 @@ export interface AppState {
   setLinkLabel(linkId: string, label: string): Promise<void>;
   /** Undoable. null: the color of the style. */
   setLinkColor(linkId: string, color: LinkColor | null): Promise<void>;
+  /** Undoable. Moves one end of the link to another card. Nothing for the same card, a loop or a pair already linked
+   * (toast). The label, color and style stay. */
+  moveLinkEnd(linkId: string, end: "from" | "to", cardId: string): Promise<void>;
   /** Opens (link id) or closes (null) the label dialog. */
   setEditingLinkLabel(linkId: string | null): void;
   /** Undoable. */

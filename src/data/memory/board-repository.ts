@@ -260,6 +260,8 @@ export function createBoardRepository(store: Parameters<typeof createPlacementQu
     if (patch.label !== undefined) link.label = patch.label.trim();
     if (patch.color !== undefined) link.color = patch.color;
     if (patch.aiStatus !== undefined) link.aiStatus = patch.aiStatus;
+    if (patch.fromCardId !== undefined) link.fromCardId = patch.fromCardId;
+    if (patch.toCardId !== undefined) link.toCardId = patch.toCardId;
     return clone(link);
   }
 

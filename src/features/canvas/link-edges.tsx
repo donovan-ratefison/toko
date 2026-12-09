@@ -1,5 +1,5 @@
 // Links drawn between two cards: a clean arrow between the facing sides, or a red detective string with pins.
-import { useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BaseEdge,
   EdgeLabelRenderer,
@@ -7,7 +7,9 @@ import {
   MarkerType,
   Position as Side,
   useInternalNode,
+  useReactFlow,
   type Edge,
+  type EdgeChange,
   type EdgeProps,
   type EdgeTypes,
   type InternalNode,
@@ -123,11 +125,90 @@ function facingSides(a: Rect, b: Rect) {
   };
 }
 
+type LinkEnd = "from" | "to";
+
+/** The placement id under the pointer, as the link handle drop (onConnectEnd), then its card. */
+function cardIdAt(clientX: number, clientY: number): string | undefined {
+  const placementId = document
+    .elementsFromPoint(clientX, clientY)
+    .map((element) => element.closest(".react-flow__node-card")?.getAttribute("data-id"))
+    .find((id) => id !== undefined && id !== null);
+  return useAppStore.getState().placements.find((placement) => placement.id === placementId)?.cardId;
+}
+
+/**
+ * A selected link shows a dot at each drawn end. A drag from a dot to another card moves this end of the link.
+ * A drop outside a card or Escape during the drag changes nothing. The dots sit above the cards, as the detective string.
+ */
+function LinkEnds({ linkId, from, to, selected }: { linkId: string; from: Position; to: Position; selected: boolean }) {
+  const { screenToFlowPosition } = useReactFlow();
+  const [drag, setDrag] = useState<{ end: LinkEnd; at: Position } | null>(null);
+  const dragging = drag !== null;
+  useEffect(() => {
+    if (!dragging) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      // Before the board shortcuts: Escape only stops the drag.
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setDrag(null);
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [dragging]);
+  if (!selected && drag === null) return null;
+  const handle = (end: LinkEnd, at: Position) => (
+    <div
+      key={end}
+      data-testid={`link-end-${end}`}
+      title="Drag to another card to move this end"
+      className="nodrag nopan pointer-events-auto absolute size-3 cursor-crosshair rounded-full border-2 border-background bg-muted-foreground"
+      style={{ transform: `translate(-50%, -50%) translate(${at.x}px, ${at.y}px)`, zIndex: DETECTIVE_Z + 1 }}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.stopPropagation();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        setDrag({ end, at });
+      }}
+      onPointerMove={(event) => {
+        if (drag !== null) setDrag({ end: drag.end, at: screenToFlowPosition({ x: event.clientX, y: event.clientY }) });
+      }}
+      onPointerUp={(event) => {
+        if (drag === null) return;
+        setDrag(null);
+        const cardId = cardIdAt(event.clientX, event.clientY);
+        if (cardId !== undefined) void useAppStore.getState().moveLinkEnd(linkId, drag.end, cardId);
+      }}
+      onPointerCancel={() => setDrag(null)}
+    />
+  );
+  const fixed = drag?.end === "from" ? to : from;
+  return (
+    <EdgeLabelRenderer>
+      {handle("from", from)}
+      {handle("to", to)}
+      {drag !== null && (
+        <svg
+          data-testid="link-end-drag"
+          aria-hidden
+          width={1}
+          height={1}
+          className="pointer-events-none absolute left-0 top-0 overflow-visible"
+          style={{ zIndex: DETECTIVE_Z + 1 }}
+        >
+          <line x1={fixed.x} y1={fixed.y} x2={drag.at.x} y2={drag.at.y} stroke="var(--muted-foreground)" strokeWidth={1.5} />
+        </svg>
+      )}
+    </EdgeLabelRenderer>
+  );
+}
+
 function ArrowEdge({ id, source, target, markerEnd, selected, data }: EdgeProps<LinkFlowEdge>) {
   const a = nodeRect(useInternalNode(source));
   const b = nodeRect(useInternalNode(target));
   if (a === null || b === null || data === undefined) return null;
-  const [path, labelX, labelY] = getBezierPath(facingSides(a, b));
+  const sides = facingSides(a, b);
+  const [path, labelX, labelY] = getBezierPath(sides);
   // While the answer streams, the pending yellow wins over the green of a created link.
   const ai = data.pending ? { stroke: "#eab308", dasharray: "6 6" } : (aiStyleOf(data.link) ?? replyStyleOf(data.link, data.reply));
   return (
@@ -143,6 +224,12 @@ function ArrowEdge({ id, source, target, markerEnd, selected, data }: EdgeProps<
         }}
       />
       <LinkLabel link={data.link} at={{ x: labelX, y: labelY }} zIndex={0} aiStroke={ai?.stroke} />
+      <LinkEnds
+        linkId={data.link.id}
+        from={{ x: sides.sourceX, y: sides.sourceY }}
+        to={{ x: sides.targetX, y: sides.targetY }}
+        selected={selected ?? false}
+      />
     </g>
   );
 }
@@ -190,6 +277,7 @@ function DetectiveEdge({ id, source, target, selected, data }: EdgeProps<LinkFlo
         </svg>
       </EdgeLabelRenderer>
       <LinkLabel link={data.link} at={middle} zIndex={DETECTIVE_Z} />
+      <LinkEnds linkId={data.link.id} from={from} to={to} selected={selected ?? false} />
     </g>
   );
 }
@@ -197,8 +285,22 @@ function DetectiveEdge({ id, source, target, selected, data }: EdgeProps<LinkFlo
 export const edgeTypes: EdgeTypes = { arrow: ArrowEdge, detective: DetectiveEdge };
 
 /** One edge per link whose two cards are shown on the board. The edges stay under the cards; detective strings draw their string above.
- * A card hidden in a collapsed stack gives its end to the stack node; the links inside a stack and the doubles go. */
-export function useLinkEdges(): LinkFlowEdge[] {
+ * A card hidden in a collapsed stack gives its end to the stack node; the links inside a stack and the doubles go.
+ * React Flow selects one link on click (it shows the end dots) and clears the selection on a click on the pane or a card. */
+export function useLinkEdges(): { edges: LinkFlowEdge[]; onEdgesChange: (changes: EdgeChange[]) => void } {
+  const edges = useBoardLinkEdges();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const onEdgesChange = useCallback((changes: EdgeChange[]) => {
+    for (const change of changes) {
+      if (change.type !== "select") continue;
+      setSelectedId((current) => (change.selected ? change.id : current === change.id ? null : current));
+    }
+  }, []);
+  const shown = useMemo(() => edges.map((edge) => (edge.id === selectedId ? { ...edge, selected: true } : edge)), [edges, selectedId]);
+  return { edges: shown, onEdgesChange };
+}
+
+function useBoardLinkEdges(): LinkFlowEdge[] {
   const links = useAppStore((state) => state.boardLinks);
   const placements = useAppStore((state) => state.placements);
   const cards = useAppStore((state) => state.cards);

@@ -188,7 +188,7 @@ export function CanvasFlow({ menus }: { menus: CanvasMenus }) {
   const onPaneClick = usePaneClick();
   const { nodes, onNodesChange } = useFlowNodes(extras, highlight);
   const handleNodesChange = useSelectChanges(onNodesChange);
-  const edges = useLinkEdges();
+  const { edges, onEdgesChange } = useLinkEdges();
   useFitHighlightMatches(highlight);
   // Matched cards wear the lens color on the minimap (change board-highlight). Empty string
   // keeps the default fill for every other node.
@@ -218,6 +218,7 @@ export function CanvasFlow({ menus }: { menus: CanvasMenus }) {
           onNodesChange={handleNodesChange}
           nodeTypes={nodeTypes}
           edges={edges}
+          onEdgesChange={onEdgesChange}
           edgeTypes={edgeTypes}
           onConnectEnd={onConnectEnd}
           onEdgeContextMenu={menus.onEdgeContextMenu}

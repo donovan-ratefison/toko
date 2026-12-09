@@ -57,6 +57,18 @@ export function describeBoardLinksContract(ctx: ContractContext): void {
       }
     });
 
+    it("updateBoardLink moves the from end and the to end to other cards and keeps the other values", async () => {
+      const { repos, board, a, b } = await seed();
+      const c = await makeCard(repos, "C");
+      const link = await repos.boards.createBoardLink({ boardId: board.id, fromCardId: a.id, toCardId: b.id, style: "arrow" });
+      await repos.boards.updateBoardLink(link.id, { label: "next", color: "teal" });
+      const moved = await repos.boards.updateBoardLink(link.id, { toCardId: c.id });
+      expect(moved).toEqual({ ...link, label: "next", color: "teal", toCardId: c.id });
+      const both = await repos.boards.updateBoardLink(link.id, { fromCardId: c.id, toCardId: a.id });
+      expect(both).toMatchObject({ fromCardId: c.id, toCardId: a.id, label: "next" });
+      expect(await repos.boards.listBoardLinks(board.id)).toEqual([both]);
+    });
+
     it("deleteCard removes the board links of the card and restoreSnapshot brings them back", async () => {
       const { repos, board, a, b } = await seed();
       const link = await repos.boards.createBoardLink({ boardId: board.id, fromCardId: a.id, toCardId: b.id, style: "detective" });
