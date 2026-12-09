@@ -89,6 +89,8 @@ test("Cancel undoes the changes of the edit and closes the floating editor", asy
   // A new edit: close the editor of the new card, then open the card again (double-click) and pop it out.
   await page.getByTestId("inspector-close").click();
   await expect(page.getByTestId("inspector").getByTestId("card-editor")).toHaveCount(0);
+  // The edit session ends 50 ms after the last editor closes (SESSION_END_WAIT_MS): an open before keeps the session.
+  await page.waitForTimeout(200);
   await cardNode(page, marker).dblclick();
   await expect(page.getByTestId("inspector").getByTestId("card-editor")).toBeVisible();
   await page.getByTestId("inspector-popout").click();
