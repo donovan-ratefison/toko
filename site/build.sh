@@ -24,7 +24,7 @@ cp "$tokoel"/docs/toko-logo-{light,dark}.svg "$out/media/toko-el/"
 
 cp "$toko"/docs/showcase/{send-to-agent,threads,board,search}.mp4 "$out/media/toko/"
 cp "$tokoel/docs/toko.mp4" "$out/media/toko-el/"
-for name in choices review plan links thread emacs; do
+for name in choices review plan links thread emacs text; do
   ffmpeg -nostdin -loglevel error -y -i "$tokoel/docs/$name.gif" \
     -movflags +faststart -pix_fmt yuv420p \
     -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -an "$out/media/toko-el/$name.mp4"
