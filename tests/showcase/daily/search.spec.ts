@@ -3,10 +3,10 @@
 // the app stays in English.
 import { cardNode, expect, test } from "../../e2e/fixtures";
 import { click, moveTo, point, type } from "../human";
-import { boardItem, film, prepare, stage } from "./film";
+import { boardItem, film, prepare, stage, type StageBoard } from "./film";
 
 interface Script {
-  boards: { name: string; cards: string[] }[];
+  boards: StageBoard[];
   start: string;
   query: string;
   found: string;
@@ -18,6 +18,7 @@ const SCRIPTS: Record<"en" | "fr", Script> = {
     boards: [
       {
         name: "Trade show March",
+        background: "blueprint",
         cards: [
           "Trade show budget\nBooth: 4,200 €\nPrinting: 650 €\nTravel: 1,100 €\nTotal: 5,950 €",
           "Booth design\nTwo roll-ups, one screen, the demo on a loop.",
@@ -35,6 +36,7 @@ const SCRIPTS: Record<"en" | "fr", Script> = {
       },
       {
         name: "Client follow-up",
+        background: "notebook",
         cards: [
           "Call Rabe & Co back\nAsk about the signed quote.",
           "Invoice 2026-118\nSent on December 2. Due on January 2.",
@@ -59,6 +61,7 @@ const SCRIPTS: Record<"en" | "fr", Script> = {
     boards: [
       {
         name: "Salon pro mars",
+        background: "blueprint",
         cards: [
           "Budget du salon\nStand : 4 200 €\nImpression : 650 €\nDéplacements : 1 100 €\nTotal : 5 950 €",
           "Design du stand\nDeux kakémonos, un écran, la démo en boucle.",
@@ -76,6 +79,7 @@ const SCRIPTS: Record<"en" | "fr", Script> = {
       },
       {
         name: "Suivi clients",
+        background: "notebook",
         cards: [
           "Rappeler Rabe & Cie\nDemander le devis signé.",
           "Facture 2026-118\nEnvoyée le 2 décembre. Échéance le 2 janvier.",

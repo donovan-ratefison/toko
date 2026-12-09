@@ -9,20 +9,24 @@ import { addPointer } from "../human";
 export const FPS = 30;
 
 /** Rule of the videos: the light Bamboo theme, never the default black and white. Only the features of a daily use. */
+export const DAILY_FEATURES = { robots: false, planner: false, mods: false, widget: false, day: true, stats: false };
 const SETTINGS = {
   theme: "light",
   colorTheme: "bamboo",
-  features: { robots: false, planner: false, mods: false, widget: false, day: true, stats: false },
+  features: DAILY_FEATURES,
   herdr: { enabled: false, direct: { enabled: false }, hc: { enabled: false } },
 };
 
-/** The pointer and the settings of the videos, before the first page loads. */
-export async function prepare(page: Page): Promise<void> {
+/**
+ * The pointer and the settings of the videos, before the first page loads. extra replaces top-level settings, for
+ * example { features: { ...DAILY_FEATURES, robots: true } } or { herdr: { enabled: false, direct: { enabled: true }, hc: { enabled: false } } }.
+ */
+export async function prepare(page: Page, extra: Record<string, unknown> = {}): Promise<void> {
   await addPointer(page);
   await page.addInitScript((settings) => {
     // The page of the app loads once in a video: these settings replace the ones of playwright.config.ts.
     if (location.pathname === "/") localStorage.setItem("toko-settings", JSON.stringify(settings));
-  }, SETTINGS);
+  }, { ...SETTINGS, ...extra });
 }
 
 // The splash of the videos is the splash of the app launch, at the same speed: the run of public/splash.html, then the
@@ -57,17 +61,44 @@ export async function calm(page: Page): Promise<void> {
 }
 
 /**
- * Loads the app with only the boards of the story (4 cards at most on each), then opens the start board. The board
- * and the tags of the starting data go, so the sidebar shows only the story.
+ * A board of the story. The first line of a card is its title. spots: the points of the double-clicks (default: a
+ * 2 x 2 grid, so 4 cards at most). background: the board background that suits the project (Toko setting of the
+ * board): "blueprint" (squares) for a plan or a build, "notebook" (lines) for notes and writing, "dots" for ideas.
  */
-export async function stage(page: Page, boards: { name: string; cards: string[] }[], start: string): Promise<void> {
+export interface StageBoard {
+  name: string;
+  cards: string[];
+  spots?: { x: number; y: number }[];
+  background?: "dots" | "blueprint" | "notebook";
+}
+
+const BACKGROUND_LABELS = { dots: "Dots", blueprint: "Blueprint", notebook: "Notebook" };
+
+/** Sets the background of the open board with its settings dialog (right-click on the board > Board settings). */
+export async function setBoardBackground(page: Page, background: keyof typeof BACKGROUND_LABELS): Promise<void> {
+  await page.locator(".react-flow__pane").click({ button: "right", position: { x: 40, y: 40 } });
+  await page.getByTestId("menu-board-settings").click();
+  await expect(page.getByTestId("board-settings-dialog")).toBeVisible();
+  await page.getByTestId("board-settings-background").click();
+  await page.getByRole("option", { name: BACKGROUND_LABELS[background], exact: true }).click();
+  await page.getByTestId("board-settings-save").click();
+  await expect(page.getByTestId("board-settings-dialog")).toBeHidden();
+  await expect(page.locator("[data-background]")).toHaveAttribute("data-background", background);
+}
+
+/**
+ * Loads the app with only the boards of the story, then opens the start board. The board and the tags of the
+ * starting data go, so the sidebar shows only the story.
+ */
+export async function stage(page: Page, boards: StageBoard[], start: string): Promise<void> {
   await gotoApp(page);
   for (const board of boards) {
     await page.getByTestId("new-board-button").click();
     await page.getByTestId("new-board-input").fill(board.name);
     await page.getByTestId("create-board").click();
     await expect(page.getByTestId("board-switcher")).toContainText(board.name);
-    for (const [i, text] of board.cards.entries()) await createCard(page, text, SPOTS[i]);
+    if (board.background !== undefined) await setBoardBackground(page, board.background);
+    for (const [i, text] of board.cards.entries()) await createCard(page, text, (board.spots ?? SPOTS)[i]);
     await calm(page);
   }
   const templates = page.locator("div[data-board-id]").filter({ hasText: "Prompt templates" });

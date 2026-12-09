@@ -1,13 +1,13 @@
-// Daily use video S6.2 "My data stays with me": an HR manager on a train, with no network, writes the notes of an
+// Daily use video S6.2 "My data stays with me": an HR manager at the office, during an internet cut, writes the notes of an
 // annual review, saves them and finds last year's review. The browser is really offline during the clip. The person
 // talks to a colleague next to them. One test for each language: the cards and the subtitles are in that language.
 import type { Page } from "@playwright/test";
 import { cardNode, expect, test } from "../../e2e/fixtures";
 import { click, doubleClick, moveTo, point, type } from "../human";
-import { film, prepare, stage } from "./film";
+import { film, prepare, stage, type StageBoard } from "./film";
 
 interface Script {
-  boards: { name: string; cards: string[] }[];
+  boards: StageBoard[];
   offline: string;
   note: string;
   query: string;
@@ -20,6 +20,7 @@ const SCRIPTS: Record<"en" | "fr", Script> = {
     boards: [
       {
         name: "Annual reviews 2026",
+        background: "notebook",
         cards: [
           "Review Soa\nStrengths: careful work, happy clients.\n2027 goal: train a junior.",
           "Review Hery\nGoals reached at 90 %.\nWants to go part time.",
@@ -40,7 +41,7 @@ const SCRIPTS: Record<"en" | "fr", Script> = {
     query: "Fanja",
     found: "Review Fanja 2025",
     lines: [
-      "Still no network on this train.",
+      "The internet is down again.",
       "Never mind, I'll prepare Fanja's review anyway.",
       "I take my notes, same as always.",
       "And it's saved. No internet needed.",
@@ -54,6 +55,7 @@ const SCRIPTS: Record<"en" | "fr", Script> = {
     boards: [
       {
         name: "Entretiens annuels 2026",
+        background: "notebook",
         cards: [
           "Entretien Soa\nPoints forts : rigueur, clients contents.\nObjectif 2027 : former un junior.",
           "Entretien Hery\nObjectifs atteints à 90 %.\nSouhaite passer à temps partiel.",
@@ -74,7 +76,7 @@ const SCRIPTS: Record<"en" | "fr", Script> = {
     query: "Fanja",
     found: "Entretien Fanja 2025",
     lines: [
-      "Encore pas de réseau dans ce train.",
+      "Encore une coupure d'internet.",
       "Pas grave, je prépare quand même l'entretien de Fanja.",
       "Je prends mes notes, comme d'habitude.",
       "Et c'est enregistré. Sans internet.",
@@ -127,8 +129,8 @@ for (const lang of ["en", "fr"] as const) {
     await page.waitForTimeout(500);
 
     marks.start();
-    const [train, prepareReview, notes, saved, lastYear, found, server, relief] = script.lines;
-    await marks.say(page, train);
+    const [cut, prepareReview, notes, saved, lastYear, found, server, relief] = script.lines;
+    await marks.say(page, cut);
     await moveTo(page, 760, 80);
     await page.waitForTimeout(1200);
     await marks.say(page, prepareReview);
