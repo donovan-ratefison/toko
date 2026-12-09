@@ -6,6 +6,10 @@
 
 - A send shows `Sending...` at once. The card shows a `Sending...` row in place of its Send button or its older send, until Toko stores the send (the read of the screen and the copy of the files to Herdr take some seconds). The same goes for the follow-up button of the floating editor, the command field of the output window, the chat of a mod and the start guide.
 
+### Fixed
+
+- The `Send to <agent>` button of a follow-up card stays in the card: a long agent name is cut with `...`. Before, the button went past the edge of a narrow card.
+
 ## 0.12.1 (2026-12-06)
 
 ### Added

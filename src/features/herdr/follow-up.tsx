@@ -78,13 +78,14 @@ export async function sendFollowUp(cardId: string, send: CardSend | null): Promi
 }
 
 /** "Send to <kind> · <name>", or "Send to agent" when the agent is gone, or "Hand off..." for a hand-off card.
- * One line, the name truncates. */
+ * One line, the name truncates: shrink replaces the shrink-0 of Button, else a long name pushes the button out of
+ * the card. */
 export function FollowUpButton({ followUp, className, ...props }: { followUp: FollowUp } & ComponentProps<typeof Button>) {
   const { send, gone, handoff, sending } = followUp;
   const who = send === null ? "agent" : paneTitle(send.agent ?? "agent", send.paneLabel);
   if (sending) {
     return (
-      <Button size="xs" data-testid="follow-up-send" data-sending {...props} disabled className={cn("min-w-0 max-w-full", className)}>
+      <Button size="xs" data-testid="follow-up-send" data-sending {...props} disabled className={cn("min-w-0 max-w-full shrink", className)}>
         <Loader2 aria-hidden className="motion-safe:animate-spin" />
         <span className="min-w-0 truncate">Sending...</span>
       </Button>
@@ -93,7 +94,7 @@ export function FollowUpButton({ followUp, className, ...props }: { followUp: Fo
   if (handoff) {
     const title = send === null ? "Send this card to an agent." : `Send this card to an agent other than ${who}.`;
     return (
-      <Button size="xs" data-testid="follow-up-send" data-handoff title={title} {...props} className={cn("min-w-0 max-w-full", className)}>
+      <Button size="xs" data-testid="follow-up-send" data-handoff title={title} {...props} className={cn("min-w-0 max-w-full shrink", className)}>
         <Forward aria-hidden />
         <span className="min-w-0 truncate">Hand off...</span>
       </Button>
@@ -106,7 +107,7 @@ export function FollowUpButton({ followUp, className, ...props }: { followUp: Fo
       data-gone={gone || undefined}
       title={gone ? `${who} is no longer available. Pick another agent.` : `Send this card to ${who}.`}
       {...props}
-      className={cn("min-w-0 max-w-full", className)}
+      className={cn("min-w-0 max-w-full shrink", className)}
     >
       <Send aria-hidden />
       <span className="min-w-0 truncate">{gone ? "Send to agent" : `Send to ${who}`}</span>
