@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.12.2 (2026-12-09)
+
 ### Changed
 
 - A send shows `Sending...` at once. The card shows a `Sending...` row in place of its Send button or its older send, until Toko stores the send (the read of the screen and the copy of the files to Herdr take some seconds). The same goes for the follow-up button of the floating editor, the command field of the output window, the chat of a mod and the start guide.
