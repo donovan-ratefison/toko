@@ -6,6 +6,7 @@ import base from "./playwright.config";
 export default defineConfig({
   ...base,
   testDir: "tests/showcase",
+  testIgnore: "daily/**",
   outputDir: "test-results/showcase",
   workers: 1,
   timeout: 120_000,
