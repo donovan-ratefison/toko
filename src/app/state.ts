@@ -257,6 +257,8 @@ export interface Settings {
   librarySort: LibrarySort;
   /** At the first start of the day, the cards of the ephemeral board are detached from it (change ephemeral-board). */
   sweepEphemeral: boolean;
+  /** A click on the empty board background closes the floating editors and the terminal previews. */
+  boardClickClosesWindows: boolean;
   /** Local day (YYYY-MM-DD) of the last sweep. Null: no sweep ran yet. */
   lastSweepDay: string | null;
   /** Local day (YYYY-MM-DD) of the last board rules pass. Null: no pass ran yet (change board-rules). */
@@ -821,6 +823,10 @@ export interface AppState {
   /** Adds a floating editor; the other floating editors stay open. */
   openFloating(cardId: string): void;
   closeFloating(cardId: string): void;
+  /** Click on the empty board background: closes all floating editors (as closeFloating) and all terminal previews,
+   * then shows a toast with the count. The inspector, the dialogs and the mod chat stay. Does nothing when
+   * settings.boardClickClosesWindows is false. */
+  closeAroundBoard(): void;
   /** Writes again the last card body that failed to save. */
   retrySave(): Promise<void>;
   /** Resolves when the body writes started so far are done. The desktop window waits for it before it closes. */

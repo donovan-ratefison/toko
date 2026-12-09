@@ -14,6 +14,7 @@ The full list of the features of Toko. The [README](../README.md) gives the shor
 
 - Create a card with a double-click. Edit it with a rich text editor (Markdown in and out).
 - Quick note (`Ctrl+Shift+N`, or the note button right of the search field of the top bar): Toko adds an empty card to the Inbox and opens it in a floating editor, on the page you are on. When you close the editor of a quick note with no text and no image, Toko deletes the card.
+- Click the empty board background to close the floating editors and the terminal previews. A toast tells how many windows closed. The text of the editors stays saved. The inspector, the dialogs and the chat of a mod stay open. Turn it off in **Settings > General > Board**.
 - Group cards in frames with an automatic grid. Tidy up the free cards in one click.
 - Keep the same note on several boards, send a card to another board, or copy it.
 - Zoom out to see only the titles.

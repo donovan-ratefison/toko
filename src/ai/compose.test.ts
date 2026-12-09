@@ -33,6 +33,7 @@ const SETTINGS: Settings = {
   allowedModels: [],
   librarySort: "updated",
   sweepEphemeral: true,
+  boardClickClosesWindows: true,
   lastSweepDay: null,
   lastRulesDay: null,
   herdr: DEFAULT_HERDR_SETTINGS,

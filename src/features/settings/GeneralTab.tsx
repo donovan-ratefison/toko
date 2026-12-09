@@ -1,5 +1,5 @@
-// General tab of the settings page: copy options (design 3.3), the ephemeral board sweep, and the send options of the
-// agents (Direct agents, Herdr and Herdr 2), shown when one of them is on in Settings > Features.
+// General tab of the settings page: copy options (design 3.3), the ephemeral board sweep, the board click, and the
+// send options of the agents (Direct agents, Herdr and Herdr 2), shown when one of them is on in Settings > Features.
 import type { CopyFormat } from "@/app/state";
 import { EPHEMERAL_BOARD_NAME } from "@/domain/ephemeral";
 import { useAppStore } from "@/app/store";
@@ -77,6 +77,26 @@ export function GeneralTab() {
           data-testid="setting-sweep-ephemeral"
           checked={settings.sweepEphemeral}
           onCheckedChange={(checked) => setSettings({ sweepEphemeral: checked })}
+        />
+      </div>
+
+      <div>
+        <h2 className="text-sm font-medium">Board</h2>
+        <p className="text-xs text-muted-foreground">What a click on the board does.</p>
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <Label htmlFor="setting-board-click-closes">Click on the board background closes the floating windows</Label>
+          <p id="setting-board-click-closes-description" className="text-xs text-muted-foreground">
+            Closes the floating editors and the terminal previews. The text stays saved.
+          </p>
+        </div>
+        <Switch
+          id="setting-board-click-closes"
+          data-testid="setting-board-click-closes"
+          aria-describedby="setting-board-click-closes-description"
+          checked={settings.boardClickClosesWindows}
+          onCheckedChange={(checked) => setSettings({ boardClickClosesWindows: checked })}
         />
       </div>
 

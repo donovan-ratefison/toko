@@ -47,6 +47,7 @@ type NavigationActions = Pick<
   | "cancelDelete"
   | "openFloating"
   | "closeFloating"
+  | "closeAroundBoard"
   | "setRenamingFrame"
   | "setLibraryFilter"
   | "setSettingsSection"
@@ -223,6 +224,17 @@ export function createNavigationActions(ctx: StoreContext): NavigationActions {
     closeFloating: (cardId: string) => {
       ctx.set({ floatingCardIds: ctx.get().floatingCardIds.filter((id) => id !== cardId) });
       void dropEmptyQuickNote(ctx, cardId);
+    },
+    // No wait for the body writes: the editor writes its last change when it loses the focus or unmounts
+    // (CardEditor bindFlush), and dropEmptyQuickNote waits for them before it deletes.
+    closeAroundBoard: () => {
+      const state = ctx.get();
+      if (!state.settings.boardClickClosesWindows) return;
+      const { floatingCardIds, terminalPreviews } = state;
+      for (const cardId of floatingCardIds) state.closeFloating(cardId);
+      for (const preview of terminalPreviews) state.closeTerminalPreview(preview.id);
+      const count = floatingCardIds.length + terminalPreviews.length;
+      if (count > 0) notify(count === 1 ? "Closed 1 window" : `Closed ${count} windows`);
     },
     setRenamingFrame: (frameId: string | null) => ctx.set({ renamingFrameId: frameId }),
     setLibraryFilter,

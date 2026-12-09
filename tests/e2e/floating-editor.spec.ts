@@ -64,3 +64,20 @@ test("a floating window takes the background color of its card", async ({ page }
   await page.getByTestId("inspector-popout").click();
   await expect(page.getByTestId("floating-editor")).toHaveClass(/surface-green/);
 });
+
+test("a click on the board background closes the floating editor and keeps its text", async ({ page }) => {
+  const marker = `Closed by board ${Date.now()}`;
+  await gotoApp(page);
+  await createCard(page, marker, { x: 500, y: 250 });
+  await page.getByTestId("inspector-popout").click();
+  const floating = page.getByTestId("floating-editor");
+  await expect(floating).toBeVisible();
+  await floating.getByTestId("card-editor").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type(" typed before the click");
+  // No wait for the 400 ms debounce: the editor writes its last change on blur and on unmount.
+  await page.locator(".react-flow__pane").click({ position: { x: 40, y: 40 } });
+  await expect(floating).toBeHidden();
+  await expect(page.getByText("Closed 1 window")).toBeVisible();
+  await expect(cardNode(page, marker)).toContainText("typed before the click");
+});

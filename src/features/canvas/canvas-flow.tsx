@@ -185,6 +185,7 @@ export function CanvasFlow({ menus }: { menus: CanvasMenus }) {
   const extras = useMemo(() => ({ draggedIds, liveRects }), [draggedIds, liveRects]);
   const highlight = useBoardHighlight();
   const robotsOn = useAppStore((s) => featureOn(s, "robots"));
+  const closeAroundBoard = useAppStore((s) => s.closeAroundBoard);
   const { nodes, onNodesChange } = useFlowNodes(extras, highlight);
   const handleNodesChange = useSelectChanges(onNodesChange);
   const edges = useLinkEdges();
@@ -226,6 +227,9 @@ export function CanvasFlow({ menus }: { menus: CanvasMenus }) {
           onNodeDoubleClick={onNodeDoubleClick}
           onNodeContextMenu={menus.onNodeContextMenu}
           onPaneContextMenu={menus.onPaneContextMenu}
+          // React Flow sends no pane click after a pan (d3-zoom clickDistance) or a selection box, and only for a click
+          // on the pane itself: a card, a frame, an edge or a menu sends none.
+          onPaneClick={closeAroundBoard}
           {...FLOW_OPTIONS}
         >
           <BoardBackground />

@@ -81,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
   allowedModels: [],
   librarySort: "updated",
   sweepEphemeral: true,
+  boardClickClosesWindows: true,
   lastSweepDay: null,
   lastRulesDay: null,
   herdr: DEFAULT_HERDR_SETTINGS,
@@ -460,6 +461,10 @@ export function loadSettings(): Settings {
     librarySort: oneOf(record.librarySort, LIBRARY_SORTS, DEFAULT_SETTINGS.librarySort),
     sweepEphemeral:
       typeof record.sweepEphemeral === "boolean" ? record.sweepEphemeral : DEFAULT_SETTINGS.sweepEphemeral,
+    boardClickClosesWindows:
+      typeof record.boardClickClosesWindows === "boolean"
+        ? record.boardClickClosesWindows
+        : DEFAULT_SETTINGS.boardClickClosesWindows,
     lastSweepDay: typeof record.lastSweepDay === "string" ? record.lastSweepDay : null,
     lastRulesDay: typeof record.lastRulesDay === "string" ? record.lastRulesDay : null,
     herdr: herdrSettingsOf(record.herdr),

@@ -320,6 +320,7 @@ describe("platform storage", () => {
       allowedModels: ["m/one"],
       librarySort: "rating",
       sweepEphemeral: true,
+      boardClickClosesWindows: false,
       lastSweepDay: "2026-09-22",
       lastRulesDay: "2026-09-22",
       herdr: {
