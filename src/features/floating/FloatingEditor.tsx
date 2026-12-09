@@ -176,7 +176,7 @@ function FloatingWindow({
       zIndex={zIndex}
       // A follow-up card: Ctrl+Enter sends. Capture: the editor would add a line break first.
       onKeyDownCapture={
-        followUp === null
+        followUp === null || followUp.sending
           ? undefined
           : (event) => {
               if (!isSendKey(event)) return;

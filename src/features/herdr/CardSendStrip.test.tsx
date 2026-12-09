@@ -79,6 +79,7 @@ beforeEach(() => {
     takeScreenReply: vi.fn(async () => {}),
     herdrAwaitingFile: [],
     herdrReplyReady: [],
+    herdrStarts: {},
     useReplyFile: vi.fn(async () => {}),
     openCard: vi.fn(async () => {}),
     openReply: vi.fn(),
@@ -125,6 +126,23 @@ function press(testId: string): void {
 }
 
 describe("CardSendStrip", () => {
+  it("a started send shows Sending... at once, in place of the older send, until the send is stored", () => {
+    useAppStore.setState({ herdrStarts: { c1: { error: null } } });
+    render(send({ status: "replied" }));
+    expect(find("card-send-starting")?.textContent).toBe("Sending...");
+    expect(find("card-send-strip")).toBeNull();
+    act(() => useAppStore.setState({ herdrStarts: {} }));
+    expect(find("card-send-starting")).toBeNull();
+    expect(find("card-send-strip")).not.toBeNull();
+  });
+
+  it("a failed start shows the older send again", () => {
+    useAppStore.setState({ herdrStarts: { c1: { error: "Herdr is not reachable." } } });
+    render(send({ status: "replied" }));
+    expect(find("card-send-starting")).toBeNull();
+    expect(find("card-send-strip")).not.toBeNull();
+  });
+
   it("waiting for reply.md (H44): the state, Stop waiting and Use screen reply", () => {
     useAppStore.setState({ herdrAwaitingFile: ["s1"] });
     render(send({}));

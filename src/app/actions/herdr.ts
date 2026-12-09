@@ -2134,8 +2134,10 @@ export function createHerdrActions(ctx: StoreContext): Pick<AppState, HerdrActio
     else await startSend(cardId, hostId, paneId, options.replyCard, { text, names: templateNames(request) }, options.clearFirst, options.notifyNtfy, directOptions);
   }
 
+  /** herdrStarts has the card from the click: the card shows Sending... until the send is stored. */
   function sendCardToAgent(cardId: string, hostId: string, paneId: string): Promise<void> {
-    return guard(ctx, () => startSend(cardId, hostId, paneId));
+    setStart(cardId, null);
+    return trackedSend(cardId, true, () => startSend(cardId, hostId, paneId));
   }
 
   function runCardInTerminal(cardId: string, hostId: string, paneId: string): Promise<void> {

@@ -2,7 +2,7 @@
 // floating editor. A hand-off card is any card with an arrow "handoff" to it: from an agent reply, or from the
 // newest card of a stack (Hand off conversation, change card-stacks).
 import type { ComponentProps } from "react";
-import { Forward, Send } from "lucide-react";
+import { Forward, Loader2, Send } from "lucide-react";
 import { notify } from "@/app/notify";
 import { useAppStore } from "@/app/store";
 import type { CardSend } from "@/domain/herdr";
@@ -22,6 +22,8 @@ export interface FollowUp {
   gone: boolean;
   /** A hand-off card (arrow "handoff"): the send goes to another agent. */
   handoff: boolean;
+  /** The send of the card started and is not stored yet (herdrStarts). */
+  sending: boolean;
 }
 
 /** True when an arrow labelled "handoff" goes to the card. */
@@ -36,7 +38,14 @@ export function useFollowUp(cardId: string): FollowUp | null {
   const send = useAppStore((state) => followUpSendOf(state.boardLinks, state.cardSendsByPane, cardId));
   const gone = useAppStore((state) => send !== null && findPane(state.herdrHosts[send.hostId], send.paneId) === null);
   const handoff = useAppStore((state) => isHandoffCard(state.boardLinks, cardId));
-  return !available || sent || (send === null && !handoff) ? null : { send, gone, handoff };
+  const sending = useSendStarting(cardId);
+  return !available || sent || (send === null && !handoff) ? null : { send, gone, handoff, sending };
+}
+
+/** True from the click on Send until the send is stored: the read of the screen and the copy of the files to Herdr
+ * take some seconds. False after an error (the toast tells it). */
+export function useSendStarting(cardId: string): boolean {
+  return useAppStore((state) => state.herdrStarts[cardId]?.error === null);
 }
 
 /** Resolves when no card body write is in progress. */
@@ -71,8 +80,16 @@ export async function sendFollowUp(cardId: string, send: CardSend | null): Promi
 /** "Send to <kind> · <name>", or "Send to agent" when the agent is gone, or "Hand off..." for a hand-off card.
  * One line, the name truncates. */
 export function FollowUpButton({ followUp, className, ...props }: { followUp: FollowUp } & ComponentProps<typeof Button>) {
-  const { send, gone, handoff } = followUp;
+  const { send, gone, handoff, sending } = followUp;
   const who = send === null ? "agent" : paneTitle(send.agent ?? "agent", send.paneLabel);
+  if (sending) {
+    return (
+      <Button size="xs" data-testid="follow-up-send" data-sending {...props} disabled className={cn("min-w-0 max-w-full", className)}>
+        <Loader2 aria-hidden className="motion-safe:animate-spin" />
+        <span className="min-w-0 truncate">Sending...</span>
+      </Button>
+    );
+  }
   if (handoff) {
     const title = send === null ? "Send this card to an agent." : `Send this card to an agent other than ${who}.`;
     return (

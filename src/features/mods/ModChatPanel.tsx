@@ -238,7 +238,7 @@ export function ModChatPanel({ chat, visible }: { chat: ModChat; visible: boolea
 
   async function sendCard(id: string): Promise<void> {
     setPickOpen(false);
-    setNotice(null);
+    setNotice({ text: "Sending...", error: false });
     try {
       await store().queueCardOnAgent(id, hostId, paneId);
       setNotice({ text: "Card queued.", error: false });

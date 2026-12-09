@@ -1,7 +1,7 @@
 // One floating terminal preview (change herdr-integration, design 5.3): the live output of a pane, or the saved
 // reply of a send. An agent has the Agent actions menu and a command field (change herdr-agent-actions, H50, H52).
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { ChevronRight, CornerDownLeft, Copy, Ellipsis, ExternalLink, SquareTerminal, X } from "lucide-react";
+import { ChevronRight, CornerDownLeft, Copy, Ellipsis, ExternalLink, Loader2, SquareTerminal, X } from "lucide-react";
 import { useAppStore } from "@/app/store";
 import { errorText } from "@/app/context";
 import { notify } from "@/app/notify";
@@ -146,12 +146,14 @@ function CommandField({
   onSent(text: string): void;
 }) {
   const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
   const label = terminal ? `Run in ${name}` : blocked ? `Answer ${name}` : `Message ${name}`;
   const placeholder = terminal ? `${label}: git status, pnpm test` : blocked ? label : `${label}: /model opus, /clear, yes`;
   const send = (event: FormEvent) => {
     event.preventDefault();
     const sent = text;
     if (sent.trim() === "") return;
+    setSending(true);
     useAppStore
       .getState()
       .sendAgentText(hostId, paneId, sent)
@@ -162,7 +164,8 @@ function CommandField({
           setText((current) => (current === sent ? "" : current));
         },
         (reason: unknown) => notify(errorText(reason)),
-      );
+      )
+      .finally(() => setSending(false));
   };
   return (
     <form onSubmit={send} className="flex shrink-0 items-center gap-2 border-t border-border px-3 py-1.5">
@@ -182,7 +185,7 @@ function CommandField({
         autoComplete="off"
         className="h-7 min-w-0 flex-1 bg-transparent font-mono text-xs outline-none placeholder:font-sans placeholder:text-muted-foreground"
       />
-      <span className="shrink-0 whitespace-nowrap text-[11px] text-muted-foreground">Enter to send</span>
+      <span className="shrink-0 whitespace-nowrap text-[11px] text-muted-foreground">{sending ? "Sending..." : "Enter to send"}</span>
       <Button
         type="submit"
         variant="ghost"
@@ -191,7 +194,7 @@ function CommandField({
         aria-label="Send"
         data-testid="terminal-preview-command-send"
       >
-        <CornerDownLeft aria-hidden className="size-3.5" />
+        {sending ? <Loader2 aria-hidden className="size-3.5 motion-safe:animate-spin" /> : <CornerDownLeft aria-hidden className="size-3.5" />}
       </Button>
     </form>
   );

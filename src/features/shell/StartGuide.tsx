@@ -384,7 +384,7 @@ function CardStep({ agent }: { agent: DirectAgent | undefined }) {
         ) : (
           agent !== undefined && (
             <Button type="button" data-testid="start-guide-send" disabled={running} onClick={() => void send()} autoFocus>
-              Send to {agent.name}
+              {running ? "Sending..." : `Send to ${agent.name}`}
             </Button>
           )
         )}

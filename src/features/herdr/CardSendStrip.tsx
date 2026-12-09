@@ -16,6 +16,7 @@ import {
   FileCheck,
   Forward,
   Link,
+  Loader2,
   MessageSquareText,
   Monitor,
   Reply,
@@ -47,7 +48,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/ui/popover";
 import { Switch } from "@/ui/switch";
 import { StatusDot } from "./status";
 import { useAgentColor } from "./agent-color";
-import { FollowUpButton, sendFollowUp, useFollowUp } from "./follow-up";
+import { FollowUpButton, sendFollowUp, useFollowUp, useSendStarting } from "./follow-up";
 import { useHerdrAvailable } from "./use-herdr-available";
 
 /** The event never reaches the React Flow node: no drag, no pan, no selection, no editor on double click. */
@@ -555,6 +556,16 @@ export function CardSendStrip({ cardId }: { cardId: string }) {
   const [confirmScreen, setConfirmScreen] = useState(false);
   // H56: from the live pane of the send (null when it is gone or the host is not live).
   const recovery = useAppStore((state) => (send === undefined || !enabled ? null : recoveryOf(send, findPane(state.herdrHosts[send.hostId], send.paneId))));
+  // A new send of the card started: this row shows at once, until the send is stored and the strip shows it.
+  const starting = useSendStarting(cardId);
+  if (starting) {
+    return (
+      <div data-testid="card-send-starting" role="status" className={ROW_CLASS}>
+        <Loader2 aria-hidden className="size-3 shrink-0 motion-safe:animate-spin" />
+        <span>Sending...</span>
+      </div>
+    );
+  }
   if (send === undefined) {
     return (
       <>
