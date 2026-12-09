@@ -1,5 +1,5 @@
 // Double-click handlers of the canvas: focus a card, create one on the pane (design 8.2).
-import { useCallback, useEffect, type MouseEvent as ReactMouseEvent } from "react";
+import { useCallback, useEffect, useRef, type MouseEvent as ReactMouseEvent } from "react";
 import { useReactFlow, type NodeMouseHandler } from "@xyflow/react";
 import { useAppStore } from "@/app/store";
 import { selectedCardIds } from "@/app/selectors";
@@ -24,6 +24,22 @@ export function useNodeDoubleClick(): NodeMouseHandler<BoardFlowNode> {
     },
     [],
   );
+}
+
+/** The wait for the second click of a double-click on the pane. ponytail: fixed value, the system double-click time
+ * can be longer; a slower double-click closes the windows and creates the card. */
+const DOUBLE_CLICK_MS = 400;
+
+/** A single click on the pane closes the windows around the board (closeAroundBoard) after the double-click wait.
+ * The second click of a double-click (a new card) cancels it: the new card keeps the open windows. */
+export function usePaneClick(): (event: ReactMouseEvent) => void {
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return useCallback((event: ReactMouseEvent) => {
+    clearTimeout(timer.current);
+    if (event.detail > 1) return;
+    timer.current = setTimeout(() => useAppStore.getState().closeAroundBoard(), DOUBLE_CLICK_MS);
+  }, []);
 }
 
 /** Double-click on the pane only: a node double-click must not create a card. */

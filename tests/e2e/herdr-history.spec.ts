@@ -130,8 +130,8 @@ test.describe("Herdr history and finish notification", () => {
     await preview.getByTestId("agent-history-filter-all").click();
     await expect(rows).toHaveCount(2);
 
-    // The reply card link opens the reply card.
-    await clearSelection(page);
+    // The reply card link opens the reply card. Escape only: a click on the board would close the preview.
+    await page.keyboard.press("Escape");
     await repliedRow.getByTestId("agent-history-reply-link").click();
     await expect(selectedCard(page)).toContainText("Reply from impl-invoice");
 

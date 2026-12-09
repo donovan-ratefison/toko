@@ -86,10 +86,10 @@ test("Cancel undoes the changes of the edit and closes the floating editor", asy
   const marker = `Cancelled edit ${Date.now()}`;
   await gotoApp(page);
   await createCard(page, marker, { x: 500, y: 250 });
-  // A new edit: close the editor of the new card, then open the card again and pop it out.
+  // A new edit: close the editor of the new card, then open the card again (double-click) and pop it out.
   await page.getByTestId("inspector-close").click();
   await expect(page.getByTestId("inspector").getByTestId("card-editor")).toHaveCount(0);
-  await cardNode(page, marker).click();
+  await cardNode(page, marker).dblclick();
   await expect(page.getByTestId("inspector").getByTestId("card-editor")).toBeVisible();
   await page.getByTestId("inspector-popout").click();
   const floating = page.getByTestId("floating-editor");
