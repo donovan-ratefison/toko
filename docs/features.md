@@ -14,6 +14,7 @@ The full list of the features of Toko. The [README](../README.md) gives the shor
 
 - Create a card with a double-click. Edit it with a rich text editor (Markdown in and out).
 - Quick note (`Ctrl+Shift+N`, or the note button right of the search field of the top bar): Toko adds an empty card to the Inbox and opens it in a floating editor, on the page you are on. When you close the editor of a quick note with no text and no image, Toko deletes the card.
+- When the card changed since the floating editor opened, the editor shows **Cancel** at the bottom. After you confirm **Undo changes**, the card gets back its title and text from the open of the editor, and the editor closes. Undo on the board gets the changes back.
 - Click the empty board background to close the floating editors and the terminal previews. A toast tells how many windows closed. The text of the editors stays saved. The inspector, the dialogs and the chat of a mod stay open. Turn it off in **Settings > General > Board**.
 - Group cards in frames with an automatic grid. Tidy up the free cards in one click.
 - Keep the same note on several boards, send a card to another board, or copy it.
@@ -31,7 +32,7 @@ The full list of the features of Toko. The [README](../README.md) gives the shor
 ### Library and history
 
 - Find any prompt with full text search (SQLite FTS5), on every board.
-- See the revision history of a card as a tree. Compare and restore a revision.
+- See the revision history of a card as a tree. Compare and restore a revision. One edit gives one revision: from the open of the editor to its close, all saves update the same revision. The first save of an edit also keeps the text from before the edit in the history.
 - Undo and redo every change on the board.
 - Export all data to a JSON file, and import it again.
 

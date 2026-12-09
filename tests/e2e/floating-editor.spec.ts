@@ -81,3 +81,31 @@ test("a click on the board background closes the floating editor and keeps its t
   await expect(page.getByText("Closed 1 window")).toBeVisible();
   await expect(cardNode(page, marker)).toContainText("typed before the click");
 });
+
+test("Cancel undoes the changes of the edit and closes the floating editor", async ({ page }) => {
+  const marker = `Cancelled edit ${Date.now()}`;
+  await gotoApp(page);
+  await createCard(page, marker, { x: 500, y: 250 });
+  // A new edit: close the editor of the new card, then open the card again and pop it out.
+  await page.getByTestId("inspector-close").click();
+  await expect(page.getByTestId("inspector").getByTestId("card-editor")).toHaveCount(0);
+  await cardNode(page, marker).click();
+  await expect(page.getByTestId("inspector").getByTestId("card-editor")).toBeVisible();
+  await page.getByTestId("inspector-popout").click();
+  const floating = page.getByTestId("floating-editor");
+  await expect(floating).toBeVisible();
+  await expect(floating.getByTestId("floating-cancel")).toHaveCount(0);
+
+  await floating.getByTestId("card-editor").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type(" typed then cancelled");
+  // Cancel shows once the save of the change is done (debounce 400 ms).
+  await floating.getByTestId("floating-cancel").click();
+  const dialog = page.getByTestId("floating-cancel-dialog");
+  await expect(dialog).toContainText("Undo the changes of this edit?");
+  await dialog.getByTestId("floating-cancel-confirm").click();
+
+  await expect(floating).toBeHidden();
+  await expect(cardNode(page, marker)).toBeVisible();
+  await expect(cardNode(page, marker)).not.toContainText("typed then cancelled");
+});

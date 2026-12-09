@@ -19,7 +19,7 @@ test("restores an older revision from the tree and shows the restore node", asyn
   await page.keyboard.type(second);
   await page.waitForTimeout(2500);
 
-  // A save within 5 minutes merges into the same revision: the tree stays at 1 node.
+  // The same edit (the editor stayed open) updates the same revision: the tree stays at 1 node.
   await page.getByTestId("tab-history").click();
   await expect(page.getByTestId("revision-node")).toHaveCount(1);
   const node = page.getByTestId("revision-node").last();
@@ -34,7 +34,7 @@ test("restores an older revision from the tree and shows the restore node", asyn
   await expect(editor).toContainText(first);
   await expect(editor).toContainText(second);
 
-  // Edit again: the restore and the new edit join the tree as further nodes.
+  // Edit again (a new edit: the History tab closed the editor): the restore and the new edit join the tree as further nodes.
   await editor.click();
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");

@@ -93,6 +93,7 @@ function initialData(): DataState {
     floatingSideBySide: null,
     quickNoteIds: [],
     lastEdit: null,
+    editOpenings: {},
     runningTimer: null,
     cardTimeEpoch: 0,
     navEntries: [],

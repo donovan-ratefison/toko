@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
 import { CornerUpLeft, Reply, X } from "lucide-react";
 import { useAppStore } from "@/app/store";
+import { changedSinceOpening } from "@/domain/card";
 import { cn } from "@/lib/utils";
 import { cardSurfaceClass } from "@/features/canvas/card-surface";
 import { InStackChip } from "@/features/canvas/InStackChip";
@@ -14,6 +15,7 @@ import { FollowUpButton, sendFollowUp, useFollowUp } from "@/features/herdr/foll
 import { useCardDetails } from "@/features/inspector/use-card-details";
 import { isAgentReply } from "@/herdr/queue";
 import { Button } from "@/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog";
 import type { CardImage } from "@/domain/types";
 import type { FloatingSize } from "@/platform/storage";
 import { FLOATING_MARGIN as MARGIN, FloatingFrame, clampPosition } from "./FloatingFrame";
@@ -41,21 +43,21 @@ export function FloatingEditor() {
   const order = [...raised.filter((id) => cardIds.includes(id)), ...cardIds.filter((id) => !raised.includes(id))];
   return (
     <>
-      {cardIds.map((cardId, slot) => (
-        <FloatingWindow
-          key={cardId}
-          cardId={cardId}
-          slot={slot}
-          side={sideBySide?.left === cardId ? "left" : sideBySide?.right === cardId ? "right" : null}
-          inFocus={focusOpen}
-          zIndex={
-            focusOpen
-              ? Z_FOCUS_BASE + order.indexOf(cardId)
-              : Math.min(Z_BASE + order.indexOf(cardId), Z_MAX)
-          }
-          onRaise={raise}
-        />
-      ))}
+        {cardIds.map((cardId, slot) => (
+          <FloatingWindow
+            key={cardId}
+            cardId={cardId}
+            slot={slot}
+            side={sideBySide?.left === cardId ? "left" : sideBySide?.right === cardId ? "right" : null}
+            inFocus={focusOpen}
+            zIndex={
+              focusOpen
+                ? Z_FOCUS_BASE + order.indexOf(cardId)
+                : Math.min(Z_BASE + order.indexOf(cardId), Z_MAX)
+            }
+            onRaise={raise}
+          />
+        ))}
     </>
   );
 }
@@ -162,84 +164,125 @@ function FloatingWindow({
   const inspectorWidth = useAppStore((s) => s.settings.inspectorWidth);
   const agentColor = useCardAgentColor(cardId);
   const followUp = useFollowUp(cardId);
+  const opening = useAppStore((s) => s.editOpenings[cardId]);
+  const cancelEdit = useAppStore((s) => s.cancelEdit);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const changed = opening !== undefined && card !== undefined && changedSinceOpening(opening, card);
   useCloseWhenGone(cardId);
 
   return (
-    <FloatingFrame
-      role="dialog"
-      aria-label="Floating editor"
-      data-testid="floating-editor"
-      defaultSize={DEFAULT_SIZE}
-      minSize={MIN_SIZE}
-      sizeKey="editor"
-      initialPosition={(size) => initialPosition(slot, side, inFocus, inspectorWidth, size)}
-      zIndex={zIndex}
-      // A follow-up card: Ctrl+Enter sends. Capture: the editor would add a line break first.
-      onKeyDownCapture={
-        followUp === null || followUp.sending
-          ? undefined
-          : (event) => {
-              if (!isSendKey(event)) return;
-              event.preventDefault();
-              event.stopPropagation();
-              void sendFollowUp(cardId, followUp.send);
-            }
-      }
-      onRaise={() => onRaise(cardId)}
-      // Same background as the card on the canvas: its color, else the color of its agent, else the plain card background.
-      className={cn("rounded-lg border border-border shadow-lg", cardSurfaceClass(card?.color ?? agentColor))}
-      handleTestId="floating-handle"
-      handleClassName="h-10 gap-1 border-b border-border px-3"
-      header={
-        <>
-          {details !== null && isAgentReply(details.summary.tags) && (
-            <Reply aria-hidden data-testid="floating-reply-icon" className="size-3 shrink-0 text-muted-foreground" />
-          )}
-          <p className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">
-            {card === undefined ? "Loading..." : card.title === "" ? "Untitled" : card.title}
-          </p>
-          <InStackChip cardId={cardId} />
-          {!inFocus && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 gap-1 px-2 text-xs"
-              data-testid="floating-back"
-              // openCard selects the card: its inspector opens and this window closes (one editor per card). No
-              // closeFloating: the close of a quick note would delete it when it is empty.
-              onClick={() => void openCard(cardId)}
-            >
-              <CornerUpLeft aria-hidden className="size-3.5" />
-              Back to card
+    <>
+      <FloatingFrame
+        role="dialog"
+        aria-label="Floating editor"
+        data-testid="floating-editor"
+        defaultSize={DEFAULT_SIZE}
+        minSize={MIN_SIZE}
+        sizeKey="editor"
+        initialPosition={(size) => initialPosition(slot, side, inFocus, inspectorWidth, size)}
+        zIndex={zIndex}
+        // A follow-up card: Ctrl+Enter sends. Capture: the editor would add a line break first.
+        onKeyDownCapture={
+          followUp === null || followUp.sending
+            ? undefined
+            : (event) => {
+                if (!isSendKey(event)) return;
+                event.preventDefault();
+                event.stopPropagation();
+                void sendFollowUp(cardId, followUp.send);
+              }
+        }
+        onRaise={() => onRaise(cardId)}
+        // Same background as the card on the canvas: its color, else the color of its agent, else the plain card background.
+        className={cn("rounded-lg border border-border shadow-lg", cardSurfaceClass(card?.color ?? agentColor))}
+        handleTestId="floating-handle"
+        handleClassName="h-10 gap-1 border-b border-border px-3"
+        header={
+          <>
+            {details !== null && isAgentReply(details.summary.tags) && (
+              <Reply aria-hidden data-testid="floating-reply-icon" className="size-3 shrink-0 text-muted-foreground" />
+            )}
+            <p className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">
+              {card === undefined ? "Loading..." : card.title === "" ? "Untitled" : card.title}
+            </p>
+            <InStackChip cardId={cardId} />
+            {!inFocus && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 gap-1 px-2 text-xs"
+                data-testid="floating-back"
+                // openCard selects the card: its inspector opens and this window closes (one editor per card). No
+                // closeFloating: the close of a quick note would delete it when it is empty.
+                onClick={() => void openCard(cardId)}
+              >
+                <CornerUpLeft aria-hidden className="size-3.5" />
+                Back to card
+              </Button>
+            )}
+          </>
+        }
+        maximizeClassName="size-7"
+        headerEnd={
+          <Button variant="ghost" size="icon" className="size-7" aria-label="Close floating editor" data-testid="floating-close" onClick={() => closeFloating(cardId)}>
+            <X />
+          </Button>
+        }
+      >
+        {card !== undefined && (
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+            <CardEditor
+              key={`${card.id}:${editorEpoch}`}
+              card={card}
+              toolbar={false}
+              onChange={(bodyDoc, bodyMd) => updateCardBody(card.id, bodyDoc, bodyMd)}
+            />
+          </div>
+        )}
+        {/* useCardDetails reads the images again at each data change. */}
+        <FloatingImages images={details?.images ?? NO_IMAGES} />
+        {(followUp !== null || changed) && (
+          <div data-testid="floating-follow-up" className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-3 py-2">
+            {followUp !== null && <Kbd className="shrink-0">Ctrl Enter</Kbd>}
+            {changed && (
+              <Button
+                variant="ghost"
+                size="xs"
+                data-testid="floating-cancel"
+                title="Undo the changes of this edit and close the editor"
+                onClick={() => setConfirmCancel(true)}
+              >
+                Cancel
+              </Button>
+            )}
+            {followUp !== null && <FollowUpButton followUp={followUp} onClick={() => void sendFollowUp(cardId, followUp.send)} />}
+          </div>
+        )}
+      </FloatingFrame>
+      {/* Outside the frame: its key and pointer handlers (Ctrl+Enter sends) must not see the events of the dialog.
+          z-[70]: above the windows in focus mode (Z_FOCUS_BASE). */}
+      <Dialog open={confirmCancel} onOpenChange={setConfirmCancel}>
+        <DialogContent className="z-[70] sm:max-w-[440px]" data-testid="floating-cancel-dialog">
+          <DialogHeader>
+            <DialogTitle>Undo the changes of this edit?</DialogTitle>
+            <DialogDescription>The card gets back the title and the text it had when this editor opened. You can undo this.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" data-testid="floating-cancel-keep" onClick={() => setConfirmCancel(false)}>
+              Keep editing
             </Button>
-          )}
-        </>
-      }
-      maximizeClassName="size-7"
-      headerEnd={
-        <Button variant="ghost" size="icon" className="size-7" aria-label="Close floating editor" data-testid="floating-close" onClick={() => closeFloating(cardId)}>
-          <X />
-        </Button>
-      }
-    >
-      {card !== undefined && (
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-          <CardEditor
-            key={`${card.id}:${editorEpoch}`}
-            card={card}
-            toolbar={false}
-            onChange={(bodyDoc, bodyMd) => updateCardBody(card.id, bodyDoc, bodyMd)}
-          />
-        </div>
-      )}
-      {/* useCardDetails reads the images again at each data change. */}
-      <FloatingImages images={details?.images ?? NO_IMAGES} />
-      {followUp !== null && (
-        <div data-testid="floating-follow-up" className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-3 py-2">
-          <Kbd className="shrink-0">Ctrl Enter</Kbd>
-          <FollowUpButton followUp={followUp} onClick={() => void sendFollowUp(cardId, followUp.send)} />
-        </div>
-      )}
-    </FloatingFrame>
+            <Button
+              data-testid="floating-cancel-confirm"
+              onClick={() => {
+                setConfirmCancel(false);
+                void cancelEdit(cardId);
+              }}
+            >
+              Undo changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

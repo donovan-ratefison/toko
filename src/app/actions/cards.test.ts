@@ -176,6 +176,107 @@ describe("card edit actions", () => {
   });
 });
 
+describe("edit sessions", () => {
+  beforeEach(() => {
+    vi.mocked(toast).mockClear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("all saves of one session go into one revision, even after 5 minutes", async () => {
+    vi.useFakeTimers();
+    const { store, repos } = await makeApp();
+    const card = await seedCard(repos, "Start");
+    const start = await repos.cards.createRevision(card.id, "manual");
+    // StrictMode mounts two times: the session survives a quick close and open.
+    store.getState().beginEdit(card.id);
+    store.getState().endEdit(card.id);
+    store.getState().beginEdit(card.id);
+    await store.getState().updateCardBody(card.id, doc("One"), "One");
+    await vi.advanceTimersByTimeAsync(3000);
+    await store.getState().updateCardBody(card.id, doc("Two"), "Two");
+    await vi.advanceTimersByTimeAsync(6 * 60 * 1000);
+    await store.getState().updateCardBody(card.id, doc("Three"), "Three");
+    await vi.advanceTimersByTimeAsync(2000);
+    const revisions = await repos.cards.listRevisions(card.id);
+    expect(revisions).toHaveLength(2);
+    expect(revisions[0]).toMatchObject({ bodyMd: "Three", source: "manual", parentId: start.id });
+  });
+
+  it("the first save of a session keeps the start text when the card has no revision", async () => {
+    vi.useFakeTimers();
+    const { store, repos } = await makeApp();
+    const card = await seedCard(repos, "Start");
+    store.getState().beginEdit(card.id);
+    await store.getState().updateCardBody(card.id, doc("Edited"), "Edited");
+    await vi.advanceTimersByTimeAsync(2000);
+    const revisions = await repos.cards.listRevisions(card.id);
+    expect(revisions).toHaveLength(2);
+    expect(revisions[1]).toMatchObject({ bodyMd: "Start", source: "manual" });
+    expect(revisions[0]).toMatchObject({ bodyMd: "Edited", source: "manual", parentId: revisions[1].id });
+  });
+
+  it("the first save of a new empty card keeps no empty revision", async () => {
+    vi.useFakeTimers();
+    const { store, repos } = await makeApp();
+    const card = await seedCard(repos, "");
+    store.getState().beginEdit(card.id);
+    await store.getState().updateCardBody(card.id, doc("Typed"), "Typed");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect((await repos.cards.listRevisions(card.id)).map((revision) => revision.bodyMd)).toEqual(["Typed"]);
+  });
+
+  it("two sessions within 5 minutes give two revisions", async () => {
+    vi.useFakeTimers();
+    const { store, repos } = await makeApp();
+    const card = await seedCard(repos, "Start");
+    await repos.cards.createRevision(card.id, "manual");
+    store.getState().beginEdit(card.id);
+    await store.getState().updateCardBody(card.id, doc("First edit"), "First edit");
+    store.getState().endEdit(card.id);
+    // The revision that waits after the close still follows the session rule.
+    await vi.advanceTimersByTimeAsync(2000);
+    store.getState().beginEdit(card.id);
+    await store.getState().updateCardBody(card.id, doc("Second edit"), "Second edit");
+    await vi.advanceTimersByTimeAsync(2000);
+    const revisions = await repos.cards.listRevisions(card.id);
+    expect(revisions.map((revision) => revision.bodyMd)).toEqual(["Second edit", "First edit", "Start"]);
+  });
+
+  it("cancelEdit puts back the start title and text, closes the editor, and undo gets the edit back", async () => {
+    vi.useFakeTimers();
+    const { store, repos } = await makeApp();
+    const card = await seedCard(repos, "Start text");
+    store.getState().openFloating(card.id);
+    store.getState().beginEdit(card.id);
+    await store.getState().updateCardBody(card.id, doc("Edited text"), "Edited text");
+    await store.getState().setCardTitle(card.id, "Manual title");
+    // Less than 2 s: the revision of the edit still waits when the user cancels.
+    await vi.advanceTimersByTimeAsync(500);
+    await store.getState().cancelEdit(card.id);
+    expect(await repos.cards.get(card.id)).toMatchObject({ bodyMd: "Start text", title: "Start text", titleIsAuto: true });
+    expect(store.getState().floatingCardIds).not.toContain(card.id);
+    await store.getState().undo();
+    expect(await repos.cards.get(card.id)).toMatchObject({ bodyMd: "Edited text", title: "Manual title", titleIsAuto: false });
+    // No late revision replaces the edit text with the start text.
+    await vi.advanceTimersByTimeAsync(2000);
+    expect((await repos.cards.listRevisions(card.id)).map((revision) => revision.bodyMd)).toEqual(["Edited text", "Start text"]);
+  });
+
+  it("cancelEdit without a change only closes the editor", async () => {
+    const { store, repos } = await makeApp();
+    const card = await seedCard(repos, "Start text");
+    store.getState().openFloating(card.id);
+    store.getState().beginEdit(card.id);
+    await store.getState().cancelEdit(card.id);
+    expect(store.getState().floatingCardIds).not.toContain(card.id);
+    expect(store.getState().canUndo).toBe(false);
+    expect((await repos.cards.get(card.id))?.bodyMd).toBe("Start text");
+  });
+});
+
 describe("compactAllRevisions", () => {
   afterEach(() => {
     vi.useRealTimers();

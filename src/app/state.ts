@@ -151,6 +151,9 @@ export const DEFAULT_LIBRARY_FILTER: LibraryFilter = {
   showArchived: false,
 };
 
+/** The card at the start of an edit session (see beginEdit). */
+export type EditOpening = Pick<Card, "title" | "titleIsAuto" | "bodyDoc" | "bodyMd">;
+
 export type View = "board" | "library" | "day" | "threads" | "kpi" | "notifications" | "settings" | "shift";
 
 /** The features that the user can turn off in Settings > Features (change feature-switches). A feature that is off has
@@ -470,6 +473,8 @@ export interface AppState {
   quickNoteIds: string[];
   /** The last card typed in and when (ms): a recent edit floats when the user leaves the page. */
   lastEdit: { cardId: string; at: number } | null;
+  /** The card as it was when its editor opened (beginEdit), per card id. Memory only. */
+  editOpenings: Record<string, EditOpening>;
   /** The manual timer that runs (change card-time), or null. One timer at most for the whole app. */
   runningTimer: CardTimeRow | null;
   /** +1 after a change of the card time rows. The time views reload their queries. */
@@ -829,6 +834,14 @@ export interface AppState {
   closeAroundBoard(): void;
   /** Writes again the last card body that failed to save. */
   retrySave(): Promise<void>;
+  /** An editor of the card opens. The first one starts the edit session: it keeps the card as it is (editOpenings).
+   * During a session, all saves of the card go into one revision. A count per card: two editors share one session. */
+  beginEdit(cardId: string): void;
+  /** An editor of the card closes. The last one ends the session. A pending revision still gets written. */
+  endEdit(cardId: string): void;
+  /** Undoable ("Undo edit"). Puts back the title and the body of the session start, then closes the floating editor.
+   * Without a change since the start, it only closes the floating editor. */
+  cancelEdit(cardId: string): Promise<void>;
   /** Resolves when the body writes started so far are done. The desktop window waits for it before it closes. */
   whenBodiesSaved(): Promise<void>;
 

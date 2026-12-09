@@ -5,6 +5,8 @@
 ### Added
 
 - A click on the empty board background closes the floating editors and the terminal previews, as in toko.el. A toast shows `Closed 1 window` or `Closed N windows`. The text of the editors stays saved. A pan or a selection box closes nothing. Turn it off in Settings > General > Board.
+- One edit gives one revision in the history of a card, as in toko.el. From the open of an editor to its close, all saves update the same revision, also after 5 minutes. The first save of an edit keeps the text from before the edit in the history. Two edits give two revisions. Writes from outside an editor (Threads, mods, robots) keep the 5 minute rule.
+- The floating editor shows `Cancel` at the bottom when the card changed since the editor opened. `Undo changes` in the confirmation puts back the title and the text from the open of the editor and closes the editor. `Keep editing` keeps the editor open. Undo on the board gets the changes back.
 
 ## 0.12.2 (2026-12-09)
 

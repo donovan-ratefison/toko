@@ -76,6 +76,17 @@ function useSuggestionPlugins(editor: Editor | null, cardId: string): void {
   }, [editor, cardId]);
 }
 
+// The edit session of the card lasts while an editor of the card shows: one revision per edit, and the
+// floating editor can put back the start state (beginEdit, endEdit, cancelEdit).
+function useEditSession(cardId: string): void {
+  const beginEdit = useAppStore((s) => s.beginEdit);
+  const endEdit = useAppStore((s) => s.endEdit);
+  useEffect(() => {
+    beginEdit(cardId);
+    return () => endEdit(cardId);
+  }, [cardId, beginEdit, endEdit]);
+}
+
 // Focus requests from the shell: Enter on a card, focus mode open.
 function useFocusRequest(editor: Editor | null): void {
   useEffect(() => {
@@ -171,6 +182,7 @@ export function CardEditor({ card, onChange, variant = "inspector", toolbar = tr
 
   useSuggestionPlugins(editor, card.id);
   useFocusRequest(editor);
+  useEditSession(card.id);
 
   return (
     <>

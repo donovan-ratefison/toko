@@ -1,7 +1,7 @@
-// Revisions: save after 2 s idle with a 5 min merge window, tree diff on first click, restore on second click, undo (O6, feedback-1 design 5.5).
+// Revisions: save after 2 s idle, one revision per edit, tree diff on first click, restore on second click, undo (O6, feedback-1 design 5.5).
 import { createCard, expect, gotoApp, test } from "./fixtures";
 
-test("merges rapid saves into one revision, diffs it and restores it from the tree", async ({ page }) => {
+test("gives one revision per edit, diffs it and restores it from the tree", async ({ page }) => {
   const marker = Date.now();
   const first = `First draft ${marker}`;
   const second = `Second line ${marker}`;
@@ -14,7 +14,7 @@ test("merges rapid saves into one revision, diffs it and restores it from the tr
   await page.getByTestId("tab-history").click();
   await expect(page.getByTestId("revision-node")).toHaveCount(1);
 
-  // Back to the editor, add a second paragraph at the end.
+  // Back to the editor (a new edit: the History tab closed the editor), add a second paragraph at the end.
   await page.getByTestId("tab-editor").click();
   const editor = page.getByTestId("card-editor");
   await editor.click();
@@ -23,9 +23,9 @@ test("merges rapid saves into one revision, diffs it and restores it from the tr
   await page.keyboard.type(second);
   await page.waitForTimeout(2500);
 
-  // A save within 5 minutes merges into the same revision: the tree stays at 1 node.
+  // A new edit gives a new revision, even within 5 minutes: 2 nodes.
   await page.getByTestId("tab-history").click();
-  await expect(page.getByTestId("revision-node")).toHaveCount(1);
+  await expect(page.getByTestId("revision-node")).toHaveCount(2);
 
   // A restore splits the tree, so the next edit opens a new node instead of merging.
   const node = page.getByTestId("revision-node").last();
@@ -41,8 +41,8 @@ test("merges rapid saves into one revision, diffs it and restores it from the tr
   await page.waitForTimeout(2500);
 
   await page.getByTestId("tab-history").click();
-  // The merged revision, the restore revision and the new edit: 3 nodes.
-  await expect(page.getByTestId("revision-node")).toHaveCount(3);
+  // The two edits, the restore revision and the new edit: 4 nodes.
+  await expect(page.getByTestId("revision-node")).toHaveCount(4);
 
   // First click on the oldest node shows its diff and the restore hint.
   const oldest = page.getByTestId("revision-node").last();
@@ -58,8 +58,9 @@ test("merges rapid saves into one revision, diffs it and restores it from the tr
   await oldest.click();
   await expect(page.getByText("Revision restored")).toBeVisible();
   await page.getByTestId("tab-editor").click();
+  // The oldest node is the first edit: it has the first line only.
   await expect(editor).toContainText(first);
-  await expect(editor).toContainText(second);
+  await expect(editor).not.toContainText(second);
   await expect(editor).not.toContainText(third);
 
   // Ctrl+Z reverts the restore (design 5.4).

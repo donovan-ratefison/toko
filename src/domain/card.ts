@@ -123,3 +123,8 @@ export function wordCount(bodyMd: string): number {
 export function isImageDataUrl(value: string): boolean {
   return /^data:image\/[\w.+-]+;base64,/i.test(value);
 }
+
+/** True when the title or the text of the card differs from the start of the edit session. */
+export function changedSinceOpening(opening: Pick<Card, "title" | "bodyMd">, card: Pick<Card, "title" | "bodyMd">): boolean {
+  return card.title !== opening.title || card.bodyMd !== opening.bodyMd;
+}
