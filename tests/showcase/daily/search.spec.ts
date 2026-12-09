@@ -1,10 +1,9 @@
 // Daily use video S4.1 "Two minutes before the meeting": find a note in all the boards with the search. The person
 // talks to a colleague next to them. One test for each language: the cards and the subtitles are in that language,
 // the app stays in English.
-import type { Page } from "@playwright/test";
-import { cardNode, createCard, expect, gotoApp, test } from "../../e2e/fixtures";
+import { cardNode, expect, test } from "../../e2e/fixtures";
 import { click, moveTo, point, type } from "../human";
-import { film, prepare } from "./film";
+import { boardItem, film, prepare, stage } from "./film";
 
 interface Script {
   boards: { name: string; cards: string[] }[];
@@ -99,45 +98,6 @@ const SCRIPTS: Record<"en" | "fr", Script> = {
   },
 };
 
-// Points of the double-clicks that create the cards: a 2 x 2 grid near the center of the board.
-const SPOTS = [
-  { x: 520, y: 220 },
-  { x: 880, y: 220 },
-  { x: 520, y: 470 },
-  { x: 880, y: 470 },
-];
-
-const boardItem = (page: Page, name: string) => page.locator("div[data-board-id]").filter({ hasText: name }).getByTestId("board-item");
-
-/** Deletes a board of the starting data and its cards, so the sidebar shows only the boards and tags of the story. */
-async function deleteBoard(page: Page, name: string): Promise<void> {
-  const wrapper = page.locator("div[data-board-id]").filter({ hasText: name });
-  await wrapper.getByTestId("board-item").hover();
-  await wrapper.getByTestId("board-actions").click();
-  await page.getByTestId("board-delete").click();
-  await page.getByTestId("board-delete-with-cards").click();
-  await page.getByTestId("board-delete-confirm").click();
-  await expect(wrapper).toHaveCount(0);
-}
-
-async function deleteTag(page: Page, name: string): Promise<void> {
-  const wrapper = page.locator("div[data-tag-id]").filter({ hasText: name });
-  await wrapper.hover();
-  await wrapper.getByTestId("tag-actions").click();
-  await page.getByTestId("tag-delete").click();
-  await expect(wrapper).toHaveCount(0);
-}
-
-async function calm(page: Page): Promise<void> {
-  await page.keyboard.press("Escape");
-  const close = page.getByTestId("inspector-close");
-  if (await close.isVisible()) await close.click();
-  await page.locator(".react-flow__pane").click({ position: { x: 30, y: 400 } });
-  await page.mouse.move(1100, 700);
-  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 20_000 });
-  await page.waitForTimeout(600);
-}
-
 test.beforeEach(async ({ page }) => {
   await prepare(page);
 });
@@ -148,20 +108,7 @@ for (const lang of ["en", "fr"] as const) {
     const marks = film(info, `search-${lang}`);
     await marks.splash(page);
 
-    await gotoApp(page);
-    for (const board of script.boards) {
-      await page.getByTestId("new-board-button").click();
-      await page.getByTestId("new-board-input").fill(board.name);
-      await page.getByTestId("create-board").click();
-      await expect(page.getByTestId("board-switcher")).toContainText(board.name);
-      for (const [i, text] of board.cards.entries()) await createCard(page, text, SPOTS[i]);
-      await calm(page);
-    }
-    await deleteBoard(page, "Prompt templates");
-    for (const tag of ["prompt-footer", "prompt-header"]) await deleteTag(page, tag);
-    await boardItem(page, script.start).click();
-    await expect(page.getByTestId("board-switcher")).toContainText(script.start);
-    await calm(page);
+    await stage(page, script.boards, script.start);
 
     marks.start();
     const [meeting, budget, project, type_, found, coffee] = script.lines;
