@@ -1,9 +1,10 @@
-// Daily use video S4.1 "Monday, 8:58": find a note in all the boards with the search. One test for each language:
-// the cards and the subtitles are in that language, the app stays in English.
+// Daily use video S4.1 "Two minutes before the meeting": find a note in all the boards with the search. The person
+// talks to a colleague next to them. One test for each language: the cards and the subtitles are in that language,
+// the app stays in English.
 import type { Page } from "@playwright/test";
 import { cardNode, createCard, expect, gotoApp, test } from "../../e2e/fixtures";
-import { addPointer, click, moveTo, point, type } from "../human";
-import { film } from "./film";
+import { click, moveTo, point, type } from "../human";
+import { film, prepare } from "./film";
 
 interface Script {
   boards: { name: string; cards: string[] }[];
@@ -47,12 +48,12 @@ const SCRIPTS: Record<"en" | "fr", Script> = {
     query: "budget",
     found: "Trade show budget",
     lines: [
-      "Monday, 8:58. The meeting starts at 9.",
-      "Where did I write down the trade show budget?",
-      "No need to remember. I just type it.",
-      "Toko searches all my projects at once.",
-      "Found it. In the right project, next to my notes.",
-      "8:59. I even have time for a coffee.",
+      "Hang on, the trade show meeting starts in two minutes.",
+      "They'll ask me for the budget. I wrote it down somewhere...",
+      "No idea which project it's in. Never mind, watch.",
+      "I just type \"budget\", and Toko looks everywhere.",
+      "There it is. The booth, the printing, the travel.",
+      "OK, I even have time for a coffee. Coming?",
     ],
   },
   fr: {
@@ -88,12 +89,12 @@ const SCRIPTS: Record<"en" | "fr", Script> = {
     query: "budget",
     found: "Budget du salon",
     lines: [
-      "Lundi, 8 h 58. Réunion à 9 h.",
-      "Où est-ce que j'ai noté le budget du salon ?",
-      "Pas besoin de m'en souvenir. Je le tape.",
-      "Toko cherche dans tous mes projets à la fois.",
-      "Trouvé. Sur le bon projet, avec mes notes autour.",
-      "8 h 59. J'ai même le temps pour un café.",
+      "Attends, la réunion du salon commence dans deux minutes.",
+      "Ils vont me demander le budget. Je l'ai noté quelque part...",
+      "Je ne sais plus dans quel projet. Pas grave, regarde.",
+      "Je tape juste « budget », et Toko cherche partout.",
+      "Voilà. Le stand, l'impression, les déplacements.",
+      "Bon, j'ai même le temps de prendre un café. Tu viens ?",
     ],
   },
 };
@@ -138,7 +139,7 @@ async function calm(page: Page): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await addPointer(page);
+  await prepare(page);
 });
 
 for (const lang of ["en", "fr"] as const) {
@@ -163,32 +164,31 @@ for (const lang of ["en", "fr"] as const) {
     await calm(page);
 
     marks.start();
-    const [monday, where, type_, searches, found, coffee] = script.lines;
-    await marks.say(page, monday, 1200);
+    const [meeting, budget, project, type_, found, coffee] = script.lines;
+    await marks.say(page, meeting);
     await moveTo(page, 640, 420);
-    await page.waitForTimeout(1300);
-    await marks.say(page, where, 300);
+    await marks.say(page, budget);
     // The person hesitates over the boards of the sidebar.
     for (const board of script.boards) {
       await point(boardItem(page, board.name));
-      await page.waitForTimeout(650);
+      await page.waitForTimeout(700);
     }
-    await page.waitForTimeout(500);
-    await marks.say(page, type_, 600);
+    await marks.say(page, project);
+    await moveTo(page, 700, 300);
+    await page.waitForTimeout(1200);
     await click(page.getByTestId("search-trigger"));
-    await type(page, script.query, 160);
-    await page.waitForTimeout(500);
-    await marks.say(page, searches, 1800);
+    await marks.say(page, type_);
+    await type(page, script.query, 170);
+    await page.waitForTimeout(700);
     // The pointer reads the results, then clicks the good one.
     const results = page.getByTestId("palette-result");
     await point(results.filter({ hasNotText: script.found }).first());
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(1200);
     await click(results.filter({ hasText: script.found }), { pause: 300 });
     await expect(page.getByTestId("board-switcher")).toContainText(script.boards[0].name);
-    await marks.say(page, found, 600);
+    await marks.say(page, found);
     await point(cardNode(page, script.found));
-    await page.waitForTimeout(2200);
-    await marks.say(page, coffee, 3000);
-    marks.end();
+    await marks.say(page, coffee);
+    await marks.end(page, 800);
   });
 }
