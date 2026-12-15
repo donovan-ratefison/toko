@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.13.0 (2026-12-15)
+
 ### Added
 
 - A click on the empty board background closes the floating editors and the terminal previews, as in toko.el. A toast shows `Closed 1 window` or `Closed N windows`. The text of the editors stays saved. A pan, a selection box or a double-click (a new card) closes nothing. Turn it off in Settings > General > Board.
