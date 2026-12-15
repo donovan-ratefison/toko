@@ -81,10 +81,20 @@ pub fn expand_home(program: &str, home: Option<&str>) -> String {
     }
 }
 
-/// True when the file name of the program (the last part of the path) is exactly herdr:
+/// The name of a program: the last part of its path ("/" or "\" separates the parts), without a ".exe" suffix
+/// (Windows). C:\Users\me\AppData\Local\Programs\herdr-core\hc.exe gives hc.
+pub fn program_name(program: &str) -> &str {
+    let name = program.rsplit(['/', '\\']).next().unwrap_or(program);
+    match name.len().checked_sub(4) {
+        Some(end) if name.is_char_boundary(end) && name[end..].eq_ignore_ascii_case(".exe") => &name[..end],
+        _ => name,
+    }
+}
+
+/// True when the name of the program (see program_name) is exactly herdr:
 /// herdr, /usr/local/bin/herdr or ~/.local/bin/herdr. Toko runs no other program.
 pub fn valid_program(program: &str) -> bool {
-    program.rsplit('/').next() == Some("herdr")
+    program_name(program) == "herdr"
 }
 
 fn check_program(program: &str) -> Result<(), String> {
@@ -99,13 +109,13 @@ fn check_program(program: &str) -> Result<(), String> {
 
 /// True when the file name of the program is hc or herdr-core (Herdr 2).
 pub fn valid_hc_program(program: &str) -> bool {
-    matches!(program.rsplit('/').next(), Some("hc" | "herdr-core"))
+    matches!(program_name(program), "hc" | "herdr-core")
 }
 
 /// True when the file name of the program is herdr-app: the window of Herdr 2. Toko runs it only for New space
 /// (`herdr-app do space.new`), with a target of kind hc.
 pub fn valid_herdr_app_program(program: &str) -> bool {
-    program.rsplit('/').next() == Some("herdr-app")
+    program_name(program) == "herdr-app"
 }
 
 /// True for an hc machine name: a letter or a digit first, then at most 63 letters, digits, ".", "_" or "-".
@@ -115,7 +125,7 @@ pub fn valid_machine(machine: &str) -> bool {
 
 /// True when the file name of the program is claude or pi: the agent programs of a direct agent.
 pub fn valid_direct_program(program: &str) -> bool {
-    matches!(program.rsplit('/').next(), Some("claude" | "pi"))
+    matches!(program_name(program), "claude" | "pi")
 }
 
 /// True for kind hc. None, "herdr" or "direct": false. Another kind: invalid-target.
@@ -179,6 +189,14 @@ pub(crate) fn spawn_error(program: &str, error: io::Error) -> String {
     } else {
         format!("spawn-failed: {program} did not start: {error}")
     }
+}
+
+/// Windows: the console programs (hc, ssh) open no console window. Toko runs them often, each would flash.
+fn no_console(command: &mut Command) {
+    #[cfg(windows)]
+    command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    #[cfg(not(windows))]
+    let _ = command;
 }
 
 /// ssh to the target with the remote command line. The target is checked first: never an option.
@@ -254,6 +272,7 @@ fn command_for(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
+    no_console(&mut command);
     if let Some(folder) = folder {
         command.current_dir(folder);
     }
@@ -411,16 +430,18 @@ pub fn herdr_cancel(jobs: State<'_, Jobs>, job_id: String) {
     jobs.cancel(&job_id);
 }
 
-/// The first file of the folders, in order, with one of the names (in this order in each folder).
+/// The first file of the folders, in order, with one of the names (in this order in each folder). Windows: the
+/// names get the ".exe" suffix (hc.exe).
 pub fn find_program(dirs: &[PathBuf], names: &[&str]) -> Option<String> {
     dirs.iter()
-        .flat_map(|dir| names.iter().map(move |name| dir.join(name)))
+        .flat_map(|dir| names.iter().map(move |name| dir.join(format!("{name}{}", env::consts::EXE_SUFFIX))))
         .find(|path| path.is_file())
         .map(|path| path.to_string_lossy().into_owned())
 }
 
 /// PATH first, then the usual install folders. The app started from the desktop menu often has no ~/.local/bin in
-/// PATH.
+/// PATH. On Windows, the installer of Herdr 2 puts hc.exe in %LOCALAPPDATA%\Programs\herdr-core and adds it to the
+/// user PATH, but Toko keeps the PATH of its start.
 pub(crate) fn program_dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = env::var_os("PATH")
         .map(|path| env::split_paths(&path).collect())
@@ -428,6 +449,9 @@ pub(crate) fn program_dirs() -> Vec<PathBuf> {
     if let Some(home) = home() {
         dirs.push(PathBuf::from(&home).join(".local/bin"));
         dirs.push(PathBuf::from(&home).join(".cargo/bin"));
+    }
+    if let Some(local) = env::var_os("LOCALAPPDATA").filter(|_| cfg!(windows)) {
+        dirs.push(PathBuf::from(local).join("Programs").join("herdr-core"));
     }
     dirs.push("/usr/local/bin".into());
     dirs.push("/opt/homebrew/bin".into());
@@ -492,10 +516,26 @@ pub fn herdr_start_server(program: String) -> Result<(), String> {
         std::thread::spawn(move || child.wait());
         Ok(())
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let args = server_args(&program)?;
+        let mut child = std::process::Command::new(&program)
+            .args(args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP: no console window, and the server survives Toko.
+            .creation_flags(0x0000_0008 | 0x0000_0200)
+            .spawn()
+            .map_err(|error| spawn_error(&program, error))?;
+        std::thread::spawn(move || child.wait());
+        Ok(())
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         server_args(&program)?;
-        Err("unsupported: Toko starts the Herdr server only on Linux and macOS".to_string())
+        Err("unsupported: Toko starts the Herdr server only on Linux, macOS and Windows".to_string())
     }
 }
 
@@ -505,6 +545,7 @@ const INSTALL_TIMEOUT: Duration = Duration::from_secs(600);
 
 async fn installer_output(program: &str, args: &[&str]) -> Result<ExecOutput, String> {
     let mut command = Command::new(program);
+    no_console(&mut command);
     let output = tokio::time::timeout(
         INSTALL_TIMEOUT,
         command

@@ -222,6 +222,9 @@ export function createFakePlatform(): FakePlatform {
     async pickFolder(): Promise<string | null> {
       return null;
     },
+    async pickFile(): Promise<string | null> {
+      return null;
+    },
     loadSettings: () => ({ ...DEFAULT_SETTINGS }),
     saveSettings: (settings: Settings) => {
       fake.savedSettings = settings;

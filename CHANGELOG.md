@@ -8,6 +8,11 @@
 - One edit gives one revision in the history of a card, as in toko.el. From the open of an editor to its close, all saves update the same revision, also after 5 minutes. The first save of an edit keeps the text from before the edit in the history. Two edits give two revisions. Writes from outside an editor (Threads, mods, robots) keep the 5 minute rule.
 - The floating editor shows `Cancel` at the bottom when the card changed since the editor opened. `Undo changes` in the confirmation puts back the title and the text from the open of the editor and closes the editor. `Keep editing` keeps the editor open. Undo on the board gets the changes back.
 - Move one end of a link to another card, as in toko.el. Click a link to select it: a dot shows at each end. Drag a dot to another card. The label and the color stay, and Undo puts the end back. A drop outside a card or Escape changes nothing. A loop or two cards that are already linked change nothing too (`These cards are already linked.`).
+- Settings > Herdr 2: `Browse` opens the file dialog to choose the hc program. You do not type the path.
+
+### Fixed
+
+- Herdr 2 on Windows. Toko finds `hc.exe` and `herdr-core.exe`, also in `%LOCALAPPDATA%\Programs\herdr-core` when the PATH of Toko does not have it yet (the installer of Herdr 2 puts hc there). Toko accepts a Windows path such as `C:\...\hc.exe`: before, it refused it with `is not the hc program`. `Start Herdr 2` works on Windows, and the hc commands open no console window.
 
 ## 0.12.2 (2026-12-09)
 

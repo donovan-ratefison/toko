@@ -46,6 +46,33 @@ jobs:
       - run: cargo test
         working-directory: src-tauri
 
+  # Windows: Toko finds hc.exe and runs it (tests/herdr_windows.rs). The other Rust tests need a POSIX shell.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Rust stable
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: cargo test --test herdr_windows
+        working-directory: src-tauri
+
   e2e:
     runs-on: ubuntu-24.04
     steps:

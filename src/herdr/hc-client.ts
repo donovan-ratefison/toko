@@ -363,7 +363,8 @@ function appId(prefix: string): string {
  * tab (herdr.space, herdr.tab, where). The app adopts the space when it opens, but names it after its folder. */
 export async function createSpace(transport: HerdrTransport, target: HerdrTarget, label: string, cwd?: string): Promise<void> {
   const name = label.trim();
-  const program = target.program.replace(/(^|\/)(hc|herdr-core)$/, "$1herdr-app");
+  // Windows: C:\...\hc.exe gives C:\...\herdr-app.exe.
+  const program = target.program.replace(/(^|[\\/])(hc|herdr-core)(\.exe)?$/i, "$1herdr-app$3");
   const args = ["do", "space.new", "--name", name, ...(cwd === undefined ? [] : ["--folder", cwd]), ...(target.machine ? ["--machine", target.machine] : [])];
   try {
     await run(transport, { ...target, program, machine: null }, args, { timeoutMs: 15000 });

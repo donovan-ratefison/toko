@@ -101,7 +101,7 @@ export function HcTab() {
     try {
       const found = await platform.herdr.locateHc();
       if (found === null) {
-        notify("hc was not found. Install Herdr 2, or type the path of hc.");
+        notify("hc was not found. Install Herdr 2, or choose hc with Browse.");
         return;
       }
       setProgramDraft(found);
@@ -111,6 +111,14 @@ export function HcTab() {
     } finally {
       setDetecting(false);
     }
+  };
+
+  /** The system file dialog: the chosen file becomes the hc program. */
+  const browse = async () => {
+    const path = await platform.pickFile();
+    if (path === null) return;
+    setProgramDraft(path);
+    saveProgram(path);
   };
 
   /** The release of the hc program and of each machine (hc --version, hc machine ls). Read again after each
@@ -142,7 +150,7 @@ export function HcTab() {
       },
       {
         title: "Install Herdr 2?",
-        body: "Toko runs the official installer of herdr.dev: it downloads the latest release and puts hc (and the Herdr app) in ~/.local/bin, without sudo.",
+        body: "Toko runs the official installer of herdr.dev: it downloads the latest release and puts hc in your user folder, without administrator rights.",
         action: "Install",
       },
     );
@@ -310,6 +318,11 @@ export function HcTab() {
             onBlur={() => saveProgram(programDraft)}
             className="w-64 min-w-0 font-mono text-xs"
           />
+          {platform.canPickFolder && (
+            <Button variant="outline" size="sm" data-testid="hc-browse" onClick={() => void browse().catch((error) => notify(errorText(error)))}>
+              Browse
+            </Button>
+          )}
           <Button variant="outline" size="sm" data-testid="hc-detect" disabled={detecting} onClick={() => void detect()}>
             Detect
           </Button>

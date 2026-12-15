@@ -144,6 +144,19 @@ fn valid_hc_program_accepts_hc_and_herdr_core_only() {
 }
 
 #[test]
+fn the_programs_accept_a_windows_path() {
+    for good in [r"C:\Users\me\AppData\Local\Programs\herdr-core\hc.exe", r"D:\tools\herdr-core.EXE", "hc.exe"] {
+        assert!(valid_hc_program(good), "{good} must be valid");
+    }
+    for bad in [r"C:\tools\hc2.exe", r"C:\tools\hc.exe\", r"C:\hc.exe.bak", r"C:\tools\cmd.exe", ".exe"] {
+        assert!(!valid_hc_program(bad), "{bad:?} must be invalid");
+    }
+    assert!(valid_herdr_app_program(r"C:\x\herdr-app.exe"));
+    assert!(valid_program(r"C:\x\herdr.exe"));
+    assert!(valid_direct_program(r"C:\Users\me\.local\bin\claude.exe"));
+}
+
+#[test]
 fn valid_machine_accepts_hc_machine_names_only() {
     let longest = "a".repeat(64);
     for good in ["tower", "a.b_c-1", "9", longest.as_str()] {

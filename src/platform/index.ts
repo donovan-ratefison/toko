@@ -2,7 +2,7 @@
 import type { Settings } from "@/app/state";
 import { readClipboardImage, writeClipboardImage, writeClipboardMarkdown, writeClipboardText } from "./clipboard";
 import { isTauri } from "@tauri-apps/api/core";
-import { openTextFile, pickFolder, saveTextFile } from "./files";
+import { openTextFile, pickFile, pickFolder, saveTextFile } from "./files";
 import {
   loadLastBoardId,
   loadLibraryRobotsSeeded,
@@ -56,10 +56,12 @@ export interface Platform {
   readClipboardImage(): Promise<string | null>;
   saveTextFile(options: SaveFileOptions): Promise<boolean>;
   openTextFile(options: OpenFileOptions): Promise<string | null>;
-  /** True when pickFolder can open the system folder dialog (desktop only). */
+  /** True when pickFolder and pickFile can open the system dialogs (desktop only). */
   canPickFolder: boolean;
   /** Absolute path of the chosen folder, or null when the user cancels. */
   pickFolder(defaultPath?: string): Promise<string | null>;
+  /** Absolute path of the chosen file, or null when the user cancels. */
+  pickFile(): Promise<string | null>;
   loadSettings(): Settings;
   saveSettings(settings: Settings): void;
   loadLastBoardId(): string | null;
@@ -108,6 +110,7 @@ export const platform: Platform = {
   openTextFile,
   canPickFolder: isTauri(),
   pickFolder,
+  pickFile,
   loadSettings,
   saveSettings,
   loadLastBoardId,

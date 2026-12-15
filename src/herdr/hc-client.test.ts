@@ -209,6 +209,13 @@ describe("runAgent", () => {
 });
 
 describe("createSpace", () => {
+  it("runs herdr-app.exe beside hc.exe on Windows", async () => {
+    const transport = createFakeHerdrTransport({ replyDelayMs: 0 });
+    const exec = vi.spyOn(transport, "exec").mockResolvedValue({ code: 0, stdout: "", stderr: "" });
+    await createSpace(transport, { kind: "hc", sshTarget: null, program: "C:\\h\\hc.exe", machine: null }, "api");
+    expect(exec.mock.calls[0]?.[0]).toMatchObject({ program: "C:\\h\\herdr-app.exe" });
+  });
+
   it("runs herdr-app beside hc, on the machine of the host", async () => {
     const transport = createFakeHerdrTransport({ replyDelayMs: 0 });
     const exec = vi.spyOn(transport, "exec");

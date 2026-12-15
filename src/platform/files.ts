@@ -87,3 +87,11 @@ export async function pickFolder(defaultPath?: string): Promise<string | null> {
   const { open } = await import("@tauri-apps/plugin-dialog");
   return open({ directory: true, multiple: false, defaultPath });
 }
+
+/** Absolute path of a file chosen in the system dialog (a program, for example), or null when the user cancels.
+ * Desktop only. */
+export async function pickFile(): Promise<string | null> {
+  if (!isTauri()) return null;
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  return open({ directory: false, multiple: false });
+}
