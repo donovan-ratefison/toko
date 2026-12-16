@@ -676,6 +676,7 @@ pub fn host_command(
 /// kills the command.
 async fn host_output(mut command: Command, input: &[u8]) -> Result<std::process::Output, String> {
     use tokio::io::AsyncWriteExt;
+    no_console(&mut command);
     let program = command
         .as_std()
         .get_program()
