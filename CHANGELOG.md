@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.12.4 (2026-12-16)
+
+### Fixed
+
+- Windows: an agent over SSH or on another hc machine opens no console window. Before, a window flashed each time Toko copied the prompt to the host, read the reply or cleaned the cache.
+
 ## 0.12.3 (2026-12-15)
 
 ### Added

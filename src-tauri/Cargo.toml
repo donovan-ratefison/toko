@@ -1,6 +1,6 @@
 [package]
 name = "toko"
-version = "0.12.3"
+version = "0.12.4"
 description = "Toko: prompt cards on boards"
 authors = ["Donovan"]
 license = "AGPL-3.0-or-later"
